@@ -36,14 +36,32 @@ Dosyalar: `C:\TavanData\<tarih>\derinlik.csv`, `islem.csv`, `islem_akisi.jsonl`,
 | KlasorYolu | `C:\TavanData` | Kayıt klasörü. |
 | Symbol | THYAO | Matriks'in zorunlu tuttuğu tek sembol; kayıt listesini etkilemez. |
 
-## Gün sonu özeti
+## Gün sonu raporu
 
 ```
-python kayit/ozet.py C:\TavanData\2026-12-02
+python kayit/rapor.py C:\TavanData\2026-12-02
 ```
 
-Her hisse için ilk kilit saati, kilitli kalma süresi, kaç kez bozulduğu, kapanışta kilitli olup
-olmadığı ve tavandaki lot/emir sayısı yazılır; sonuç `tavan_ozet.csv` olarak kaydedilir.
+Sürekli seansta (10:00-18:00, İstanbul saati) satış tarafı boş ve alış tavandaysa hisse "kilitli"
+sayılır. Çıktılar aynı klasöre yazılır: `tavan_ozet.csv` (hisse başına ilk kilit, kilit sayısı,
+bozulma, kilitli dakika, kapanışta kilitli mi, tavandaki lot/emir), `kilit_donemleri.csv` (her kilit
+dönemi, bozulmadan önceki 5 dakikada tavandaki lotun erimesi dahil) ve `rapor.md`.
+Kayıt zamanları PC saatiyle yazılır; araçlar `--pc-tz` (varsayılan Europe/Berlin) ile İstanbul
+saatine çevirir.
+
+## Tavan kuyruğu simülatörü
+
+```
+python kayit/simulator.py C:\TavanData\2026-12-02 --ertesi C:\TavanData\2026-12-03 \
+    --tutar 50000 --min-kilit-sn 60 --min-tavan-tl 5000000 --iptal-modeli orantili
+```
+
+Kilit anında tavandan alış emri girseydik: önümüzde kaç lot olurdu, emir dolar mıydı, ne zaman
+dolardı, ertesi gün açılışta satınca getiri ne olurdu. Model fiyat-zaman önceliğine dayanır:
+tavandan gerçekleşen işlemler önce önümüzdeki lotu tüketir; tavandaki lotun işlemden fazla düşmesi
+iptal sayılır (`orantili` ya da kötümser `arkadan`). `--bozulunca-iptal` kilit bozulunca kalan
+emri iptal eder. Sonuç `simulasyon.csv`'ye yazılır. Kendi denemeleri için
+`python kayit/sahte_veri.py <klasör>` sahte iki günlük kayıt üretir.
 
 ## Seans içinde teyit edilecekler
 
