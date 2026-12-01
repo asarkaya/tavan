@@ -1,29 +1,38 @@
-// TavanKayit: Matriks IQ AlgoTrader icin derinlik + islem kayit algosu (emir GONDERMEZ).
-// Kurulum: IQ Algo > yeni strateji sihirbazinda adi "TavanKayit" olan bos bir strateji olusturun,
-// sihirbazin urettigi "using" satirlarini KORUYUN, sinif govdesini bu dosyadaki sinifla degistirin.
-// Matriks'in API adlari dokumanlarda tutarsiz oldugu icin derinlik/piyasa verisi cagrilari
-// reflection ile yapiliyor; ilk calismada API'yi C:\TavanData\<tarih>\diag.txt dosyasina doker.
+// TavanKayit v2: Matriks IQ AlgoTrader icin derinlik + islem kayit algosu (emir GONDERMEZ).
+// Tipli erisim; API adlari MatriksIQ 6.0 uzerinde diag ciktisiyla dogrulandi.
+// Kurulum: IQ Algo'daki TavanKayit stratejisinde editorun TAMAMINI bu dosyayla degistirin.
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
+using Matriks.Data.Symbol;
+using Matriks.Engines;
+using Matriks.Indicators;
+using Matriks.Symbols;
+using Matriks.AlgoTrader;
+using Matriks.Trader.Core;
+using Matriks.Trader.Core.Fields;
+using Matriks.Trader.Core.TraderModels;
+using Matriks.Lean.Algotrader.AlgoBase;
+using Matriks.Lean.Algotrader.Models;
+using Matriks.Lean.Algotrader.Trading;
+using Matriks.Data.Tick;
+using Matriks.Enumeration;
+using Newtonsoft.Json;
 
 namespace Matriks.Lean.Algotrader
 {
     public class TavanKayit : MatriksAlgo
     {
-        // Bos birakilirsa asagidaki tum BIST hisse listesi kullanilir. Ornek: "THYAO,GARAN,ASELS"
+        // Izlenecek hisseler. Bos birakilirsa koddaki tum BIST hisse listesi kullanilir.
         [Parameter("")]
         public string Semboller;
 
-        // Derinlik bu yuzde ve ustu gunluk yukseliste (tavana yaklasirken) aboneye alinir.
-        // Gunluk degisim okunamazsa tum listeye derinlik aboneligi acilir.
+        // Son fiyat tavana bu yuzde kadar yaklasinca derinlik ve islem kaydi baslar.
         [Parameter(5)]
-        public int DerinlikEsikYuzde;
+        public int TavanaUzaklikYuzde;
 
         // Kaydedilecek kademe sayisi (her taraf).
         [Parameter(25)]
@@ -32,6 +41,8 @@ namespace Matriks.Lean.Algotrader
         [Parameter("C:\\TavanData")]
         public string KlasorYolu;
 
+        // Matriks'in zorunlu sembol alani. TEK sembol secin (or. THYAO): her secilen sembol
+        // stratejinin ayri bir kopyasini calistirir. Izlenen liste "Semboller" alanindan gelir.
         [SymbolParameter("THYAO")]
         public string Symbol;
 
@@ -80,16 +91,12 @@ namespace Matriks.Lean.Algotrader
             "YYLGD ZEDUR ZERGY ZGYO ZOREN ZRGYO ";
 
         private readonly object _kilit = new object();
-        private StreamWriter _derinlikYaz, _islemYaz, _olayYaz;
+        private StreamWriter _derinlikYaz, _islemYaz, _tickYaz, _olayYaz;
         private string _gun;
         private List<string> _liste = new List<string>();
-        private readonly HashSet<string> _derinlikAbone = new HashSet<string>();
+        private readonly HashSet<string> _aktif = new HashSet<string>();
         private readonly Dictionary<string, string> _sonImza = new Dictionary<string, string>();
-        private readonly Dictionary<int, string> _idSembol = new Dictionary<int, string>();
-        private MethodInfo _mDerinlikAbone, _mDerinlikGetir, _mPiyasaGetir, _mSembolId;
-        private Type _alanTipi;
-        private object _alanSon, _alanYuzde, _alanTavan;
-        private bool _islemDokuldu, _derinlikDokuldu, _hepsineDerinlik;
+        private readonly Dictionary<string, decimal> _sonToplamAdet = new Dictionary<string, decimal>();
         private int _tik;
 
         public override void OnInit()
@@ -98,54 +105,18 @@ namespace Matriks.Lean.Algotrader
                 .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
             DosyalariAc();
-            ApiKesfet();
+            AddSymbol(Symbol, SymbolPeriod);
             int ok = 0;
             foreach (var s in _liste)
             {
-                try { AddSymbol(s, SymbolPeriod); ok++; }
-                catch (Exception e) { Olay("AddSymbol hata " + s + ": " + e.Message); }
+                try { AddSymbolMarketData(s); ok++; }
+                catch (Exception e) { Olay("AddSymbolMarketData hata " + s + ": " + e.Message); }
             }
-            Olay("AddSymbol tamam: " + ok + "/" + _liste.Count);
-            if (_mPiyasaGetir == null || _alanYuzde == null)
-            {
-                _hepsineDerinlik = true;
-                Olay("Gunluk degisim alani bulunamadi, tum listeye derinlik aboneligi aciliyor.");
-                foreach (var s in _liste) DerinlikAboneOl(s);
-            }
-            SetTimerInterval(1);
-            TryInvoke("SetTimerIntervalMS", 500);
+            Olay("TavanKayit v2 basladi. Piyasa verisi aboneligi: " + ok + "/" + _liste.Count
+                 + ", tavana uzaklik esigi %" + TavanaUzaklikYuzde);
+            SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
-            Debug("TavanKayit basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
-        }
-
-        public override void OnInitCompleted()
-        {
-            if (_mSembolId != null)
-                foreach (var s in _liste)
-                {
-                    try { var id = Convert.ToInt32(_mSembolId.Invoke(this, new object[] { s })); _idSembol[id] = s; }
-                    catch { }
-                }
-            Olay("Sembol id eslesmesi: " + _idSembol.Count);
-        }
-
-        public override void OnDataUpdate(BarDataEventArgs barData)
-        {
-            try
-            {
-                if (!_islemDokuldu) { _islemDokuldu = true; NesneDok("BarDataEventArgs", barData); }
-                object id = Ozellik(barData, "SymbolId");
-                string sembol = null;
-                if (id != null) { int i; if (int.TryParse(id.ToString(), out i)) _idSembol.TryGetValue(i, out sembol); }
-                var sat = new StringBuilder();
-                sat.Append(Simdi()).Append(';').Append(sembol ?? "").Append(';').Append(id)
-                   .Append(';').Append(F(Ozellik(barData, "LastPrice")))
-                   .Append(';').Append(F(Ozellik(barData, "LastQuantity")))
-                   .Append(';').Append(F(Ozellik(barData, "LastTickTime")))
-                   .Append(';').Append(F(Ozellik(barData, "IsNewBar")));
-                Yaz(_islemYaz, sat.ToString());
-            }
-            catch (Exception e) { Olay("OnDataUpdate hata: " + e.Message); }
+            Debug("TavanKayit v2 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
         }
 
         public override void OnTimer()
@@ -154,9 +125,9 @@ namespace Matriks.Lean.Algotrader
             {
                 GunKontrol();
                 _tik++;
-                if (!_hepsineDerinlik && _tik % 5 == 1) YaklasanlariBul();
-                foreach (var s in _derinlikAbone.ToList()) DerinlikKaydet(s);
-                if (_tik % 10 == 0) Flush();
+                if (_tik % 10 == 1) TavanaYaklasanlariBul();   // ~5 saniyede bir tarama
+                foreach (var s in _aktif) { DerinlikKaydet(s); IslemKaydet(s); }
+                if (_tik % 20 == 0) Flush();
             }
             catch (Exception e) { Olay("OnTimer hata: " + e.Message); }
         }
@@ -167,208 +138,125 @@ namespace Matriks.Lean.Algotrader
             lock (_kilit) { Kapat(); }
         }
 
-        // ---------- derinlik ----------
-        private void YaklasanlariBul()
+        private void TavanaYaklasanlariBul()
         {
             foreach (var s in _liste)
             {
-                if (_derinlikAbone.Contains(s)) continue;
-                decimal yuzde;
-                if (DecimalOku(PiyasaVerisi(s, _alanYuzde), out yuzde) && yuzde >= DerinlikEsikYuzde)
+                if (_aktif.Contains(s)) continue;
+                decimal son, tavan;
+                try { son = GetMarketData(s, SymbolUpdateField.Last); tavan = GetMarketData(s, SymbolUpdateField.LimitUp); }
+                catch { continue; }
+                if (son <= 0 || tavan <= 0) continue;
+                if (son >= tavan * (1m - TavanaUzaklikYuzde / 100m))
                 {
-                    DerinlikAboneOl(s);
-                    Olay("Derinlik abone: " + s + " (%" + yuzde + ")");
+                    try
+                    {
+                        AddSymbolMarketDepth(s);
+                        try { AddSymbolTickData(s); } catch (Exception e) { Olay("Tick abone hata " + s + ": " + e.Message); }
+                        _aktif.Add(s);
+                        Olay("Kayda alindi: " + s + " son=" + F(son) + " tavan=" + F(tavan));
+                    }
+                    catch (Exception e) { Olay("Derinlik abone hata " + s + ": " + e.Message); }
                 }
             }
         }
 
-        private void DerinlikAboneOl(string s)
+        // Islem akisi (time & sales): her islem JSON olarak islem_akisi.jsonl dosyasina yazilir.
+        public override void OnTickDataReceived(AlgoTickData tickData)
         {
-            if (_derinlikAbone.Contains(s)) return;
-            try { if (_mDerinlikAbone != null) _mDerinlikAbone.Invoke(this, new object[] { s }); _derinlikAbone.Add(s); }
-            catch (Exception e) { Olay("Derinlik abone hata " + s + ": " + Ic(e)); }
+            try
+            {
+                if (tickData == null) return;
+                Yaz(_tickYaz, "{\"t\":\"" + Simdi() + "\",\"d\":" + JsonConvert.SerializeObject(tickData) + "}");
+            }
+            catch (Exception e) { Olay("Tick yazma hata: " + e.Message); }
         }
 
         private void DerinlikKaydet(string s)
         {
-            if (_mDerinlikGetir == null) return;
-            object d;
-            try { d = _mDerinlikGetir.Invoke(this, new object[] { s }); }
-            catch (Exception e) { Olay("Derinlik okuma hata " + s + ": " + Ic(e)); return; }
+            MarketDepth d;
+            try { d = GetMarketDepth(s); } catch (Exception e) { Olay("Derinlik okuma hata " + s + ": " + e.Message); return; }
             if (d == null) return;
-            if (!_derinlikDokuldu) { _derinlikDokuldu = true; NesneDok("MarketDepth", d); }
-            var alis = Satirlar(d, "BidRows", "BidRow", "Bids");
-            var satis = Satirlar(d, "AskRows", "AskRow", "Asks");
             var imza = new StringBuilder();
             var cikti = new StringBuilder();
             string ts = Simdi();
-            Kademeler(alis, "A", s, ts, imza, cikti);
-            Kademeler(satis, "S", s, ts, imza, cikti);
-            string eski;
-            string yeni = imza.ToString();
+            Kademeler(d.BidRows, "A", s, ts, imza, cikti);
+            Kademeler(d.AskRows, "S", s, ts, imza, cikti);
+            string yeni = imza.ToString(), eski;
             if (_sonImza.TryGetValue(s, out eski) && eski == yeni) return;
             _sonImza[s] = yeni;
             if (cikti.Length > 0) Yaz(_derinlikYaz, cikti.ToString().TrimEnd('\n'));
         }
 
-        private void Kademeler(IList satirlar, string taraf, string s, string ts, StringBuilder imza, StringBuilder cikti)
+        private void Kademeler(IList<MarketDepthRow> satirlar, string taraf, string s, string ts, StringBuilder imza, StringBuilder cikti)
         {
             if (satirlar == null) return;
             int n = Math.Min(KademeSayisi, satirlar.Count);
             for (int i = 0; i < n; i++)
             {
                 var r = satirlar[i];
-                var fiyat = F(Ozellik(r, "Price")); var lot = F(Ozellik(r, "Size")); var emir = F(Ozellik(r, "OrderCount"));
-                imza.Append(taraf).Append(i).Append(fiyat).Append('|').Append(lot).Append('|').Append(emir).Append(';');
+                if (r == null || (r.Price == 0 && r.Size == 0)) continue;   // bos kademe
+                imza.Append(taraf).Append(i).Append(r.Price).Append('|').Append(r.Size).Append('|').Append(r.OrderCount).Append(';');
                 cikti.Append(ts).Append(';').Append(s).Append(';').Append(taraf).Append(';').Append(i + 1)
-                     .Append(';').Append(fiyat).Append(';').Append(lot).Append(';').Append(emir).Append('\n');
+                     .Append(';').Append(F(r.Price)).Append(';').Append(F(r.Size)).Append(';').Append(r.OrderCount).Append('\n');
             }
         }
 
-        private static IList Satirlar(object d, params string[] adlar)
+        // Toplam islem adedi degistiyse son islemin bilgilerini yazar (500 ms'de bir bakar).
+        private void IslemKaydet(string s)
         {
-            foreach (var a in adlar)
-            {
-                var v = Ozellik(d, a) as IEnumerable;
-                if (v != null) return v.Cast<object>().ToList();
-            }
-            return null;
+            decimal toplam;
+            try { toplam = GetMarketData(s, SymbolUpdateField.TotalSize); } catch { return; }
+            decimal eski;
+            if (_sonToplamAdet.TryGetValue(s, out eski) && eski == toplam) return;
+            _sonToplamAdet[s] = toplam;
+            var sat = new StringBuilder();
+            sat.Append(Simdi()).Append(';').Append(s)
+               .Append(';').Append(F(Veri(s, SymbolUpdateField.Last)))
+               .Append(';').Append(F(Veri(s, SymbolUpdateField.LastSize)))
+               .Append(';').Append(F(toplam))
+               .Append(';').Append(Metin(s, SymbolUpdateField.Time))
+               .Append(';').Append(Metin(s, SymbolUpdateField.Alan))
+               .Append(';').Append(Metin(s, SymbolUpdateField.Satan))
+               .Append(';').Append(F(Veri(s, SymbolUpdateField.LimitUp)))
+               .Append(';').Append(F(Veri(s, SymbolUpdateField.BidEmir)))
+               .Append(';').Append(F(Veri(s, SymbolUpdateField.AskEmir)));
+            Yaz(_islemYaz, sat.ToString());
         }
 
-        // ---------- API kesfi ----------
-        private void ApiKesfet()
+        private decimal Veri(string s, SymbolUpdateField alan)
         {
-            var tip = GetType();
-            var hepsi = tip.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            Func<string, MethodInfo> bul = ad => hepsi.FirstOrDefault(m => m.Name == ad && m.GetParameters().Length == 1
-                && m.GetParameters()[0].ParameterType == typeof(string));
-            _mDerinlikAbone = bul("AddSymbolMarketDepth");
-            _mDerinlikGetir = bul("GetMarketDepth") ?? bul("GetMaketDepth");
-            _mSembolId = hepsi.FirstOrDefault(m => m.Name.StartsWith("GetSymbolId") && m.GetParameters().Length == 1
-                && m.GetParameters()[0].ParameterType == typeof(string));
-            _mPiyasaGetir = hepsi.FirstOrDefault(m => m.Name == "GetMarketData" && m.GetParameters().Length == 2
-                && m.GetParameters()[0].ParameterType == typeof(string));
-            var sb = new StringBuilder();
-            sb.AppendLine("=== TavanKayit API kesfi " + DateTime.Now + " ===");
-            sb.AppendLine("Taban sinif: " + tip.BaseType.FullName + " / " + tip.BaseType.Assembly.FullName);
-            sb.AppendLine("AddSymbolMarketDepth: " + (_mDerinlikAbone != null) + ", GetMarketDepth: " + (_mDerinlikGetir != null ? _mDerinlikGetir.Name : "YOK")
-                + ", GetSymbolId: " + (_mSembolId != null ? _mSembolId.Name : "YOK") + ", GetMarketData: " + (_mPiyasaGetir != null));
-            sb.AppendLine("-- Ilgili metotlar --");
-            foreach (var m in hepsi.Where(m => m.DeclaringType != typeof(object) && m.DeclaringType != tip)
-                                   .OrderBy(m => m.Name))
-                sb.AppendLine(m.ReturnType.Name + " " + m.Name + "(" + string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name + " " + p.Name)) + ")");
-            if (_mPiyasaGetir != null)
-            {
-                _alanTipi = _mPiyasaGetir.GetParameters()[1].ParameterType;
-                if (_alanTipi.IsEnum)
-                {
-                    var adlar = Enum.GetNames(_alanTipi);
-                    sb.AppendLine("-- " + _alanTipi.FullName + " --");
-                    sb.AppendLine(string.Join(", ", adlar));
-                    _alanSon = EnumBul(adlar, "Last", "LastPrice", "Close", "Son");
-                    _alanYuzde = EnumBul(adlar, "DailyChangePercent", "DailyChangePer", "ChangePercent", "PercentChange", "DiffPercent", "DailyDiffPercent");
-                    _alanTavan = EnumBul(adlar, "Ceiling", "UpperLimit", "LimitUp", "Tavan", "PriceLimitUp");
-                    sb.AppendLine("Secilen alanlar: son=" + _alanSon + " yuzde=" + _alanYuzde + " tavan=" + _alanTavan);
-                }
-            }
-            Yaz(_olayYaz, sb.ToString());
-            Flush();
+            try { return GetMarketData(s, alan); } catch { return 0; }
         }
 
-        private object EnumBul(string[] adlar, params string[] adaylar)
+        private string Metin(string s, SymbolUpdateField alan)
         {
-            foreach (var a in adaylar)
-            {
-                var hit = adlar.FirstOrDefault(x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase));
-                if (hit != null) return Enum.Parse(_alanTipi, hit);
-            }
-            return null;
+            try { return (GetMarketDataAsString(s, alan) ?? "").Replace(';', ','); } catch { return ""; }
         }
 
-        private object PiyasaVerisi(string s, object alan)
-        {
-            if (_mPiyasaGetir == null || alan == null) return null;
-            try { return _mPiyasaGetir.Invoke(this, new object[] { s, alan }); } catch { return null; }
-        }
+        // ---------- dosya ve bicim yardimcilari ----------
+        private static string F(decimal v) { return v.ToString(CultureInfo.InvariantCulture); }
 
-        private void NesneDok(string baslik, object o)
-        {
-            var sb = new StringBuilder("-- " + baslik + " (" + o.GetType().FullName + ") --\n");
-            foreach (var p in o.GetType().GetProperties())
-            {
-                object v = null; try { v = p.GetValue(o, null); } catch { }
-                sb.Append(p.PropertyType.Name).Append(' ').Append(p.Name).Append(" = ").Append(v).Append('\n');
-                var liste = v as IEnumerable;
-                if (liste != null && !(v is string))
-                {
-                    var ilk = liste.Cast<object>().FirstOrDefault();
-                    if (ilk != null)
-                        foreach (var q in ilk.GetType().GetProperties())
-                        {
-                            object w = null; try { w = q.GetValue(ilk, null); } catch { }
-                            sb.Append("    [0].").Append(q.PropertyType.Name).Append(' ').Append(q.Name).Append(" = ").Append(w).Append('\n');
-                        }
-                }
-            }
-            Yaz(_olayYaz, sb.ToString().TrimEnd('\n'));
-        }
-
-        // ---------- yardimcilar ----------
-        private static object Ozellik(object o, string ad)
-        {
-            if (o == null) return null;
-            var t = o.GetType();
-            var p = t.GetProperty(ad);
-            if (p != null) { try { return p.GetValue(o, null); } catch { return null; } }
-            var f = t.GetField(ad);
-            if (f != null) { try { return f.GetValue(o); } catch { return null; } }
-            return null;
-        }
-
-        private static bool DecimalOku(object o, out decimal d)
-        {
-            d = 0;
-            if (o == null) return false;
-            try { d = Convert.ToDecimal(o); return true; } catch { return false; }
-        }
-
-        private void TryInvoke(string ad, object arg)
-        {
-            try
-            {
-                var m = GetType().GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-                    .FirstOrDefault(x => x.Name == ad && x.GetParameters().Length == 1);
-                if (m != null) { m.Invoke(this, new[] { arg }); Olay(ad + "(" + arg + ") ayarlandi."); }
-            }
-            catch (Exception e) { Olay(ad + " hata: " + Ic(e)); }
-        }
-
-        // Turkce Windows'ta ondalik virgulu yerine nokta, tarih ISO bicimi.
-        private static string F(object v)
-        {
-            if (v == null) return "";
-            if (v is DateTime) return ((DateTime)v).ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
-            var f = v as IFormattable;
-            return f != null ? f.ToString(null, CultureInfo.InvariantCulture) : v.ToString();
-        }
-
-        private static string Ic(Exception e) { return (e.InnerException ?? e).Message; }
-
-        private static string Simdi() { return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"); }
+        private static string Simdi() { return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture); }
 
         private void GunKontrol()
         {
-            if (_gun != DateTime.Now.ToString("yyyy-MM-dd")) { lock (_kilit) { Kapat(); DosyalariAc(); } }
+            if (_gun != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            {
+                lock (_kilit) { Kapat(); DosyalariAc(); }
+                _aktif.Clear(); _sonImza.Clear(); _sonToplamAdet.Clear();
+            }
         }
 
         private void DosyalariAc()
         {
-            _gun = DateTime.Now.ToString("yyyy-MM-dd");
+            _gun = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var klasor = Path.Combine(KlasorYolu, _gun);
             Directory.CreateDirectory(klasor);
             _derinlikYaz = Ac(Path.Combine(klasor, "derinlik.csv"), "zaman;sembol;taraf;kademe;fiyat;lot;emir");
-            _islemYaz = Ac(Path.Combine(klasor, "islem.csv"), "zaman;sembol;sembol_id;son_fiyat;son_adet;son_islem_zamani;yeni_bar");
-            _olayYaz = Ac(Path.Combine(klasor, "diag.txt"), null);
+            _islemYaz = Ac(Path.Combine(klasor, "islem.csv"), "zaman;sembol;son_fiyat;son_adet;toplam_adet;islem_saati;alan;satan;tavan;alis_emir;satis_emir");
+            _tickYaz = Ac(Path.Combine(klasor, "islem_akisi.jsonl"), null);
+            _olayYaz = Ac(Path.Combine(klasor, "olaylar.txt"), null);
         }
 
         private static StreamWriter Ac(string yol, string baslik)
@@ -391,16 +279,16 @@ namespace Matriks.Lean.Algotrader
         {
             lock (_kilit)
             {
-                foreach (var w in new[] { _derinlikYaz, _islemYaz, _olayYaz })
+                foreach (var w in new[] { _derinlikYaz, _islemYaz, _tickYaz, _olayYaz })
                     try { if (w != null) w.Flush(); } catch { }
             }
         }
 
         private void Kapat()
         {
-            foreach (var w in new[] { _derinlikYaz, _islemYaz, _olayYaz })
+            foreach (var w in new[] { _derinlikYaz, _islemYaz, _tickYaz, _olayYaz })
                 try { if (w != null) { w.Flush(); w.Dispose(); } } catch { }
-            _derinlikYaz = _islemYaz = _olayYaz = null;
+            _derinlikYaz = _islemYaz = _tickYaz = _olayYaz = null;
         }
     }
 }
