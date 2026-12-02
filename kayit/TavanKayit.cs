@@ -21,6 +21,7 @@ using Matriks.Lean.Algotrader.Trading;
 using Matriks.Data.Tick;
 using Matriks.Enumeration;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Matriks.Lean.Algotrader
 {
@@ -98,6 +99,8 @@ namespace Matriks.Lean.Algotrader
         private readonly Dictionary<string, string> _sonImza = new Dictionary<string, string>();
         private readonly Dictionary<string, decimal> _sonToplamAdet = new Dictionary<string, decimal>();
         private int _tik;
+        private readonly HashSet<string> _derinlikTeshis = new HashSet<string>();
+        private int _tickOrnek, _tickSembolsuz;
 
         public override void OnInit()
         {
@@ -106,17 +109,24 @@ namespace Matriks.Lean.Algotrader
                 .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
             DosyalariAc();
             AddSymbol(Symbol, SymbolPeriod);
-            int ok = 0;
+            // Matriks derinlik ve tick aboneliklerini yalnizca OnInit icinde kabul ediyor
+            // (v2'de sonradan acilan abonelikler bos dondu). Bu yuzden hepsi burada acilir;
+            // dosyaya yalnizca tavana yaklasan ("aktif") hisseler yazilir.
+            int ok = 0, okDer = 0, okTick = 0;
             foreach (var s in _liste)
             {
                 try { AddSymbolMarketData(s); ok++; }
                 catch (Exception e) { Olay("AddSymbolMarketData hata " + s + ": " + e.Message); }
+                try { AddSymbolMarketDepth(s); okDer++; }
+                catch (Exception e) { Olay("AddSymbolMarketDepth hata " + s + ": " + e.Message); }
+                try { AddSymbolTickData(s); okTick++; }
+                catch (Exception e) { Olay("AddSymbolTickData hata " + s + ": " + e.Message); }
             }
-            Olay("TavanKayit v2 basladi. Piyasa verisi aboneligi: " + ok + "/" + _liste.Count
-                 + ", tavana uzaklik esigi %" + TavanaUzaklikYuzde);
+            Olay("TavanKayit v3 basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + ", tick " + okTick
+                 + " / " + _liste.Count + ", tavana uzaklik esigi %" + TavanaUzaklikYuzde);
             SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
-            Debug("TavanKayit v2 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
+            Debug("TavanKayit v3 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
         }
 
         public override void OnTimer()
@@ -149,14 +159,8 @@ namespace Matriks.Lean.Algotrader
                 if (son <= 0 || tavan <= 0) continue;
                 if (son >= tavan * (1m - TavanaUzaklikYuzde / 100m))
                 {
-                    try
-                    {
-                        AddSymbolMarketDepth(s);
-                        try { AddSymbolTickData(s); } catch (Exception e) { Olay("Tick abone hata " + s + ": " + e.Message); }
-                        _aktif.Add(s);
-                        Olay("Kayda alindi: " + s + " son=" + F(son) + " tavan=" + F(tavan));
-                    }
-                    catch (Exception e) { Olay("Derinlik abone hata " + s + ": " + e.Message); }
+                    _aktif.Add(s);
+                    Olay("Kayda alindi: " + s + " son=" + F(son) + " tavan=" + F(tavan));
                 }
             }
         }
@@ -167,7 +171,16 @@ namespace Matriks.Lean.Algotrader
             try
             {
                 if (tickData == null) return;
-                Yaz(_tickYaz, "{\"t\":\"" + Simdi() + "\",\"d\":" + JsonConvert.SerializeObject(tickData) + "}");
+                var j = JObject.FromObject(tickData);
+                string json = j.ToString(Newtonsoft.Json.Formatting.None);
+                if (_tickOrnek < 3) { _tickOrnek++; Olay("Tick ornegi: " + json); }
+                string sym = null;
+                foreach (var p in j.Properties())
+                    if (p.Name.IndexOf("Symbol", StringComparison.OrdinalIgnoreCase) >= 0 && p.Value.Type == JTokenType.String)
+                    { sym = ((string)p.Value).ToUpperInvariant(); break; }
+                if (sym == null) { if (++_tickSembolsuz > 2000) return; }   // sembol alani bulunamazsa sinirli yaz
+                else if (!_aktif.Contains(sym)) return;
+                Yaz(_tickYaz, "{\"t\":\"" + Simdi() + "\",\"d\":" + json + "}");
             }
             catch (Exception e) { Olay("Tick yazma hata: " + e.Message); }
         }
@@ -176,6 +189,13 @@ namespace Matriks.Lean.Algotrader
         {
             MarketDepth d;
             try { d = GetMarketDepth(s); } catch (Exception e) { Olay("Derinlik okuma hata " + s + ": " + e.Message); return; }
+            if (_derinlikTeshis.Add(s))
+            {
+                int nb = d == null || d.BidRows == null ? -1 : d.BidRows.Count;
+                int na = d == null || d.AskRows == null ? -1 : d.AskRows.Count;
+                string ilk = nb > 0 && d.BidRows[0] != null ? F(d.BidRows[0].Price) + "/" + F(d.BidRows[0].Size) + "/" + d.BidRows[0].OrderCount : "-";
+                Olay("Derinlik ilk okuma " + s + ": alis satir=" + nb + ", satis satir=" + na + ", alis1=" + ilk);
+            }
             if (d == null) return;
             var imza = new StringBuilder();
             var cikti = new StringBuilder();
@@ -244,7 +264,7 @@ namespace Matriks.Lean.Algotrader
             if (_gun != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
             {
                 lock (_kilit) { Kapat(); DosyalariAc(); }
-                _aktif.Clear(); _sonImza.Clear(); _sonToplamAdet.Clear();
+                _aktif.Clear(); _derinlikTeshis.Clear(); _sonImza.Clear(); _sonToplamAdet.Clear();
             }
         }
 
