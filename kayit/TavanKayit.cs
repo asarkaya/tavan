@@ -150,6 +150,10 @@ namespace Matriks.Lean.Algotrader
 
         private void TavanaYaklasanlariBul()
         {
+            // Seans disinda (Turkiye saati 09:40 oncesi, 18:00 sonrasi) Matriks son fiyat/tavan
+            // alanlarini degistirdigi icin neredeyse tum liste "tavana yakin" gorunuyor; yeni kayit acma.
+            var tr = DateTime.UtcNow.AddHours(3).TimeOfDay;
+            if (tr < new TimeSpan(9, 40, 0) || tr >= new TimeSpan(18, 0, 0)) return;
             foreach (var s in _liste)
             {
                 if (_aktif.Contains(s)) continue;

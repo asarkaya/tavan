@@ -68,8 +68,13 @@ def tavan_fiyatlari(d: pd.DataFrame, i: pd.DataFrame) -> dict:
     """Sembol -> tavan fiyatı. Önce Matriks'in LimitUp alanı, yoksa satışsız anlardaki en yüksek alış."""
     t = {}
     if not i.empty:
-        for s, x in i[i["tavan"] > 0].groupby("sembol"):
-            t[s] = float(x["tavan"].iloc[-1])
+        # Seans kapandıktan sonra Matriks LimitUp alanını değiştirebiliyor (ertesi gün/teorik
+        # değer); bu yüzden yalnızca sürekli seanstaki en sık değer kullanılır.
+        ii = seans_ici(i[i["tavan"] > 0])
+        if ii.empty:
+            ii = i[i["tavan"] > 0]
+        for s, x in ii.groupby("sembol"):
+            t[s] = float(x["tavan"].mode().iloc[0])
     if not d.empty:
         g = anlik_goruntuler(d, {})
         for s, x in g[g["satis_fiyat"].isna()].groupby("sembol"):
