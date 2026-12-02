@@ -1,0 +1,575 @@
+kural,sembol,tavan,giris,alinan_lot,ort_maliyet,gun_ici_satilan,cikis,cikis_nedeni,degerleme,kapanis,kapanista_kilitli,sonuc_tl,getiri_yuzde,olaylar
+kilit0s|yok,AKENR,7.1,17:20:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:20:19 tavandan alış emri, önde 5431933 lot"
+kilit0s|yok,ARENA,11.34,16:36:10,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:36:10 tavandan alış emri, önde 507502 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu"
+kilit0s|yok,ASUZU,41.5,17:15:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:15:43 tavandan alış emri, önde 271658 lot"
+kilit0s|yok,BIENY,15.76,16:29:29,0,,0,,dolmadı,,15.76,True,0.0,,"16:29:29 tavandan alış emri, önde 605987 lot"
+kilit0s|yok,BIGEN,18.77,16:29:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:29:30 tavandan alış emri, önde 743662 lot"
+kilit0s|yok,DSTKF,91.95,16:29:38,543,91.95,0,,tutuldu,gün kapanışı,91.95,True,-49.93,-0.1,"16:29:38 tavandan alış emri, önde 118407 lot | 17:05:35 kuyruktan 543 lot doldu"
+kilit0s|yok,DUNYH,15.48,16:29:38,0,,0,,dolmadı,,15.48,True,0.0,,"16:29:38 tavandan alış emri, önde 741544 lot"
+kilit0s|yok,GZNMI,25.42,16:29:47,0,,0,,dolmadı,,25.42,True,0.0,,"16:29:47 tavandan alış emri, önde 1136697 lot"
+kilit0s|yok,HEDEF,5.06,16:29:47,0,,0,,dolmadı,,5.06,True,0.0,,"16:29:47 tavandan alış emri, önde 12169898 lot"
+kilit0s|yok,KFEIN,5.08,16:29:53,0,,0,,dolmadı,,5.08,True,0.0,,"16:29:53 tavandan alış emri, önde 2131148 lot"
+kilit0s|yok,LIDER,5.89,17:21:45,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,"17:21:45 tavandan alış emri, önde 986463 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu"
+kilit0s|yok,OBASE,18.48,17:05:30,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,"17:05:30 tavandan alış emri, önde 313092 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu"
+kilit0s|yok,OZATD,100.7,17:24:19,496,100.7,0,,tutuldu,gün kapanışı,100.6,False,-99.52,-0.2,"17:24:19 tavandan alış emri, önde 196124 lot | 17:28:35 kilit bozulurken kalan 496 lot doldu"
+kilit0s|yok,PAPIL,5.92,16:30:06,0,,0,,dolmadı,,5.92,True,0.0,,"16:30:06 tavandan alış emri, önde 2277809 lot"
+kilit0s|yok,POLHO,15.48,16:30:08,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:08 tavandan alış emri, önde 1734352 lot"
+kilit0s|yok,PRDGS,3.97,17:04:21,12594,3.97,0,,tutuldu,gün kapanışı,3.8,False,-2189.91,-4.38,"17:04:21 tavandan alış emri, önde 131537 lot | 17:05:16 kuyruktan 12594 lot doldu"
+kilit0s|yok,QUAGR,1.85,16:30:09,0,,0,,dolmadı,,1.85,True,0.0,,"16:30:09 tavandan alış emri, önde 15337946 lot"
+kilit0s|yok,SDTTR,10.38,16:30:11,0,,0,,dolmadı,,10.38,True,0.0,,"16:30:11 tavandan alış emri, önde 1701452 lot"
+kilit0s|yok,SMART,20.48,16:30:13,0,,0,,dolmadı,,20.48,True,0.0,,"16:30:13 tavandan alış emri, önde 411855 lot"
+kilit0s|bozulma,AKENR,7.1,17:20:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:20:19 tavandan alış emri, önde 5431933 lot"
+kilit0s|bozulma,ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 tavandan alış emri, önde 507502 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+kilit0s|bozulma,ASUZU,41.5,17:15:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:15:43 tavandan alış emri, önde 271658 lot"
+kilit0s|bozulma,BIENY,15.76,16:29:29,0,,0,,dolmadı,,15.76,True,0.0,,"16:29:29 tavandan alış emri, önde 605987 lot"
+kilit0s|bozulma,BIGEN,18.77,16:29:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:29:30 tavandan alış emri, önde 743662 lot"
+kilit0s|bozulma,DSTKF,91.95,16:29:38,543,91.95,0,,tutuldu,gün kapanışı,91.95,True,-49.93,-0.1,"16:29:38 tavandan alış emri, önde 118407 lot | 17:05:35 kuyruktan 543 lot doldu"
+kilit0s|bozulma,DUNYH,15.48,16:29:38,0,,0,,dolmadı,,15.48,True,0.0,,"16:29:38 tavandan alış emri, önde 741544 lot"
+kilit0s|bozulma,GZNMI,25.42,16:29:47,0,,0,,dolmadı,,25.42,True,0.0,,"16:29:47 tavandan alış emri, önde 1136697 lot"
+kilit0s|bozulma,HEDEF,5.06,16:29:47,0,,0,,dolmadı,,5.06,True,0.0,,"16:29:47 tavandan alış emri, önde 12169898 lot"
+kilit0s|bozulma,KFEIN,5.08,16:29:53,0,,0,,dolmadı,,5.08,True,0.0,,"16:29:53 tavandan alış emri, önde 2131148 lot"
+kilit0s|bozulma,LIDER,5.89,17:21:45,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:45 tavandan alış emri, önde 986463 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+kilit0s|bozulma,OBASE,18.48,17:05:30,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:05:30 tavandan alış emri, önde 313092 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+kilit0s|bozulma,OZATD,100.7,17:24:19,496,100.7,496,17:28:35,bozulma,gün içi satış,100.6,False,-219.56,-0.44,"17:24:19 tavandan alış emri, önde 196124 lot | 17:28:35 kilit bozulurken kalan 496 lot doldu | 17:28:35 bozulma: 496 lot 100.36'dan satıldı"
+kilit0s|bozulma,PAPIL,5.92,16:30:06,0,,0,,dolmadı,,5.92,True,0.0,,"16:30:06 tavandan alış emri, önde 2277809 lot"
+kilit0s|bozulma,POLHO,15.48,16:30:08,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:08 tavandan alış emri, önde 1734352 lot"
+kilit0s|bozulma,PRDGS,3.97,17:04:21,12594,3.97,12594,17:54:25,bozulma,gün içi satış,3.8,False,-359.06,-0.72,"17:04:21 tavandan alış emri, önde 131537 lot | 17:05:16 kuyruktan 12594 lot doldu | 17:54:25 bozulma: 12594 lot 3.95'dan satıldı"
+kilit0s|bozulma,QUAGR,1.85,16:30:09,0,,0,,dolmadı,,1.85,True,0.0,,"16:30:09 tavandan alış emri, önde 15337946 lot"
+kilit0s|bozulma,SDTTR,10.38,16:30:11,0,,0,,dolmadı,,10.38,True,0.0,,"16:30:11 tavandan alış emri, önde 1701452 lot"
+kilit0s|bozulma,SMART,20.48,16:30:13,0,,0,,dolmadı,,20.48,True,0.0,,"16:30:13 tavandan alış emri, önde 411855 lot"
+"kilit0s|bozulma,erime",AKENR,7.1,17:20:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:20:19 tavandan alış emri, önde 5431933 lot"
+"kilit0s|bozulma,erime",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 tavandan alış emri, önde 507502 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit0s|bozulma,erime",ASUZU,41.5,17:15:43,0,,0,17:29:44,erime,,41.5,True,0.0,,"17:15:43 tavandan alış emri, önde 271658 lot | 17:29:44 kuyruktaki 1204 lot iptal"
+"kilit0s|bozulma,erime",BIENY,15.76,16:29:29,0,,0,,dolmadı,,15.76,True,0.0,,"16:29:29 tavandan alış emri, önde 605987 lot"
+"kilit0s|bozulma,erime",BIGEN,18.77,16:29:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:29:30 tavandan alış emri, önde 743662 lot"
+"kilit0s|bozulma,erime",DSTKF,91.95,16:29:38,543,91.95,543,17:05:36,erime,gün içi satış,91.95,True,-49.93,-0.1,"16:29:38 tavandan alış emri, önde 118407 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 erime: 543 lot 91.95'dan satıldı"
+"kilit0s|bozulma,erime",DUNYH,15.48,16:29:38,0,,0,,dolmadı,,15.48,True,0.0,,"16:29:38 tavandan alış emri, önde 741544 lot"
+"kilit0s|bozulma,erime",GZNMI,25.42,16:29:47,0,,0,,dolmadı,,25.42,True,0.0,,"16:29:47 tavandan alış emri, önde 1136697 lot"
+"kilit0s|bozulma,erime",HEDEF,5.06,16:29:47,0,,0,,dolmadı,,5.06,True,0.0,,"16:29:47 tavandan alış emri, önde 12169898 lot"
+"kilit0s|bozulma,erime",KFEIN,5.08,16:29:53,0,,0,,dolmadı,,5.08,True,0.0,,"16:29:53 tavandan alış emri, önde 2131148 lot"
+"kilit0s|bozulma,erime",LIDER,5.89,17:21:45,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:45 tavandan alış emri, önde 986463 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit0s|bozulma,erime",OBASE,18.48,17:05:30,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:05:30 tavandan alış emri, önde 313092 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit0s|bozulma,erime",OZATD,100.7,17:24:19,0,,0,17:26:15,erime,,100.6,False,0.0,,"17:24:19 tavandan alış emri, önde 196124 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit0s|bozulma,erime",PAPIL,5.92,16:30:06,0,,0,17:53:06,erime,,5.92,True,0.0,,"16:30:06 tavandan alış emri, önde 2277809 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit0s|bozulma,erime",POLHO,15.48,16:30:08,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:08 tavandan alış emri, önde 1734352 lot"
+"kilit0s|bozulma,erime",PRDGS,3.97,17:04:21,12594,3.97,12594,17:54:04,erime,gün içi satış,3.8,False,-50.0,-0.1,"17:04:21 tavandan alış emri, önde 131537 lot | 17:05:16 kuyruktan 12594 lot doldu | 17:54:04 erime: 12594 lot 3.97'dan satıldı"
+"kilit0s|bozulma,erime",QUAGR,1.85,16:30:09,0,,0,,dolmadı,,1.85,True,0.0,,"16:30:09 tavandan alış emri, önde 15337946 lot"
+"kilit0s|bozulma,erime",SDTTR,10.38,16:30:11,0,,0,,dolmadı,,10.38,True,0.0,,"16:30:11 tavandan alış emri, önde 1701452 lot"
+"kilit0s|bozulma,erime",SMART,20.48,16:30:13,0,,0,,dolmadı,,20.48,True,0.0,,"16:30:13 tavandan alış emri, önde 411855 lot"
+"kilit0s|bozulma,baski",AKENR,7.1,17:20:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:20:19 tavandan alış emri, önde 5431933 lot"
+"kilit0s|bozulma,baski",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 tavandan alış emri, önde 507502 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit0s|bozulma,baski",ASUZU,41.5,17:15:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:15:43 tavandan alış emri, önde 271658 lot"
+"kilit0s|bozulma,baski",BIENY,15.76,16:29:29,0,,0,,dolmadı,,15.76,True,0.0,,"16:29:29 tavandan alış emri, önde 605987 lot"
+"kilit0s|bozulma,baski",BIGEN,18.77,16:29:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:29:30 tavandan alış emri, önde 743662 lot"
+"kilit0s|bozulma,baski",DSTKF,91.95,16:29:38,543,91.95,543,17:05:36,baski,gün içi satış,91.95,True,-49.93,-0.1,"16:29:38 tavandan alış emri, önde 118407 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 baski: 543 lot 91.95'dan satıldı"
+"kilit0s|bozulma,baski",DUNYH,15.48,16:29:38,0,,0,,dolmadı,,15.48,True,0.0,,"16:29:38 tavandan alış emri, önde 741544 lot"
+"kilit0s|bozulma,baski",GZNMI,25.42,16:29:47,0,,0,,dolmadı,,25.42,True,0.0,,"16:29:47 tavandan alış emri, önde 1136697 lot"
+"kilit0s|bozulma,baski",HEDEF,5.06,16:29:47,0,,0,,dolmadı,,5.06,True,0.0,,"16:29:47 tavandan alış emri, önde 12169898 lot"
+"kilit0s|bozulma,baski",KFEIN,5.08,16:29:53,0,,0,,dolmadı,,5.08,True,0.0,,"16:29:53 tavandan alış emri, önde 2131148 lot"
+"kilit0s|bozulma,baski",LIDER,5.89,17:21:45,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:45 tavandan alış emri, önde 986463 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit0s|bozulma,baski",OBASE,18.48,17:05:30,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:05:30 tavandan alış emri, önde 313092 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit0s|bozulma,baski",OZATD,100.7,17:24:19,0,,0,17:26:15,baski,,100.6,False,0.0,,"17:24:19 tavandan alış emri, önde 196124 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit0s|bozulma,baski",PAPIL,5.92,16:30:06,0,,0,17:53:06,baski,,5.92,True,0.0,,"16:30:06 tavandan alış emri, önde 2277809 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit0s|bozulma,baski",POLHO,15.48,16:30:08,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:08 tavandan alış emri, önde 1734352 lot"
+"kilit0s|bozulma,baski",PRDGS,3.97,17:04:21,12594,3.97,12594,17:05:16,baski,gün içi satış,3.8,False,-50.0,-0.1,"17:04:21 tavandan alış emri, önde 131537 lot | 17:05:16 kuyruktan 12594 lot doldu | 17:05:16 baski: 12594 lot 3.97'dan satıldı"
+"kilit0s|bozulma,baski",QUAGR,1.85,16:30:09,0,,0,,dolmadı,,1.85,True,0.0,,"16:30:09 tavandan alış emri, önde 15337946 lot"
+"kilit0s|bozulma,baski",SDTTR,10.38,16:30:11,0,,0,,dolmadı,,10.38,True,0.0,,"16:30:11 tavandan alış emri, önde 1701452 lot"
+"kilit0s|bozulma,baski",SMART,20.48,16:30:13,0,,0,,dolmadı,,20.48,True,0.0,,"16:30:13 tavandan alış emri, önde 411855 lot"
+"kilit0s|bozulma,erime,baski",AKENR,7.1,17:20:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:20:19 tavandan alış emri, önde 5431933 lot"
+"kilit0s|bozulma,erime,baski",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 tavandan alış emri, önde 507502 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit0s|bozulma,erime,baski",ASUZU,41.5,17:15:43,0,,0,17:29:44,erime,,41.5,True,0.0,,"17:15:43 tavandan alış emri, önde 271658 lot | 17:29:44 kuyruktaki 1204 lot iptal"
+"kilit0s|bozulma,erime,baski",BIENY,15.76,16:29:29,0,,0,,dolmadı,,15.76,True,0.0,,"16:29:29 tavandan alış emri, önde 605987 lot"
+"kilit0s|bozulma,erime,baski",BIGEN,18.77,16:29:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:29:30 tavandan alış emri, önde 743662 lot"
+"kilit0s|bozulma,erime,baski",DSTKF,91.95,16:29:38,543,91.95,543,17:05:36,erime,gün içi satış,91.95,True,-49.93,-0.1,"16:29:38 tavandan alış emri, önde 118407 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 erime: 543 lot 91.95'dan satıldı"
+"kilit0s|bozulma,erime,baski",DUNYH,15.48,16:29:38,0,,0,,dolmadı,,15.48,True,0.0,,"16:29:38 tavandan alış emri, önde 741544 lot"
+"kilit0s|bozulma,erime,baski",GZNMI,25.42,16:29:47,0,,0,,dolmadı,,25.42,True,0.0,,"16:29:47 tavandan alış emri, önde 1136697 lot"
+"kilit0s|bozulma,erime,baski",HEDEF,5.06,16:29:47,0,,0,,dolmadı,,5.06,True,0.0,,"16:29:47 tavandan alış emri, önde 12169898 lot"
+"kilit0s|bozulma,erime,baski",KFEIN,5.08,16:29:53,0,,0,,dolmadı,,5.08,True,0.0,,"16:29:53 tavandan alış emri, önde 2131148 lot"
+"kilit0s|bozulma,erime,baski",LIDER,5.89,17:21:45,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:45 tavandan alış emri, önde 986463 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit0s|bozulma,erime,baski",OBASE,18.48,17:05:30,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:05:30 tavandan alış emri, önde 313092 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit0s|bozulma,erime,baski",OZATD,100.7,17:24:19,0,,0,17:26:15,erime,,100.6,False,0.0,,"17:24:19 tavandan alış emri, önde 196124 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit0s|bozulma,erime,baski",PAPIL,5.92,16:30:06,0,,0,17:53:06,erime,,5.92,True,0.0,,"16:30:06 tavandan alış emri, önde 2277809 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit0s|bozulma,erime,baski",POLHO,15.48,16:30:08,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:08 tavandan alış emri, önde 1734352 lot"
+"kilit0s|bozulma,erime,baski",PRDGS,3.97,17:04:21,12594,3.97,12594,17:05:16,baski,gün içi satış,3.8,False,-50.0,-0.1,"17:04:21 tavandan alış emri, önde 131537 lot | 17:05:16 kuyruktan 12594 lot doldu | 17:05:16 baski: 12594 lot 3.97'dan satıldı"
+"kilit0s|bozulma,erime,baski",QUAGR,1.85,16:30:09,0,,0,,dolmadı,,1.85,True,0.0,,"16:30:09 tavandan alış emri, önde 15337946 lot"
+"kilit0s|bozulma,erime,baski",SDTTR,10.38,16:30:11,0,,0,,dolmadı,,10.38,True,0.0,,"16:30:11 tavandan alış emri, önde 1701452 lot"
+"kilit0s|bozulma,erime,baski",SMART,20.48,16:30:13,0,,0,,dolmadı,,20.48,True,0.0,,"16:30:13 tavandan alış emri, önde 411855 lot"
+kilit60s|yok,AKENR,7.1,17:21:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:21:19 tavandan alış emri, önde 7136503 lot"
+kilit60s|yok,ARENA,11.34,16:37:13,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:37:13 tavandan alış emri, önde 521830 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu"
+kilit60s|yok,ASUZU,41.5,17:16:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:16:43 tavandan alış emri, önde 279076 lot"
+kilit60s|yok,BIENY,15.76,16:31:32,0,,0,,dolmadı,,15.76,True,0.0,,"16:31:32 tavandan alış emri, önde 605986 lot"
+kilit60s|yok,BIGEN,18.77,16:30:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:30:30 tavandan alış emri, önde 744943 lot"
+kilit60s|yok,DSTKF,91.95,16:30:39,543,91.95,0,,tutuldu,gün kapanışı,91.95,True,-49.93,-0.1,"16:30:39 tavandan alış emri, önde 117061 lot | 17:05:35 kuyruktan 543 lot doldu"
+kilit60s|yok,DUNYH,15.48,16:30:59,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:59 tavandan alış emri, önde 739489 lot"
+kilit60s|yok,GZNMI,25.42,16:31:11,0,,0,,dolmadı,,25.42,True,0.0,,"16:31:11 tavandan alış emri, önde 1136557 lot"
+kilit60s|yok,HEDEF,5.06,16:30:50,0,,0,,dolmadı,,5.06,True,0.0,,"16:30:50 tavandan alış emri, önde 12242405 lot"
+kilit60s|yok,KFEIN,5.08,16:31:48,0,,0,,dolmadı,,5.08,True,0.0,,"16:31:48 tavandan alış emri, önde 2131262 lot"
+kilit60s|yok,LIDER,5.89,17:22:47,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,"17:22:47 tavandan alış emri, önde 1263039 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu"
+kilit60s|yok,OBASE,18.48,17:06:39,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,"17:06:39 tavandan alış emri, önde 339514 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu"
+kilit60s|yok,OZATD,100.7,17:26:09,496,100.7,0,,tutuldu,gün kapanışı,100.6,False,-99.52,-0.2,"17:26:09 tavandan alış emri, önde 167629 lot | 17:28:35 kuyruktan 496 lot doldu"
+kilit60s|yok,PAPIL,5.92,16:32:40,0,,0,,dolmadı,,5.92,True,0.0,,"16:32:40 tavandan alış emri, önde 2265710 lot"
+kilit60s|yok,POLHO,15.48,16:31:17,0,,0,,dolmadı,,15.48,True,0.0,,"16:31:17 tavandan alış emri, önde 1736563 lot"
+kilit60s|yok,PRDGS,3.97,17:05:22,12594,3.97,0,,tutuldu,gün kapanışı,3.8,False,-2189.91,-4.38,"17:05:22 tavandan alış emri, önde 371213 lot | 17:54:22 kuyruktan 12594 lot doldu"
+kilit60s|yok,QUAGR,1.85,16:31:23,0,,0,,dolmadı,,1.85,True,0.0,,"16:31:23 tavandan alış emri, önde 15337668 lot"
+kilit60s|yok,SDTTR,10.38,16:31:31,0,,0,,dolmadı,,10.38,True,0.0,,"16:31:31 tavandan alış emri, önde 1710940 lot"
+kilit60s|yok,SMART,20.48,16:31:45,0,,0,,dolmadı,,20.48,True,0.0,,"16:31:45 tavandan alış emri, önde 410135 lot"
+kilit60s|bozulma,AKENR,7.1,17:21:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:21:19 tavandan alış emri, önde 7136503 lot"
+kilit60s|bozulma,ARENA,11.34,16:37:13,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:37:13 tavandan alış emri, önde 521830 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+kilit60s|bozulma,ASUZU,41.5,17:16:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:16:43 tavandan alış emri, önde 279076 lot"
+kilit60s|bozulma,BIENY,15.76,16:31:32,0,,0,,dolmadı,,15.76,True,0.0,,"16:31:32 tavandan alış emri, önde 605986 lot"
+kilit60s|bozulma,BIGEN,18.77,16:30:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:30:30 tavandan alış emri, önde 744943 lot"
+kilit60s|bozulma,DSTKF,91.95,16:30:39,543,91.95,0,,tutuldu,gün kapanışı,91.95,True,-49.93,-0.1,"16:30:39 tavandan alış emri, önde 117061 lot | 17:05:35 kuyruktan 543 lot doldu"
+kilit60s|bozulma,DUNYH,15.48,16:30:59,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:59 tavandan alış emri, önde 739489 lot"
+kilit60s|bozulma,GZNMI,25.42,16:31:11,0,,0,,dolmadı,,25.42,True,0.0,,"16:31:11 tavandan alış emri, önde 1136557 lot"
+kilit60s|bozulma,HEDEF,5.06,16:30:50,0,,0,,dolmadı,,5.06,True,0.0,,"16:30:50 tavandan alış emri, önde 12242405 lot"
+kilit60s|bozulma,KFEIN,5.08,16:31:48,0,,0,,dolmadı,,5.08,True,0.0,,"16:31:48 tavandan alış emri, önde 2131262 lot"
+kilit60s|bozulma,LIDER,5.89,17:22:47,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:22:47 tavandan alış emri, önde 1263039 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+kilit60s|bozulma,OBASE,18.48,17:06:39,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:06:39 tavandan alış emri, önde 339514 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+kilit60s|bozulma,OZATD,100.7,17:26:09,496,100.7,496,17:28:35,bozulma,gün içi satış,100.6,False,-219.56,-0.44,"17:26:09 tavandan alış emri, önde 167629 lot | 17:28:35 kuyruktan 496 lot doldu | 17:28:35 bozulma: 496 lot 100.36'dan satıldı"
+kilit60s|bozulma,PAPIL,5.92,16:32:40,0,,0,,dolmadı,,5.92,True,0.0,,"16:32:40 tavandan alış emri, önde 2265710 lot"
+kilit60s|bozulma,POLHO,15.48,16:31:17,0,,0,,dolmadı,,15.48,True,0.0,,"16:31:17 tavandan alış emri, önde 1736563 lot"
+kilit60s|bozulma,PRDGS,3.97,17:05:22,12594,3.97,12594,17:54:25,bozulma,gün içi satış,3.8,False,-359.06,-0.72,"17:05:22 tavandan alış emri, önde 371213 lot | 17:54:22 kuyruktan 12594 lot doldu | 17:54:25 bozulma: 12594 lot 3.95'dan satıldı"
+kilit60s|bozulma,QUAGR,1.85,16:31:23,0,,0,,dolmadı,,1.85,True,0.0,,"16:31:23 tavandan alış emri, önde 15337668 lot"
+kilit60s|bozulma,SDTTR,10.38,16:31:31,0,,0,,dolmadı,,10.38,True,0.0,,"16:31:31 tavandan alış emri, önde 1710940 lot"
+kilit60s|bozulma,SMART,20.48,16:31:45,0,,0,,dolmadı,,20.48,True,0.0,,"16:31:45 tavandan alış emri, önde 410135 lot"
+"kilit60s|bozulma,erime",AKENR,7.1,17:21:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:21:19 tavandan alış emri, önde 7136503 lot"
+"kilit60s|bozulma,erime",ARENA,11.34,16:37:13,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:37:13 tavandan alış emri, önde 521830 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit60s|bozulma,erime",ASUZU,41.5,17:16:43,0,,0,17:29:44,erime,,41.5,True,0.0,,"17:16:43 tavandan alış emri, önde 279076 lot | 17:29:44 kuyruktaki 1204 lot iptal"
+"kilit60s|bozulma,erime",BIENY,15.76,16:31:32,0,,0,,dolmadı,,15.76,True,0.0,,"16:31:32 tavandan alış emri, önde 605986 lot"
+"kilit60s|bozulma,erime",BIGEN,18.77,16:30:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:30:30 tavandan alış emri, önde 744943 lot"
+"kilit60s|bozulma,erime",DSTKF,91.95,16:30:39,543,91.95,543,17:05:36,erime,gün içi satış,91.95,True,-49.93,-0.1,"16:30:39 tavandan alış emri, önde 117061 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 erime: 543 lot 91.95'dan satıldı"
+"kilit60s|bozulma,erime",DUNYH,15.48,16:30:59,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:59 tavandan alış emri, önde 739489 lot"
+"kilit60s|bozulma,erime",GZNMI,25.42,16:31:11,0,,0,,dolmadı,,25.42,True,0.0,,"16:31:11 tavandan alış emri, önde 1136557 lot"
+"kilit60s|bozulma,erime",HEDEF,5.06,16:30:50,0,,0,,dolmadı,,5.06,True,0.0,,"16:30:50 tavandan alış emri, önde 12242405 lot"
+"kilit60s|bozulma,erime",KFEIN,5.08,16:31:48,0,,0,,dolmadı,,5.08,True,0.0,,"16:31:48 tavandan alış emri, önde 2131262 lot"
+"kilit60s|bozulma,erime",LIDER,5.89,17:22:47,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:22:47 tavandan alış emri, önde 1263039 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit60s|bozulma,erime",OBASE,18.48,17:06:39,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:06:39 tavandan alış emri, önde 339514 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit60s|bozulma,erime",OZATD,100.7,17:26:09,0,,0,17:26:15,erime,,100.6,False,0.0,,"17:26:09 tavandan alış emri, önde 167629 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit60s|bozulma,erime",PAPIL,5.92,16:32:40,0,,0,17:53:06,erime,,5.92,True,0.0,,"16:32:40 tavandan alış emri, önde 2265710 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit60s|bozulma,erime",POLHO,15.48,16:31:17,0,,0,,dolmadı,,15.48,True,0.0,,"16:31:17 tavandan alış emri, önde 1736563 lot"
+"kilit60s|bozulma,erime",PRDGS,3.97,17:05:22,12594,3.97,12594,17:54:04,erime,gün içi satış,3.8,False,-50.0,-0.1,"17:05:22 tavandan alış emri, önde 371213 lot | 17:54:22 kuyruktan 12594 lot doldu | 17:54:04 erime: 12594 lot 3.97'dan satıldı"
+"kilit60s|bozulma,erime",QUAGR,1.85,16:31:23,0,,0,,dolmadı,,1.85,True,0.0,,"16:31:23 tavandan alış emri, önde 15337668 lot"
+"kilit60s|bozulma,erime",SDTTR,10.38,16:31:31,0,,0,,dolmadı,,10.38,True,0.0,,"16:31:31 tavandan alış emri, önde 1710940 lot"
+"kilit60s|bozulma,erime",SMART,20.48,16:31:45,0,,0,,dolmadı,,20.48,True,0.0,,"16:31:45 tavandan alış emri, önde 410135 lot"
+"kilit60s|bozulma,baski",AKENR,7.1,17:21:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:21:19 tavandan alış emri, önde 7136503 lot"
+"kilit60s|bozulma,baski",ARENA,11.34,16:37:13,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:37:13 tavandan alış emri, önde 521830 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit60s|bozulma,baski",ASUZU,41.5,17:16:43,0,,0,,dolmadı,,41.5,True,0.0,,"17:16:43 tavandan alış emri, önde 279076 lot"
+"kilit60s|bozulma,baski",BIENY,15.76,16:31:32,0,,0,,dolmadı,,15.76,True,0.0,,"16:31:32 tavandan alış emri, önde 605986 lot"
+"kilit60s|bozulma,baski",BIGEN,18.77,16:30:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:30:30 tavandan alış emri, önde 744943 lot"
+"kilit60s|bozulma,baski",DSTKF,91.95,16:30:39,543,91.95,543,17:05:36,baski,gün içi satış,91.95,True,-49.93,-0.1,"16:30:39 tavandan alış emri, önde 117061 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 baski: 543 lot 91.95'dan satıldı"
+"kilit60s|bozulma,baski",DUNYH,15.48,16:30:59,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:59 tavandan alış emri, önde 739489 lot"
+"kilit60s|bozulma,baski",GZNMI,25.42,16:31:11,0,,0,,dolmadı,,25.42,True,0.0,,"16:31:11 tavandan alış emri, önde 1136557 lot"
+"kilit60s|bozulma,baski",HEDEF,5.06,16:30:50,0,,0,,dolmadı,,5.06,True,0.0,,"16:30:50 tavandan alış emri, önde 12242405 lot"
+"kilit60s|bozulma,baski",KFEIN,5.08,16:31:48,0,,0,,dolmadı,,5.08,True,0.0,,"16:31:48 tavandan alış emri, önde 2131262 lot"
+"kilit60s|bozulma,baski",LIDER,5.89,17:22:47,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:22:47 tavandan alış emri, önde 1263039 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit60s|bozulma,baski",OBASE,18.48,17:06:39,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:06:39 tavandan alış emri, önde 339514 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit60s|bozulma,baski",OZATD,100.7,17:26:09,0,,0,17:26:15,baski,,100.6,False,0.0,,"17:26:09 tavandan alış emri, önde 167629 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit60s|bozulma,baski",PAPIL,5.92,16:32:40,0,,0,17:53:06,baski,,5.92,True,0.0,,"16:32:40 tavandan alış emri, önde 2265710 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit60s|bozulma,baski",POLHO,15.48,16:31:17,0,,0,,dolmadı,,15.48,True,0.0,,"16:31:17 tavandan alış emri, önde 1736563 lot"
+"kilit60s|bozulma,baski",PRDGS,3.97,17:05:22,0,,0,17:05:25,baski,,3.8,False,0.0,,"17:05:22 tavandan alış emri, önde 371213 lot | 17:05:25 kuyruktaki 12594 lot iptal"
+"kilit60s|bozulma,baski",QUAGR,1.85,16:31:23,0,,0,,dolmadı,,1.85,True,0.0,,"16:31:23 tavandan alış emri, önde 15337668 lot"
+"kilit60s|bozulma,baski",SDTTR,10.38,16:31:31,0,,0,,dolmadı,,10.38,True,0.0,,"16:31:31 tavandan alış emri, önde 1710940 lot"
+"kilit60s|bozulma,baski",SMART,20.48,16:31:45,0,,0,,dolmadı,,20.48,True,0.0,,"16:31:45 tavandan alış emri, önde 410135 lot"
+"kilit60s|bozulma,erime,baski",AKENR,7.1,17:21:19,0,,0,,dolmadı,,7.1,True,0.0,,"17:21:19 tavandan alış emri, önde 7136503 lot"
+"kilit60s|bozulma,erime,baski",ARENA,11.34,16:37:13,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:37:13 tavandan alış emri, önde 521830 lot | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"kilit60s|bozulma,erime,baski",ASUZU,41.5,17:16:43,0,,0,17:29:44,erime,,41.5,True,0.0,,"17:16:43 tavandan alış emri, önde 279076 lot | 17:29:44 kuyruktaki 1204 lot iptal"
+"kilit60s|bozulma,erime,baski",BIENY,15.76,16:31:32,0,,0,,dolmadı,,15.76,True,0.0,,"16:31:32 tavandan alış emri, önde 605986 lot"
+"kilit60s|bozulma,erime,baski",BIGEN,18.77,16:30:30,0,,0,,dolmadı,,18.77,True,0.0,,"16:30:30 tavandan alış emri, önde 744943 lot"
+"kilit60s|bozulma,erime,baski",DSTKF,91.95,16:30:39,543,91.95,543,17:05:36,erime,gün içi satış,91.95,True,-49.93,-0.1,"16:30:39 tavandan alış emri, önde 117061 lot | 17:05:35 kuyruktan 543 lot doldu | 17:05:36 erime: 543 lot 91.95'dan satıldı"
+"kilit60s|bozulma,erime,baski",DUNYH,15.48,16:30:59,0,,0,,dolmadı,,15.48,True,0.0,,"16:30:59 tavandan alış emri, önde 739489 lot"
+"kilit60s|bozulma,erime,baski",GZNMI,25.42,16:31:11,0,,0,,dolmadı,,25.42,True,0.0,,"16:31:11 tavandan alış emri, önde 1136557 lot"
+"kilit60s|bozulma,erime,baski",HEDEF,5.06,16:30:50,0,,0,,dolmadı,,5.06,True,0.0,,"16:30:50 tavandan alış emri, önde 12242405 lot"
+"kilit60s|bozulma,erime,baski",KFEIN,5.08,16:31:48,0,,0,,dolmadı,,5.08,True,0.0,,"16:31:48 tavandan alış emri, önde 2131262 lot"
+"kilit60s|bozulma,erime,baski",LIDER,5.89,17:22:47,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:22:47 tavandan alış emri, önde 1263039 lot | 17:24:57 kilit bozulurken kalan 8488 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"kilit60s|bozulma,erime,baski",OBASE,18.48,17:06:39,2705,18.48,2705,17:13:47,bozulma,gün içi satış,16.66,False,-654.54,-1.31,"17:06:39 tavandan alış emri, önde 339514 lot | 17:13:34 kilit bozulurken kalan 2705 lot doldu | 17:13:34 bozulma: 1974 lot 18.20'dan satıldı | 17:13:47 bozulma: 731 lot 18.41'dan satıldı"
+"kilit60s|bozulma,erime,baski",OZATD,100.7,17:26:09,0,,0,17:26:15,erime,,100.6,False,0.0,,"17:26:09 tavandan alış emri, önde 167629 lot | 17:26:15 kuyruktaki 496 lot iptal"
+"kilit60s|bozulma,erime,baski",PAPIL,5.92,16:32:40,0,,0,17:53:06,erime,,5.92,True,0.0,,"16:32:40 tavandan alış emri, önde 2265710 lot | 17:53:06 kuyruktaki 8445 lot iptal"
+"kilit60s|bozulma,erime,baski",POLHO,15.48,16:31:17,0,,0,,dolmadı,,15.48,True,0.0,,"16:31:17 tavandan alış emri, önde 1736563 lot"
+"kilit60s|bozulma,erime,baski",PRDGS,3.97,17:05:22,0,,0,17:05:25,baski,,3.8,False,0.0,,"17:05:22 tavandan alış emri, önde 371213 lot | 17:05:25 kuyruktaki 12594 lot iptal"
+"kilit60s|bozulma,erime,baski",QUAGR,1.85,16:31:23,0,,0,,dolmadı,,1.85,True,0.0,,"16:31:23 tavandan alış emri, önde 15337668 lot"
+"kilit60s|bozulma,erime,baski",SDTTR,10.38,16:31:31,0,,0,,dolmadı,,10.38,True,0.0,,"16:31:31 tavandan alış emri, önde 1710940 lot"
+"kilit60s|bozulma,erime,baski",SMART,20.48,16:31:45,0,,0,,dolmadı,,20.48,True,0.0,,"16:31:45 tavandan alış emri, önde 410135 lot"
+erken u1 h0.3 d250k|yok,ARENA,11.34,16:36:10,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu"
+erken u1 h0.3 d250k|yok,LIDER,5.89,17:21:44,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu"
+erken u1 h0.3 d250k|yok,OBASE,18.48,16:44:39,2705,18.473,0,,tutuldu,gün kapanışı,16.66,False,-4950.84,-9.91,16:44:39 erken alış: 2705 lot süpürüldü
+"erken u1 h0.3 d250k|bozulma,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h0.3 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h0.3 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u1 h0.3 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+erken u1 h0.3 d1000k|yok,ARENA,11.34,16:34:22,4409,11.251,0,,tutuldu,gün kapanışı,11.34,True,344.24,0.69,16:34:22 erken alış: 4409 lot süpürüldü
+erken u1 h0.3 d1000k|yok,LIDER,5.89,17:21:39,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,17:21:39 erken alış: 8488 lot süpürüldü
+erken u1 h0.3 d1000k|yok,OBASE,18.48,16:44:01,2705,18.31,0,,tutuldu,gün kapanışı,16.66,False,-4510.55,-9.11,16:44:01 erken alış: 2705 lot süpürüldü
+"erken u1 h0.3 d1000k|bozulma,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+erken u1 h0.3 d5000k|yok,AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+erken u1 h0.3 d5000k|yok,ARENA,11.34,16:34:22,4409,11.251,0,,tutuldu,gün kapanışı,11.34,True,344.24,0.69,16:34:22 erken alış: 4409 lot süpürüldü
+erken u1 h0.3 d5000k|yok,ASUZU,41.5,17:15:35,1204,41.235,0,,tutuldu,gün kapanışı,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü
+erken u1 h0.3 d5000k|yok,LIDER,5.89,17:16:10,8488,5.87,0,,tutuldu,gün kapanışı,5.59,False,-2425.28,-4.87,17:16:10 erken alış: 8488 lot süpürüldü
+erken u1 h0.3 d5000k|yok,MAKIM,12.18,16:58:53,4105,12.071,0,,tutuldu,gün kapanışı,11.63,False,-1859.62,-3.75,16:58:53 erken alış: 4105 lot süpürüldü
+erken u1 h0.3 d5000k|yok,OBASE,18.48,16:44:01,2705,18.31,0,,tutuldu,gün kapanışı,16.66,False,-4510.55,-9.11,16:44:01 erken alış: 2705 lot süpürüldü
+erken u1 h0.3 d5000k|yok,SEGMN,16.46,16:40:04,3037,16.376,0,,tutuldu,gün kapanışı,16.32,False,-218.77,-0.44,16:40:04 erken alış: 3037 lot süpürüldü
+erken u1 h0.3 d5000k|yok,SEGYO,2.69,16:31:16,18587,2.66,0,,tutuldu,gün kapanışı,2.55,False,-2092.99,-4.23,16:31:16 erken alış: 18587 lot süpürüldü
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,0,,tutuldu,gün kapanışı,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",LIDER,5.89,17:16:10,8488,5.87,8488,17:18:10,zaman,gün içi satış,5.59,False,-313.97,-0.63,17:16:10 erken alış: 8488 lot süpürüldü | 17:18:10 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:58:53,4105,12.071,4105,17:00:53,zaman,gün içi satış,11.63,False,-546.67,-1.1,16:58:53 erken alış: 4105 lot süpürüldü | 17:00:53 zaman: 4105 lot 11.95'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",SEGMN,16.46,16:40:04,3037,16.376,3037,16:42:04,zaman,gün içi satış,16.32,False,-232.03,-0.47,16:40:04 erken alış: 3037 lot süpürüldü | 16:42:04 zaman: 3037 lot 16.32'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,1204,17:29:44,erime,gün içi satış,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,17:16:10,8488,5.87,8488,17:18:10,zaman,gün içi satış,5.59,False,-313.97,-0.63,17:16:10 erken alış: 8488 lot süpürüldü | 17:18:10 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:58:53,4105,12.071,4105,17:00:53,zaman,gün içi satış,11.63,False,-546.67,-1.1,16:58:53 erken alış: 4105 lot süpürüldü | 17:00:53 zaman: 4105 lot 11.95'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",SEGMN,16.46,16:40:04,3037,16.376,3037,16:42:04,zaman,gün içi satış,16.32,False,-232.03,-0.47,16:40:04 erken alış: 3037 lot süpürüldü | 16:42:04 zaman: 3037 lot 16.32'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:22,4409,11.251,4409,16:39:22,bozulma,gün içi satış,11.34,True,-407.96,-0.82,16:34:22 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,1204,17:29:44,erime,gün içi satış,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:16:10,8488,5.87,8488,17:18:10,zaman,gün içi satış,5.59,False,-313.97,-0.63,17:16:10 erken alış: 8488 lot süpürüldü | 17:18:10 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:58:53,4105,12.071,4105,17:00:53,zaman,gün içi satış,11.63,False,-546.67,-1.1,16:58:53 erken alış: 4105 lot süpürüldü | 17:00:53 zaman: 4105 lot 11.95'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:01,2705,18.31,2705,16:46:01,zaman,gün içi satış,16.66,False,92.62,0.19,16:44:01 erken alış: 2705 lot süpürüldü | 16:46:01 zaman: 2705 lot 18.36'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGMN,16.46,16:40:04,3037,16.376,3037,16:42:04,zaman,gün içi satış,16.32,False,-232.03,-0.47,16:40:04 erken alış: 3037 lot süpürüldü | 16:42:04 zaman: 3037 lot 16.32'dan satıldı
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+erken u1 h1.0 d250k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u1 h1.0 d250k|yok,OBASE,18.48,16:44:43,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,16:44:43 erken alış: 2705 lot süpürüldü
+"erken u1 h1.0 d250k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d250k|bozulma,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+erken u1 h1.0 d1000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u1 h1.0 d1000k|yok,OBASE,18.48,16:44:43,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,16:44:43 erken alış: 2705 lot süpürüldü
+"erken u1 h1.0 d1000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d1000k|bozulma,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+erken u1 h1.0 d5000k|yok,AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+erken u1 h1.0 d5000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u1 h1.0 d5000k|yok,ASUZU,41.5,17:15:35,1204,41.235,0,,tutuldu,gün kapanışı,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü
+erken u1 h1.0 d5000k|yok,LIDER,5.89,17:16:15,8488,5.87,0,,tutuldu,gün kapanışı,5.59,False,-2425.28,-4.87,17:16:15 erken alış: 8488 lot süpürüldü
+erken u1 h1.0 d5000k|yok,MAKIM,12.18,16:59:19,4105,12.073,0,,tutuldu,gün kapanışı,11.63,False,-1865.16,-3.76,16:59:19 erken alış: 4105 lot süpürüldü
+erken u1 h1.0 d5000k|yok,OBASE,18.48,16:44:43,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,16:44:43 erken alış: 2705 lot süpürüldü
+erken u1 h1.0 d5000k|yok,SEGYO,2.69,16:32:38,18587,2.665,0,,tutuldu,gün kapanışı,2.55,False,-2178.9,-4.4,16:32:38 erken alış: 18587 lot süpürüldü
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,0,,tutuldu,gün kapanışı,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",LIDER,5.89,17:16:15,8488,5.87,8488,17:18:16,zaman,gün içi satış,5.59,False,-305.38,-0.61,17:16:15 erken alış: 8488 lot süpürüldü | 17:18:16 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,1204,17:29:44,erime,gün içi satış,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,17:16:15,8488,5.87,8488,17:18:16,zaman,gün içi satış,5.59,False,-305.38,-0.61,17:16:15 erken alış: 8488 lot süpürüldü | 17:18:16 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:20:18,7042,7.05,0,,tutuldu,gün kapanışı,7.1,True,302.28,0.61,17:20:18 erken alış: 7042 lot süpürüldü
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,17:15:35,1204,41.235,1204,17:29:44,erime,gün içi satış,41.5,True,268.83,0.54,17:15:35 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:16:15,8488,5.87,8488,17:18:16,zaman,gün içi satış,5.59,False,-305.38,-0.61,17:16:15 erken alış: 8488 lot süpürüldü | 17:18:16 zaman: 8488 lot 5.84'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+erken u2 h0.3 d250k|yok,ARENA,11.34,16:36:10,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu"
+erken u2 h0.3 d250k|yok,LIDER,5.89,17:21:44,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu"
+erken u2 h0.3 d250k|yok,OBASE,18.48,16:44:39,2705,18.473,0,,tutuldu,gün kapanışı,16.66,False,-4950.84,-9.91,16:44:39 erken alış: 2705 lot süpürüldü
+"erken u2 h0.3 d250k|bozulma,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+"erken u2 h0.3 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+"erken u2 h0.3 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u2 h0.3 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:39,2705,18.473,2705,16:46:39,zaman,gün içi satış,16.66,False,-859.73,-1.72,16:44:39 erken alış: 2705 lot süpürüldü | 16:46:39 zaman: 2705 lot 18.17'dan satıldı
+erken u2 h0.3 d1000k|yok,ARENA,11.34,16:34:17,4409,11.245,0,,tutuldu,gün kapanışı,11.34,True,370.73,0.75,16:34:17 erken alış: 4409 lot süpürüldü
+erken u2 h0.3 d1000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u2 h0.3 d1000k|yok,LIDER,5.89,17:21:39,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,17:21:39 erken alış: 8488 lot süpürüldü
+erken u2 h0.3 d1000k|yok,OBASE,18.48,16:41:19,2705,18.232,0,,tutuldu,gün kapanışı,16.66,False,-4300.52,-8.72,16:41:19 erken alış: 2705 lot süpürüldü
+erken u2 h0.3 d1000k|yok,SEGMN,16.46,17:08:11,3037,16.192,0,,tutuldu,gün kapanışı,16.32,False,339.88,0.69,17:08:11 erken alış: 3037 lot süpürüldü
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+erken u2 h0.3 d5000k|yok,AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+erken u2 h0.3 d5000k|yok,ARENA,11.34,16:34:17,4409,11.245,0,,tutuldu,gün kapanışı,11.34,True,370.73,0.75,16:34:17 erken alış: 4409 lot süpürüldü
+erken u2 h0.3 d5000k|yok,ASUZU,41.5,16:39:42,1204,40.727,0,,tutuldu,gün kapanışı,41.5,True,880.92,1.8,16:39:42 erken alış: 1204 lot süpürüldü
+erken u2 h0.3 d5000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u2 h0.3 d5000k|yok,KUTPO,58.7,16:58:49,851,57.652,0,,tutuldu,gün kapanışı,54.0,False,-3155.71,-6.43,16:58:49 erken alış: 851 lot süpürüldü
+erken u2 h0.3 d5000k|yok,LIDER,5.89,17:01:35,8488,5.79,0,,tutuldu,gün kapanışı,5.59,False,-1745.9,-3.55,17:01:35 erken alış: 8488 lot süpürüldü
+erken u2 h0.3 d5000k|yok,MAKIM,12.18,16:56:58,4105,11.959,0,,tutuldu,gün kapanışı,11.63,False,-1398.13,-2.85,16:56:58 erken alış: 4105 lot süpürüldü
+erken u2 h0.3 d5000k|yok,MHRGY,2.15,16:38:13,23255,2.11,0,,tutuldu,gün kapanışı,2.08,False,-746.37,-1.52,16:38:13 erken alış: 23255 lot süpürüldü
+erken u2 h0.3 d5000k|yok,OBASE,18.48,16:41:19,2705,18.232,0,,tutuldu,gün kapanışı,16.66,False,-4300.52,-8.72,16:41:19 erken alış: 2705 lot süpürüldü
+erken u2 h0.3 d5000k|yok,SEGMN,16.46,16:34:04,3037,16.207,0,,tutuldu,gün kapanışı,16.32,False,294.38,0.6,16:34:04 erken alış: 3037 lot süpürüldü
+erken u2 h0.3 d5000k|yok,SEGYO,2.69,16:31:16,18587,2.66,0,,tutuldu,gün kapanışı,2.55,False,-2092.99,-4.23,16:31:16 erken alış: 18587 lot süpürüldü
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:56:58,4105,11.959,4105,16:58:58,zaman,gün içi satış,11.63,False,-84.43,-0.17,16:56:58 erken alış: 4105 lot süpürüldü | 16:58:58 zaman: 4105 lot 11.95'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",MHRGY,2.15,16:38:13,23255,2.11,23255,16:40:13,zaman,gün içi satış,2.08,False,-534.07,-1.09,16:38:13 erken alış: 23255 lot süpürüldü | 16:40:13 zaman: 23255 lot 2.09'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:56:58,4105,11.959,4105,16:58:58,zaman,gün içi satış,11.63,False,-84.43,-0.17,16:56:58 erken alış: 4105 lot süpürüldü | 16:58:58 zaman: 4105 lot 11.95'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",MHRGY,2.15,16:38:13,23255,2.11,23255,16:40:13,zaman,gün içi satış,2.08,False,-534.07,-1.09,16:38:13 erken alış: 23255 lot süpürüldü | 16:40:13 zaman: 23255 lot 2.09'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:56:58,4105,11.959,4105,16:58:58,zaman,gün içi satış,11.63,False,-84.43,-0.17,16:56:58 erken alış: 4105 lot süpürüldü | 16:58:58 zaman: 4105 lot 11.95'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",MHRGY,2.15,16:38:13,23255,2.11,23255,16:40:13,zaman,gün içi satış,2.08,False,-534.07,-1.09,16:38:13 erken alış: 23255 lot süpürüldü | 16:40:13 zaman: 23255 lot 2.09'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+erken u2 h1.0 d250k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u2 h1.0 d250k|yok,OBASE,18.48,16:44:43,2705,18.48,0,,tutuldu,gün kapanışı,16.66,False,-4970.63,-9.94,16:44:43 erken alış: 2705 lot süpürüldü
+"erken u2 h1.0 d250k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d250k|bozulma,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u2 h1.0 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+"erken u2 h1.0 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:44:43,2705,18.48,2705,16:46:43,zaman,gün içi satış,16.66,False,-885.61,-1.77,16:44:43 erken alış: 2705 lot süpürüldü | 16:46:43 zaman: 2705 lot 18.17'dan satıldı
+erken u2 h1.0 d1000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u2 h1.0 d1000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u2 h1.0 d1000k|yok,OBASE,18.48,16:41:19,2705,18.232,0,,tutuldu,gün kapanışı,16.66,False,-4300.52,-8.72,16:41:19 erken alış: 2705 lot süpürüldü
+"erken u2 h1.0 d1000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d1000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d1000k|bozulma,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h1.0 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d1000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h1.0 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d1000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+erken u2 h1.0 d5000k|yok,AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+erken u2 h1.0 d5000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u2 h1.0 d5000k|yok,ASUZU,41.5,17:15:30,1204,40.999,0,,tutuldu,gün kapanışı,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü
+erken u2 h1.0 d5000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u2 h1.0 d5000k|yok,KUTPO,58.7,16:58:49,851,57.652,0,,tutuldu,gün kapanışı,54.0,False,-3155.71,-6.43,16:58:49 erken alış: 851 lot süpürüldü
+erken u2 h1.0 d5000k|yok,LIDER,5.89,17:01:35,8488,5.79,0,,tutuldu,gün kapanışı,5.59,False,-1745.9,-3.55,17:01:35 erken alış: 8488 lot süpürüldü
+erken u2 h1.0 d5000k|yok,MAKIM,12.18,16:59:19,4105,12.073,0,,tutuldu,gün kapanışı,11.63,False,-1865.16,-3.76,16:59:19 erken alış: 4105 lot süpürüldü
+erken u2 h1.0 d5000k|yok,OBASE,18.48,16:41:19,2705,18.232,0,,tutuldu,gün kapanışı,16.66,False,-4300.52,-8.72,16:41:19 erken alış: 2705 lot süpürüldü
+erken u2 h1.0 d5000k|yok,SEGYO,2.69,16:32:38,18587,2.665,0,,tutuldu,gün kapanışı,2.55,False,-2178.9,-4.4,16:32:38 erken alış: 18587 lot süpürüldü
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,0,,tutuldu,gün kapanışı,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,1204,17:29:44,erime,gün içi satış,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:20:14,7042,7.02,0,,tutuldu,gün kapanışı,7.1,True,513.64,1.04,17:20:14 erken alış: 7042 lot süpürüldü
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,1204,17:29:44,erime,gün içi satış,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:01:35,8488,5.79,8488,17:03:35,zaman,gün içi satış,5.59,False,120.53,0.25,17:01:35 erken alış: 8488 lot süpürüldü | 17:03:35 zaman: 8488 lot 5.81'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:19,2705,18.232,2705,16:43:19,zaman,gün içi satış,16.66,False,-471.79,-0.96,16:41:19 erken alış: 2705 lot süpürüldü | 16:43:19 zaman: 2705 lot 18.08'dan satıldı
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+erken u3 h0.3 d250k|yok,ARENA,11.34,16:36:10,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu"
+erken u3 h0.3 d250k|yok,LIDER,5.89,17:21:44,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu"
+erken u3 h0.3 d250k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+"erken u3 h0.3 d250k|bozulma,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:36:10,4409,11.34,4409,16:39:22,bozulma,gün içi satış,11.34,True,-802.2,-1.6,"16:36:10 erken alış: 0 lot süpürüldü, 4409 lot kuyrukta (önde 507502) | 16:39:21 kilit bozulurken kalan 4409 lot doldu | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:44,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,"17:21:44 erken alış: 1000 lot süpürüldü, 7488 lot kuyrukta (önde 0) | 17:21:45 kuyruktan 100 lot doldu | 17:21:51 kuyruktan 100 lot doldu | 17:21:53 kuyruktan 7288 lot doldu | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı"
+"erken u3 h0.3 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+erken u3 h0.3 d1000k|yok,ARENA,11.34,16:34:17,4409,11.245,0,,tutuldu,gün kapanışı,11.34,True,370.73,0.75,16:34:17 erken alış: 4409 lot süpürüldü
+erken u3 h0.3 d1000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u3 h0.3 d1000k|yok,LIDER,5.89,17:21:39,8488,5.89,0,,tutuldu,gün kapanışı,5.59,False,-2595.12,-5.19,17:21:39 erken alış: 8488 lot süpürüldü
+erken u3 h0.3 d1000k|yok,MAKIM,12.18,16:30:47,4105,11.893,0,,tutuldu,gün kapanışı,11.63,False,-1127.17,-2.31,16:30:47 erken alış: 4105 lot süpürüldü
+erken u3 h0.3 d1000k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+erken u3 h0.3 d1000k|yok,SEGMN,16.46,17:08:11,3037,16.192,0,,tutuldu,gün kapanışı,16.32,False,339.88,0.69,17:08:11 erken alış: 3037 lot süpürüldü
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:21:39,8488,5.89,8488,17:24:58,bozulma,gün içi satış,5.59,False,-219.67,-0.44,17:21:39 erken alış: 8488 lot süpürüldü | 17:24:58 bozulma: 8488 lot 5.87'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",SEGMN,16.46,17:08:11,3037,16.192,3037,17:10:11,zaman,gün içi satış,16.32,False,-15.46,-0.03,17:08:11 erken alış: 3037 lot süpürüldü | 17:10:11 zaman: 3037 lot 16.20'dan satıldı
+erken u3 h0.3 d5000k|yok,AKENR,7.1,17:18:05,7042,6.89,0,,tutuldu,gün kapanışı,7.1,True,1429.56,2.95,17:18:05 erken alış: 7042 lot süpürüldü
+erken u3 h0.3 d5000k|yok,ARENA,11.34,16:34:17,4409,11.245,0,,tutuldu,gün kapanışı,11.34,True,370.73,0.75,16:34:17 erken alış: 4409 lot süpürüldü
+erken u3 h0.3 d5000k|yok,ASUZU,41.5,16:39:42,1204,40.727,0,,tutuldu,gün kapanışı,41.5,True,880.92,1.8,16:39:42 erken alış: 1204 lot süpürüldü
+erken u3 h0.3 d5000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u3 h0.3 d5000k|yok,IEYHO,10.78,17:26:46,4638,10.47,0,,tutuldu,gün kapanışı,9.98,False,-2320.04,-4.78,17:26:46 erken alış: 4638 lot süpürüldü
+erken u3 h0.3 d5000k|yok,KNFRT,7.92,17:29:58,6313,7.708,0,,tutuldu,gün kapanışı,7.64,False,-479.36,-0.99,17:29:58 erken alış: 6313 lot süpürüldü
+erken u3 h0.3 d5000k|yok,KUTPO,58.7,16:58:49,851,57.652,0,,tutuldu,gün kapanışı,54.0,False,-3155.71,-6.43,16:58:49 erken alış: 851 lot süpürüldü
+erken u3 h0.3 d5000k|yok,LIDER,5.89,16:58:03,8488,5.73,0,,tutuldu,gün kapanışı,5.59,False,-1236.36,-2.54,16:58:03 erken alış: 8488 lot süpürüldü
+erken u3 h0.3 d5000k|yok,MAKIM,12.18,16:30:47,4105,11.893,0,,tutuldu,gün kapanışı,11.63,False,-1127.17,-2.31,16:30:47 erken alış: 4105 lot süpürüldü
+erken u3 h0.3 d5000k|yok,MHRGY,2.15,16:30:20,23255,2.09,0,,tutuldu,gün kapanışı,2.08,False,-281.04,-0.58,16:30:20 erken alış: 23255 lot süpürüldü
+erken u3 h0.3 d5000k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+erken u3 h0.3 d5000k|yok,OZATD,100.7,17:07:17,496,97.7,0,,tutuldu,gün kapanışı,100.6,False,1389.22,2.87,17:07:17 erken alış: 496 lot süpürüldü
+erken u3 h0.3 d5000k|yok,SEGMN,16.46,16:34:04,3037,16.207,0,,tutuldu,gün kapanışı,16.32,False,294.38,0.6,16:34:04 erken alış: 3037 lot süpürüldü
+erken u3 h0.3 d5000k|yok,SEGYO,2.69,16:31:16,18587,2.66,0,,tutuldu,gün kapanışı,2.55,False,-2092.99,-4.23,16:31:16 erken alış: 18587 lot süpürüldü
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",AKENR,7.1,17:18:05,7042,6.89,7042,17:20:05,zaman,gün içi satış,7.1,True,-511.97,-1.06,17:18:05 erken alış: 7042 lot süpürüldü | 17:20:05 zaman: 7042 lot 6.82'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",KNFRT,7.92,17:29:58,6313,7.708,6313,17:31:58,zaman,gün içi satış,7.64,False,-715.27,-1.47,17:29:58 erken alış: 6313 lot süpürüldü | 17:31:58 zaman: 6313 lot 7.60'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",LIDER,5.89,16:58:03,8488,5.73,8488,17:00:03,zaman,gün içi satış,5.59,False,-303.15,-0.62,16:58:03 erken alış: 8488 lot süpürüldü | 17:00:03 zaman: 8488 lot 5.70'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",MHRGY,2.15,16:30:20,23255,2.09,23255,16:32:20,zaman,gün içi satış,2.08,False,-530.73,-1.09,16:30:20 erken alış: 23255 lot süpürüldü | 16:32:20 zaman: 23255 lot 2.07'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",OZATD,100.7,17:07:17,496,97.7,496,17:09:17,zaman,gün içi satış,100.6,False,1.12,0.0,17:07:17 erken alış: 496 lot süpürüldü | 17:09:17 zaman: 496 lot 97.80'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:18:05,7042,6.89,7042,17:20:05,zaman,gün içi satış,7.1,True,-511.97,-1.06,17:18:05 erken alış: 7042 lot süpürüldü | 17:20:05 zaman: 7042 lot 6.82'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",KNFRT,7.92,17:29:58,6313,7.708,6313,17:31:58,zaman,gün içi satış,7.64,False,-715.27,-1.47,17:29:58 erken alış: 6313 lot süpürüldü | 17:31:58 zaman: 6313 lot 7.60'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,16:58:03,8488,5.73,8488,17:00:03,zaman,gün içi satış,5.59,False,-303.15,-0.62,16:58:03 erken alış: 8488 lot süpürüldü | 17:00:03 zaman: 8488 lot 5.70'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",MHRGY,2.15,16:30:20,23255,2.09,23255,16:32:20,zaman,gün içi satış,2.08,False,-530.73,-1.09,16:30:20 erken alış: 23255 lot süpürüldü | 16:32:20 zaman: 23255 lot 2.07'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",OZATD,100.7,17:07:17,496,97.7,496,17:09:17,zaman,gün içi satış,100.6,False,1.12,0.0,17:07:17 erken alış: 496 lot süpürüldü | 17:09:17 zaman: 496 lot 97.80'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:18:05,7042,6.89,7042,17:20:05,zaman,gün içi satış,7.1,True,-511.97,-1.06,17:18:05 erken alış: 7042 lot süpürüldü | 17:20:05 zaman: 7042 lot 6.82'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:34:17,4409,11.245,4409,16:39:22,bozulma,gün içi satış,11.34,True,-381.47,-0.77,16:34:17 erken alış: 4409 lot süpürüldü | 16:39:22 bozulma: 4409 lot 11.17'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,16:39:42,1204,40.727,1204,16:41:42,zaman,gün içi satış,41.5,True,-420.25,-0.86,16:39:42 erken alış: 1204 lot süpürüldü | 16:41:42 zaman: 1204 lot 40.42'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",KNFRT,7.92,17:29:58,6313,7.708,6313,17:31:58,zaman,gün içi satış,7.64,False,-715.27,-1.47,17:29:58 erken alış: 6313 lot süpürüldü | 17:31:58 zaman: 6313 lot 7.60'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,16:58:03,8488,5.73,8488,17:00:03,zaman,gün içi satış,5.59,False,-303.15,-0.62,16:58:03 erken alış: 8488 lot süpürüldü | 17:00:03 zaman: 8488 lot 5.70'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:30:47,4105,11.893,4105,16:32:47,zaman,gün içi satış,11.63,False,-183.49,-0.38,16:30:47 erken alış: 4105 lot süpürüldü | 16:32:47 zaman: 4105 lot 11.86'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",MHRGY,2.15,16:30:20,23255,2.09,23255,16:32:20,zaman,gün içi satış,2.08,False,-530.73,-1.09,16:30:20 erken alış: 23255 lot süpürüldü | 16:32:20 zaman: 23255 lot 2.07'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",OZATD,100.7,17:07:17,496,97.7,496,17:09:17,zaman,gün içi satış,100.6,False,1.12,0.0,17:07:17 erken alış: 496 lot süpürüldü | 17:09:17 zaman: 496 lot 97.80'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGMN,16.46,16:34:04,3037,16.207,3037,16:36:04,zaman,gün içi satış,16.32,False,-75.56,-0.15,16:34:04 erken alış: 3037 lot süpürüldü | 16:36:04 zaman: 3037 lot 16.20'dan satıldı
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:31:16,18587,2.66,18587,16:33:17,zaman,gün içi satış,2.55,False,-49.44,-0.1,16:31:16 erken alış: 18587 lot süpürüldü | 16:33:17 zaman: 18587 lot 2.66'dan satıldı
+erken u3 h1.0 d250k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u3 h1.0 d250k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+"erken u3 h1.0 d250k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d250k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d250k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d250k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d250k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d250k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+erken u3 h1.0 d1000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u3 h1.0 d1000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u3 h1.0 d1000k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+"erken u3 h1.0 d1000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d1000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d1000k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d1000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d1000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d1000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d1000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d1000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d1000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+erken u3 h1.0 d5000k|yok,AKENR,7.1,17:19:14,7042,6.892,0,,tutuldu,gün kapanışı,7.1,True,1418.63,2.92,17:19:14 erken alış: 7042 lot süpürüldü
+erken u3 h1.0 d5000k|yok,ARENA,11.34,16:41:48,4409,11.34,0,,tutuldu,gün kapanışı,11.34,True,-50.0,-0.1,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu"
+erken u3 h1.0 d5000k|yok,ASUZU,41.5,17:15:30,1204,40.999,0,,tutuldu,gün kapanışı,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü
+erken u3 h1.0 d5000k|yok,DOKTA,14.97,16:57:02,3340,14.417,0,,tutuldu,gün kapanışı,14.2,False,-773.03,-1.61,16:57:02 erken alış: 3340 lot süpürüldü
+erken u3 h1.0 d5000k|yok,IEYHO,10.78,17:26:46,4638,10.47,0,,tutuldu,gün kapanışı,9.98,False,-2320.04,-4.78,17:26:46 erken alış: 4638 lot süpürüldü
+erken u3 h1.0 d5000k|yok,KUTPO,58.7,16:58:49,851,57.652,0,,tutuldu,gün kapanışı,54.0,False,-3155.71,-6.43,16:58:49 erken alış: 851 lot süpürüldü
+erken u3 h1.0 d5000k|yok,LIDER,5.89,17:01:18,8488,5.75,0,,tutuldu,gün kapanışı,5.59,False,-1406.21,-2.88,17:01:18 erken alış: 8488 lot süpürüldü
+erken u3 h1.0 d5000k|yok,MAKIM,12.18,16:59:19,4105,12.073,0,,tutuldu,gün kapanışı,11.63,False,-1865.16,-3.76,16:59:19 erken alış: 4105 lot süpürüldü
+erken u3 h1.0 d5000k|yok,OBASE,18.48,16:41:09,2705,18.193,0,,tutuldu,gün kapanışı,16.66,False,-4194.63,-8.52,16:41:09 erken alış: 2705 lot süpürüldü
+erken u3 h1.0 d5000k|yok,SEGYO,2.69,16:32:38,18587,2.665,0,,tutuldu,gün kapanışı,2.55,False,-2178.9,-4.4,16:32:38 erken alış: 18587 lot süpürüldü
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",AKENR,7.1,17:19:14,7042,6.892,0,,tutuldu,gün kapanışı,7.1,True,1418.63,2.92,17:19:14 erken alış: 7042 lot süpürüldü
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:58,bozulma,gün içi satış,11.34,True,-489.24,-0.98,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:58 bozulma: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,0,,tutuldu,gün kapanışı,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",LIDER,5.89,17:01:18,8488,5.75,8488,17:03:18,zaman,gün içi satış,5.59,False,460.22,0.94,17:01:18 erken alış: 8488 lot süpürüldü | 17:03:18 zaman: 8488 lot 5.81'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",AKENR,7.1,17:19:14,7042,6.892,0,,tutuldu,gün kapanışı,7.1,True,1418.63,2.92,17:19:14 erken alış: 7042 lot süpürüldü
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,1204,17:29:44,erime,gün içi satış,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",LIDER,5.89,17:01:18,8488,5.75,8488,17:03:18,zaman,gün içi satış,5.59,False,460.22,0.94,17:01:18 erken alış: 8488 lot süpürüldü | 17:03:18 zaman: 8488 lot 5.81'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",AKENR,7.1,17:19:14,7042,6.892,0,,tutuldu,gün kapanışı,7.1,True,1418.63,2.92,17:19:14 erken alış: 7042 lot süpürüldü
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ARENA,11.34,16:41:48,4409,11.34,4409,16:42:54,erime,gün içi satış,11.34,True,-500.66,-1.0,"16:41:48 erken alış: 3432 lot süpürüldü, 977 lot kuyrukta (önde 0) | 16:41:52 kilit bozulurken kalan 977 lot doldu | 16:42:54 erime: 4409 lot 11.24'dan satıldı"
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",ASUZU,41.5,17:15:30,1204,40.999,1204,17:29:44,erime,gün içi satış,41.5,True,553.02,1.12,17:15:30 erken alış: 1204 lot süpürüldü | 17:29:44 erime: 1204 lot 41.50'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",DOKTA,14.97,16:57:02,3340,14.417,3340,16:58:47,stop,gün içi satış,14.2,False,-1440.7,-2.99,16:57:02 erken alış: 3340 lot süpürüldü | 16:58:47 stop: 3340 lot 14.00'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",IEYHO,10.78,17:26:46,4638,10.47,4638,17:28:46,zaman,gün içi satış,9.98,False,-94.92,-0.2,17:26:46 erken alış: 4638 lot süpürüldü | 17:28:46 zaman: 4638 lot 10.46'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",KUTPO,58.7,16:58:49,851,57.652,851,17:00:06,stop,gün içi satış,54.0,False,-1864.35,-3.8,16:58:49 erken alış: 851 lot süpürüldü | 17:00:06 stop: 851 lot 55.52'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",LIDER,5.89,17:01:18,8488,5.75,8488,17:03:18,zaman,gün içi satış,5.59,False,460.22,0.94,17:01:18 erken alış: 8488 lot süpürüldü | 17:03:18 zaman: 8488 lot 5.81'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",MAKIM,12.18,16:59:19,4105,12.073,4105,17:01:19,zaman,gün içi satış,11.63,False,-528.5,-1.07,16:59:19 erken alış: 4105 lot süpürüldü | 17:01:19 zaman: 4105 lot 11.96'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",OBASE,18.48,16:41:09,2705,18.193,2705,16:43:09,zaman,gün içi satış,16.66,False,-193.23,-0.39,16:41:09 erken alış: 2705 lot süpürüldü | 16:43:09 zaman: 2705 lot 18.14'dan satıldı
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",SEGYO,2.69,16:32:38,18587,2.665,18587,16:34:38,zaman,gün içi satış,2.55,False,-135.35,-0.27,16:32:38 erken alış: 18587 lot süpürüldü | 16:34:38 zaman: 18587 lot 2.66'dan satıldı

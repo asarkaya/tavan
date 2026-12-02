@@ -1,0 +1,83 @@
+kural,sinyal,dolan,gun_ici_cikis,geceye_kalan,toplam_tl,ort_getiri,en_kotu,en_iyi
+"erken u1 h0.3 d1000k|bozulma,stop,zaman",3,3,3,0,-535.01,-0.36,-0.82,0.19
+"erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman",3,3,3,0,-535.01,-0.36,-0.82,0.19
+"erken u1 h0.3 d1000k|bozulma,erime,stop,zaman",3,3,3,0,-535.01,-0.36,-0.82,0.19
+"erken u3 h1.0 d250k|bozulma,stop,zaman",2,2,2,0,-682.47,-0.68,-0.98,-0.39
+"erken u3 h1.0 d250k|bozulma,erime,stop,zaman",2,2,2,0,-693.89,-0.7,-1.0,-0.39
+"erken u3 h1.0 d250k|bozulma,erime,baski,stop,zaman",2,2,2,0,-693.89,-0.7,-1.0,-0.39
+"erken u1 h0.3 d5000k|bozulma,stop,zaman",8,8,6,2,-886.34,-0.22,-1.1,0.61
+"erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman",8,8,7,1,-886.34,-0.22,-1.1,0.61
+"erken u1 h0.3 d5000k|bozulma,erime,stop,zaman",8,8,7,1,-886.34,-0.22,-1.1,0.61
+"erken u3 h0.3 d250k|bozulma,erime,stop,zaman",3,3,3,0,-1215.1,-0.81,-1.6,-0.39
+"erken u3 h0.3 d250k|bozulma,stop,zaman",3,3,3,0,-1215.1,-0.81,-1.6,-0.39
+"erken u3 h0.3 d250k|bozulma,erime,baski,stop,zaman",3,3,3,0,-1215.1,-0.81,-1.6,-0.39
+"erken u2 h1.0 d250k|bozulma,stop,zaman",2,2,2,0,-1374.85,-1.38,-1.77,-0.98
+"erken u1 h1.0 d1000k|bozulma,stop,zaman",2,2,2,0,-1374.85,-1.38,-1.77,-0.98
+"erken u1 h1.0 d250k|bozulma,stop,zaman",2,2,2,0,-1374.85,-1.38,-1.77,-0.98
+"erken u1 h1.0 d1000k|bozulma,erime,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"erken u2 h1.0 d250k|bozulma,erime,baski,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"erken u1 h1.0 d1000k|bozulma,erime,baski,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"erken u2 h1.0 d250k|bozulma,erime,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"erken u1 h1.0 d250k|bozulma,erime,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"erken u1 h1.0 d250k|bozulma,erime,baski,stop,zaman",2,2,2,0,-1386.27,-1.38,-1.77,-1.0
+"kilit60s|bozulma,baski",19,4,4,0,-1726.34,-0.86,-1.6,-0.1
+"kilit60s|bozulma,erime,baski",19,4,4,0,-1726.34,-0.86,-1.6,-0.1
+"erken u1 h1.0 d5000k|bozulma,stop,zaman",7,7,5,2,-1772.97,-0.51,-1.77,0.61
+"kilit60s|bozulma,erime",19,5,5,0,-1776.34,-0.71,-1.6,-0.1
+"kilit0s|bozulma,erime,baski",19,5,5,0,-1776.34,-0.71,-1.6,-0.1
+"kilit0s|bozulma,baski",19,5,5,0,-1776.34,-0.71,-1.6,-0.1
+"kilit0s|bozulma,erime",19,5,5,0,-1776.34,-0.71,-1.6,-0.1
+"erken u1 h1.0 d5000k|bozulma,erime,stop,zaman",7,7,6,1,-1784.39,-0.51,-1.77,0.61
+"erken u1 h1.0 d5000k|bozulma,erime,baski,stop,zaman",7,7,6,1,-1784.39,-0.51,-1.77,0.61
+"erken u1 h0.3 d250k|bozulma,erime,baski,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u2 h0.3 d250k|bozulma,erime,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u1 h0.3 d250k|bozulma,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u1 h0.3 d250k|bozulma,erime,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u2 h0.3 d250k|bozulma,erime,baski,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u2 h0.3 d250k|bozulma,stop,zaman",3,3,3,0,-1881.6,-1.25,-1.72,-0.44
+"erken u3 h1.0 d1000k|bozulma,stop,zaman",3,3,3,0,-2123.17,-1.45,-2.99,-0.39
+"erken u3 h1.0 d1000k|bozulma,erime,stop,zaman",3,3,3,0,-2134.59,-1.46,-2.99,-0.39
+"erken u3 h1.0 d1000k|bozulma,erime,baski,stop,zaman",3,3,3,0,-2134.59,-1.46,-2.99,-0.39
+kilit60s|bozulma,19,6,5,1,-2304.96,-0.77,-1.6,-0.1
+kilit0s|bozulma,19,6,5,1,-2304.96,-0.77,-1.6,-0.1
+"erken u3 h1.0 d5000k|bozulma,stop,zaman",10,10,8,2,-2314.42,-0.47,-3.8,2.92
+"erken u3 h1.0 d5000k|bozulma,erime,stop,zaman",10,10,9,1,-2325.84,-0.47,-3.8,2.92
+"erken u3 h1.0 d5000k|bozulma,erime,baski,stop,zaman",10,10,9,1,-2325.84,-0.47,-3.8,2.92
+"erken u2 h1.0 d1000k|bozulma,stop,zaman",3,3,3,0,-2401.73,-1.64,-2.99,-0.96
+"erken u2 h1.0 d1000k|bozulma,erime,baski,stop,zaman",3,3,3,0,-2413.15,-1.65,-2.99,-0.96
+"erken u2 h1.0 d1000k|bozulma,erime,stop,zaman",3,3,3,0,-2413.15,-1.65,-2.99,-0.96
+"erken u3 h0.3 d1000k|bozulma,erime,stop,zaman",6,6,6,0,-2434.02,-0.83,-2.99,-0.03
+"erken u3 h0.3 d1000k|bozulma,erime,baski,stop,zaman",6,6,6,0,-2434.02,-0.83,-2.99,-0.03
+"erken u3 h0.3 d1000k|bozulma,stop,zaman",6,6,6,0,-2434.02,-0.83,-2.99,-0.03
+"erken u2 h0.3 d1000k|bozulma,stop,zaman",5,5,5,0,-2529.09,-1.04,-2.99,-0.03
+"erken u2 h0.3 d1000k|bozulma,erime,baski,stop,zaman",5,5,5,0,-2529.09,-1.04,-2.99,-0.03
+"erken u2 h0.3 d1000k|bozulma,erime,stop,zaman",5,5,5,0,-2529.09,-1.04,-2.99,-0.03
+"erken u2 h1.0 d5000k|bozulma,stop,zaman",9,9,7,2,-3742.74,-0.85,-3.8,1.12
+"erken u2 h1.0 d5000k|bozulma,erime,baski,stop,zaman",9,9,8,1,-3754.16,-0.85,-3.8,1.12
+"erken u2 h1.0 d5000k|bozulma,erime,stop,zaman",9,9,8,1,-3754.16,-0.85,-3.8,1.12
+erken u3 h1.0 d250k|yok,2,2,0,2,-4244.63,-4.31,-8.52,-0.1
+"erken u2 h0.3 d5000k|bozulma,erime,baski,stop,zaman",11,11,10,1,-4687.89,-0.87,-3.8,1.04
+"erken u2 h0.3 d5000k|bozulma,stop,zaman",11,11,10,1,-4687.89,-0.87,-3.8,1.04
+"erken u2 h0.3 d5000k|bozulma,erime,stop,zaman",11,11,10,1,-4687.89,-0.87,-3.8,1.04
+erken u3 h1.0 d1000k|yok,3,3,0,3,-5017.66,-3.41,-8.52,-0.1
+erken u2 h1.0 d250k|yok,2,2,0,2,-5020.63,-5.02,-9.94,-0.1
+erken u1 h1.0 d1000k|yok,2,2,0,2,-5020.63,-5.02,-9.94,-0.1
+erken u1 h1.0 d250k|yok,2,2,0,2,-5020.63,-5.02,-9.94,-0.1
+erken u2 h1.0 d1000k|yok,3,3,0,3,-5123.55,-3.48,-8.72,-0.1
+erken u1 h0.3 d1000k|yok,3,3,0,3,-6761.43,-4.54,-9.11,0.69
+"erken u3 h0.3 d5000k|bozulma,erime,stop,zaman",14,14,14,0,-6763.41,-0.99,-3.8,0.0
+"erken u3 h0.3 d5000k|bozulma,stop,zaman",14,14,14,0,-6763.41,-0.99,-3.8,0.0
+"erken u3 h0.3 d5000k|bozulma,erime,baski,stop,zaman",14,14,14,0,-6763.41,-0.99,-3.8,0.0
+erken u3 h0.3 d250k|yok,3,3,0,3,-6839.75,-4.6,-8.52,-0.1
+erken u2 h0.3 d1000k|yok,5,5,0,5,-6958.06,-2.82,-8.72,0.75
+erken u2 h0.3 d250k|yok,3,3,0,3,-7595.96,-5.07,-9.91,-0.1
+erken u1 h0.3 d250k|yok,3,3,0,3,-7595.96,-5.07,-9.91,-0.1
+erken u3 h0.3 d1000k|yok,6,6,0,6,-7979.34,-2.7,-8.52,0.75
+kilit60s|yok,19,6,0,6,-9955.11,-3.32,-9.94,-0.1
+kilit0s|yok,19,6,0,6,-9955.11,-3.32,-9.94,-0.1
+erken u1 h0.3 d5000k|yok,8,8,0,8,-10191.86,-2.57,-9.11,0.69
+erken u1 h1.0 d5000k|yok,7,7,0,7,-10918.86,-3.13,-9.94,0.61
+erken u3 h0.3 d5000k|yok,14,14,0,14,-11295.52,-1.64,-8.52,2.95
+erken u2 h0.3 d5000k|yok,11,11,0,11,-12152.98,-2.25,-8.72,1.8
+erken u2 h1.0 d5000k|yok,9,9,0,9,-13002.56,-2.93,-8.72,1.12
+erken u3 h1.0 d5000k|yok,10,10,0,10,-13972.03,-2.84,-8.52,2.92

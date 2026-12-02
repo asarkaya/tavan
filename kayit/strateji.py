@@ -1,0 +1,479 @@
+"""Tavan giriş/çıkış kurallarını kayıt verisi üzerinde deneyen strateji katmanı (emir GÖNDERMEZ).
+
+Soru: "Tavana kilitlenmeden önce (erken) ya da kilit anında girseydik, kilit bozulmaya başlayınca
+hangi kuralla çıksaydık ne olurdu?"
+
+Kullanım:
+  python kayit/strateji.py C:\\TavanData\\2026-12-02 [--ertesi C:\\TavanData\\2026-12-03] [--izgara]
+
+Girdi: TavanKayit çıktıları (derinlik.csv, islem_akisi.jsonl). Derinlik yalnız tavana %5'ten yakın
+hisseler için kaydedildiğinden evren = o gün tavana yaklaşan hisseler (kilitlenmeyenler dahil;
+erken giriş kurallarının yanlış alarmları bu sayede ölçülür).
+
+Sinyaller (her derinlik görüntüsünde, yalnız o ana kadar bilinen veriyle):
+  uzaklik_yuzde   son işlem fiyatının tavana uzaklığı
+  hiz_yuzde       son W saniyedeki fiyat artışı (tavanın yüzdesi olarak)
+  duvar_tl        tavana kadar satış kademelerindeki toplam TL (süpürülmesi gereken satış duvarı)
+  alici_tl        son W saniyede alıcı yönlü (BidAsk=1) işlem tutarı
+  erime_yuzde     kilitliyken tavandaki alış lotunun kilit içi zirvesine göre azalması
+  satis_baskisi   son W saniyede tavandan satıcı yönlü (BidAsk=2) işlem adedi / tavandaki alış lotu
+
+Giriş kuralları (--giris):
+  kilit  kilit en az --min-kilit-sn sürünce tavandan alış emri, kuyruğun sonuna girer.
+  erken  kilit yokken uzaklik <= --u, hiz >= --h, duvar_tl <= --duvar, alici_tl >= --alici olunca
+         tavandan alış emri: bir sonraki görüntüdeki satış kademelerini tavana kadar süpürür,
+         kalan kısım tavandaki alışların arkasına kuyruğa girer.
+Çıkış kuralları (virgülle birleştirilebilir, --cikis):
+  bozulma  kilitliyken kilit bozulursa (satış tarafı açıldı) piyasa satışı (alış kademelerine).
+  erime    kilitliyken erime_yuzde >= --erime olursa tavandan sat (alışlar hâlâ tavanda).
+  baski    kilitliyken satis_baskisi >= --baski olursa tavandan sat.
+  stop     erken girişte kilit oluşmadan fiyat ort. maliyetin --stop yüzde altına inerse sat.
+  zaman    erken girişte --zaman-sn içinde kilit oluşmazsa sat.
+  yok      gün sonuna kadar tut.
+Kuyruktaki dolmamış emir, bir çıkış sinyali gelince iptal edilir (--iptal-yok ile kapatılır).
+
+Gecikme: sinyal görüntü j'de oluşur, emir j+1 görüntüsündeki defter ve o aradaki işlemlerle işlenir.
+Kuyruk: fiyat-zaman önceliği; tavandan satıcı yönlü işlemler önce önümüzdekileri tüketir; tavandaki
+lot işlemden fazla azalırsa fark iptal sayılır ve kuyruğa orantılı dağıtılır. Emir dururken en iyi alış
+tavanın altına inerse kalan emir dolmuş sayılır (kilit bozulurken dolum).
+Değerleme: açık kalan pozisyon ertesi gün açılışından (--ertesi), yoksa günün kapanışından.
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+from dataclasses import dataclass, asdict, replace
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import veri
+
+EPS = 1e-9
+GECIKME_MAKS = np.timedelta64(1000, "ms")
+
+
+# ---------------------------------------------------------------- veri hazırlama
+
+def oku_tick(klasor: Path, pc_tz: str = veri.PC_SAAT_DILIMI) -> pd.DataFrame:
+    """islem_akisi.jsonl -> zaman (robotun gördüğü an, İstanbul), sembol, fiyat, adet, yon, alan, satan.
+    yon: 1 alıcı yönlü, 2 satıcı yönlü, 0 seans/eşleşme."""
+    yol = Path(klasor) / "islem_akisi.jsonl"
+    satir = []
+    if yol.exists():
+        with open(yol, encoding="utf-8", errors="replace") as f:
+            for s in f:
+                try:
+                    o = json.loads(s)
+                except ValueError:
+                    continue
+                d = o.get("d") or {}
+                t = d.get("Transaction") or {}
+                if not t or d.get("IsRefresh"):
+                    continue
+                satir.append((o.get("t"), t.get("SymbolName"), t.get("TransactionPrice"), t.get("TransactionSize"),
+                              t.get("BidAsk"), (d.get("Buyer") or {}).get("Name"), (d.get("Seller") or {}).get("Name")))
+    k = pd.DataFrame(satir, columns=["zaman", "sembol", "fiyat", "adet", "yon", "alan", "satan"])
+    if k.empty:
+        return k
+    k["zaman"] = veri._istanbul(k["zaman"], pc_tz)
+    k = k.dropna(subset=["zaman", "fiyat"])
+    k["adet"] = k["adet"].fillna(0).astype(float)
+    k["yon"] = k["yon"].fillna(0).astype(int)
+    return k.sort_values(["sembol", "zaman"]).reset_index(drop=True)
+
+
+@dataclass
+class Hisse:
+    sembol: str
+    tavan: float
+    zaman: np.ndarray        # görüntü zamanları (datetime64)
+    kilit: np.ndarray
+    alis_fiyat: np.ndarray
+    alis_lot: np.ndarray
+    alis_emir: np.ndarray
+    bids: list               # her görüntü için [(fiyat, lot), ...] en iyiden
+    asks: list
+    t_zaman: np.ndarray      # tick zamanları
+    t_fiyat: np.ndarray
+    t_adet: np.ndarray
+    t_yon: np.ndarray
+    kapanis: float
+
+
+def hazirla(klasor: Path, pc_tz: str) -> list[Hisse]:
+    d = veri.oku_derinlik(klasor, pc_tz)
+    isl = veri.oku_islem(klasor, pc_tz)
+    k = oku_tick(klasor, pc_tz)
+    tavanlar = veri.tavan_fiyatlari(d, isl)
+    g = veri.seans_ici(veri.anlik_goruntuler(d, tavanlar))
+    d = veri.seans_ici(d)
+    hisseler = []
+    for sembol, x in g.groupby("sembol"):
+        if sembol not in tavanlar:
+            continue
+        tv = tavanlar[sembol]
+        ds = d[d.sembol == sembol].sort_values(["zaman", "taraf", "kademe"])
+        defter = {}
+        zs = ds.zaman.to_numpy()
+        tr = ds.taraf.to_numpy()
+        fl = list(zip(ds.fiyat.to_numpy(float), ds.lot.to_numpy(float)))
+        if len(zs):
+            sinir = np.flatnonzero(zs[1:] != zs[:-1]) + 1
+            for b, e in zip(np.r_[0, sinir], np.r_[sinir, len(zs)]):
+                defter[pd.Timestamp(zs[b])] = ([fl[i] for i in range(b, e) if tr[i] == "A"],
+                                               [fl[i] for i in range(b, e) if tr[i] == "S"])
+        ks = k[k.sembol == sembol] if not k.empty else k
+        kapanis = float(ks.fiyat.iloc[-1]) if not ks.empty else float("nan")
+        ks = veri.seans_ici(ks) if not ks.empty else ks
+        hisseler.append(Hisse(
+            sembol, tv, x.zaman.to_numpy(), x.kilit.to_numpy(bool), x.alis_fiyat.to_numpy(float),
+            x.alis_lot.to_numpy(float), x.alis_emir.fillna(0).to_numpy(float),
+            [defter.get(z, ([], []))[0] for z in x.zaman], [defter.get(z, ([], []))[1] for z in x.zaman],
+            ks.zaman.to_numpy() if not ks.empty else np.array([], "datetime64[ns]"),
+            ks.fiyat.to_numpy(float) if not ks.empty else np.array([]),
+            ks.adet.to_numpy(float) if not ks.empty else np.array([]),
+            ks.yon.to_numpy(int) if not ks.empty else np.array([], int),
+            kapanis))
+    return hisseler
+
+
+def ertesi_acilis(klasor: Path | None, pc_tz: str, csv: Path | None = None) -> dict:
+    """Ertesi gün açılış fiyatları: önce --acilis-csv (sembol,fiyat), sonra ertesi gün kaydı."""
+    acilis = {}
+    if csv:
+        c = pd.read_csv(csv)
+        acilis.update(dict(zip(c.sembol, c.fiyat.astype(float))))
+    if not klasor:
+        return acilis
+    k = oku_tick(klasor, pc_tz)
+    if k.empty:
+        return {}
+    k = k[k.zaman.dt.strftime("%H:%M") >= "10:00"]
+    for sembol, f in k.groupby("sembol").fiyat.first().items():
+        acilis.setdefault(sembol, float(f))
+    return acilis
+
+
+# ---------------------------------------------------------------- kurallar
+
+@dataclass
+class Kural:
+    ad: str = ""
+    giris: str = "kilit"          # kilit | erken
+    min_kilit_sn: float = 0.0
+    min_tavan_tl: float = 0.0
+    u: float = 2.0                # erken: tavana en fazla bu yüzde uzaklık
+    h: float = 0.5                # erken: son W sn'de en az bu kadar yüzde artış
+    duvar: float = 1_000_000.0      # erken: tavana kadar satış duvarı en fazla bu TL
+    alici: float = 0.0              # erken: son W sn'de en az bu TL alıcı yönlü işlem
+    w_sn: float = 30.0
+    son_giris: str = "17:30"
+    cikis: str = "yok"            # virgüllü: bozulma,erime,baski,stop,zaman
+    erime: float = 30.0             # yüzde
+    baski: float = 0.3            # oran
+    stop: float = 2.0             # yüzde
+    zaman_sn: float = 120.0
+    iptal: bool = True
+    tutar: float = 50_000
+    komisyon: float = 0.0005
+
+
+def _tick_aralik(h: Hisse, bas, son):
+    i0 = h.t_zaman.searchsorted(bas, side="right")
+    i1 = h.t_zaman.searchsorted(son, side="right")
+    return slice(i0, i1)
+
+
+def _son_fiyat(h: Hisse, t):
+    i = h.t_zaman.searchsorted(t, side="right")
+    return h.t_fiyat[i - 1] if i > 0 else np.nan
+
+
+def _sat(defter_alis, lot):
+    """Alış kademelerine piyasa satışı: (dolan lot, ort. fiyat)."""
+    kalan, tutar = lot, 0.0
+    for p, l in defter_alis:
+        al = min(kalan, l)
+        tutar += al * p
+        kalan -= al
+        if kalan <= 0:
+            break
+    dolan = lot - kalan
+    return dolan, (tutar / dolan if dolan > 0 else np.nan)
+
+
+def calistir(h: Hisse, k: Kural, acilis: float | None) -> dict | None:
+    cik = set(k.cikis.split(","))
+    w = np.timedelta64(int(k.w_sn * 1000), "ms")
+    lot = int(k.tutar // h.tavan)
+    if lot <= 0:
+        return None
+    tv = h.tavan
+    n = len(h.zaman)
+
+    durum = "bekle"           # bekle -> kuyruk/poz -> bitti
+    emir_kalan = 0.0          # kuyruktaki dolmamış lot
+    onumuzde = 0.0
+    poz, maliyet = 0.0, 0.0   # eldeki lot, toplam alış tutarı
+    satis_tutar, satilan = 0.0, 0.0
+    giris_t = cikis_t = None
+    cikis_neden = ""
+    kilit_bas = None
+    zirve_lot = 0.0
+    kilitlendi_mi = False     # girişten sonra kilit gördü mü
+    bekleyen = None           # (eylem, neden) bir sonraki görüntüde uygulanacak
+    olaylar = []
+
+    def doldur(adet_tavanda_satici, t):
+        nonlocal onumuzde, emir_kalan, poz, maliyet
+        if emir_kalan <= 0 or adet_tavanda_satici <= 0:
+            return
+        tuk = min(onumuzde, adet_tavanda_satici)
+        onumuzde -= tuk
+        kalan = adet_tavanda_satici - tuk
+        al = min(emir_kalan, kalan)
+        if al > 0:
+            emir_kalan -= al
+            poz += al
+            maliyet += al * tv
+            olaylar.append(f"{_hm(t)} kuyruktan {int(al)} lot doldu")
+
+    for j in range(n):
+        t = h.zaman[j]
+        kilit = bool(h.kilit[j])
+        alis_tavanda = abs(h.alis_fiyat[j] - tv) < EPS
+        # kilit içi zirve lot takibi
+        if kilit:
+            if kilit_bas is None:
+                kilit_bas, zirve_lot = t, h.alis_lot[j]
+            zirve_lot = max(zirve_lot, h.alis_lot[j])
+        else:
+            kilit_bas, zirve_lot = None, 0.0
+
+        # önceki görüntüden bu yana işlemler: kuyruk ilerlemesi + iptaller
+        if j > 0 and emir_kalan > 0:
+            sl = _tick_aralik(h, h.zaman[j - 1], t)
+            tavan_satici = float(h.t_adet[sl][(np.abs(h.t_fiyat[sl] - tv) < EPS) & (h.t_yon[sl] != 1)].sum())
+            doldur(tavan_satici, t)
+            if alis_tavanda and abs(h.alis_fiyat[j - 1] - tv) < EPS and h.alis_lot[j - 1] > 0:
+                iptal_lot = h.alis_lot[j - 1] - h.alis_lot[j] - tavan_satici
+                if iptal_lot > 0:
+                    onumuzde = max(0.0, onumuzde - iptal_lot * min(1.0, onumuzde / h.alis_lot[j - 1]))
+            if not alis_tavanda and emir_kalan > 0:
+                # en iyi alış tavanın altına indi: duran emrimiz önce dolmuş olmalı
+                poz += emir_kalan
+                maliyet += emir_kalan * tv
+                olaylar.append(f"{_hm(t)} kilit bozulurken kalan {int(emir_kalan)} lot doldu")
+                emir_kalan = 0.0
+
+        # zaman aşımı görüntüler arasındaki boşlukta dolduysa (robot zamanlayıcıyla bakar)
+        if (durum == "aktif" and bekleyen is None and "zaman" in cik and not kilitlendi_mi and poz > 0
+                and (t - giris_t) / np.timedelta64(1, "s") >= k.zaman_sn
+                and (h.zaman[j - 1] - giris_t) / np.timedelta64(1, "s") < k.zaman_sn):
+            bekleyen = ("sat", "zaman")
+
+        # bekleyen eylemi uygula. Gecikme: bir sonraki görüntü (~0,5 sn). Defter yalnız değişince
+        # kaydedildiği için sonraki görüntü 1 sn'den geç geldiyse defter o arada değişmemiştir:
+        # emir sinyal anındaki defterle, sinyalden 0,5 sn sonra işlenir.
+        if bekleyen is not None:
+            eylem, neden = bekleyen
+            bekleyen = None
+            jj = j if (t - h.zaman[j - 1]) <= GECIKME_MAKS else j - 1
+            te = t if jj == j else h.zaman[j - 1] + np.timedelta64(500, "ms")
+            tavanda_jj = abs(h.alis_fiyat[jj] - tv) < EPS
+            if neden == "zaman" and jj == j - 1:
+                te = max(te, giris_t + np.timedelta64(int(k.zaman_sn * 1000), "ms"))
+            if eylem == "al_kuyruk":
+                emir_kalan, onumuzde = float(lot), float(h.alis_lot[jj]) if tavanda_jj else 0.0
+                giris_t, durum = te, "aktif"
+                olaylar.append(f"{_hm(te)} tavandan alış emri, önde {int(onumuzde)} lot")
+            elif eylem == "al_supur":
+                kalan, tutar = float(lot), 0.0
+                for p, l in h.asks[jj]:
+                    if p > tv + EPS or kalan <= 0:
+                        break
+                    al = min(kalan, l)
+                    tutar += al * p
+                    kalan -= al
+                poz, maliyet = lot - kalan, tutar
+                emir_kalan = kalan
+                onumuzde = float(h.alis_lot[jj]) if tavanda_jj else 0.0
+                giris_t, durum = te, "aktif"
+                olaylar.append(f"{_hm(te)} erken alış: {int(poz)} lot süpürüldü"
+                               + (f", {int(kalan)} lot kuyrukta (önde {int(onumuzde)})" if kalan > 0 else ""))
+            elif eylem == "sat":
+                if k.iptal and emir_kalan > 0:
+                    olaylar.append(f"{_hm(te)} kuyruktaki {int(emir_kalan)} lot iptal")
+                    emir_kalan = 0.0
+                if poz > 0:
+                    dolan, fiyat = _sat(h.bids[jj], poz)
+                    if dolan > 0:
+                        satis_tutar += dolan * fiyat
+                        satilan += dolan
+                        poz -= dolan
+                        olaylar.append(f"{_hm(te)} {neden}: {int(dolan)} lot {fiyat:.2f}'dan satıldı")
+                if poz <= 0 and emir_kalan <= 0:
+                    durum, cikis_t, cikis_neden = "bitti", te, neden
+                    break
+                bekleyen = ("sat", neden) if poz > 0 else None
+
+        hm = pd.Timestamp(t).strftime("%H:%M")
+        # giriş sinyali
+        if durum == "bekle" and hm < k.son_giris:
+            if k.giris == "kilit" and kilit:
+                if (t - kilit_bas) / np.timedelta64(1, "s") >= k.min_kilit_sn and h.alis_lot[j] * tv >= k.min_tavan_tl:
+                    bekleyen = ("al_kuyruk", "")
+                    durum = "sinyal"
+            elif k.giris == "erken" and not kilit:
+                son = _son_fiyat(h, t)
+                once = _son_fiyat(h, t - w)
+                if np.isfinite(son) and np.isfinite(once):
+                    uz = (tv - son) / tv * 100
+                    hiz = (son - once) / tv * 100
+                    duvar = sum(p * l for p, l in h.asks[j] if p <= tv + EPS)
+                    sl = _tick_aralik(h, t - w, t)
+                    alici = float((h.t_fiyat[sl] * h.t_adet[sl])[h.t_yon[sl] == 1].sum())
+                    if uz <= k.u and hiz >= k.h and duvar <= k.duvar and alici >= k.alici:
+                        bekleyen = ("al_supur", "")
+                        durum = "sinyal"
+            continue
+
+        if durum != "aktif" or bekleyen is not None:
+            continue
+        if kilit:
+            kilitlendi_mi = True
+        # çıkış sinyalleri
+        neden = None
+        if kilit:
+            if "erime" in cik and zirve_lot > 0 and (1 - h.alis_lot[j] / zirve_lot) * 100 >= k.erime:
+                neden = "erime"
+            elif "baski" in cik and h.alis_lot[j] > 0:
+                sl = _tick_aralik(h, t - w, t)
+                ss = float(h.t_adet[sl][(np.abs(h.t_fiyat[sl] - tv) < EPS) & (h.t_yon[sl] == 2)].sum())
+                if ss / h.alis_lot[j] >= k.baski:
+                    neden = "baski"
+        else:
+            if "bozulma" in cik and kilitlendi_mi:
+                neden = "bozulma"
+            elif not kilitlendi_mi and poz > 0:
+                ort = maliyet / poz
+                son = _son_fiyat(h, t)
+                if "stop" in cik and np.isfinite(son) and son <= ort * (1 - k.stop / 100):
+                    neden = "stop"
+                elif "zaman" in cik and (t - giris_t) / np.timedelta64(1, "s") >= k.zaman_sn:
+                    neden = "zaman"
+        if neden:
+            bekleyen = ("sat", neden)
+
+    if giris_t is None:
+        return None
+    toplam_alinan = poz + satilan
+    if toplam_alinan <= 0:
+        sonuc_tl, getiri = 0.0, None
+        degerleme = ""
+    else:
+        if poz > 0:
+            fiyat = acilis if acilis else h.kapanis
+            degerleme = "ertesi açılış" if acilis else "gün kapanışı"
+            satis_tutar += poz * fiyat
+        else:
+            degerleme = "gün içi satış"
+        brut = satis_tutar - maliyet
+        kom = k.komisyon * (satis_tutar + maliyet)
+        sonuc_tl = brut - kom
+        getiri = sonuc_tl / maliyet * 100
+    return {
+        "kural": k.ad, "sembol": h.sembol, "tavan": tv, "giris": _hm(giris_t),
+        "alinan_lot": int(toplam_alinan), "ort_maliyet": round(maliyet / toplam_alinan, 3) if toplam_alinan else None,
+        "gun_ici_satilan": int(satilan), "cikis": _hm(cikis_t) if cikis_t is not None else "",
+        "cikis_nedeni": cikis_neden or ("tutuldu" if toplam_alinan else "dolmadı"),
+        "degerleme": degerleme, "kapanis": h.kapanis, "kapanista_kilitli": bool(h.kilit[-1]),
+        "sonuc_tl": round(sonuc_tl, 2), "getiri_yuzde": round(getiri, 2) if getiri is not None else None,
+        "olaylar": " | ".join(olaylar),
+    }
+
+
+def _hm(t):
+    return pd.Timestamp(t).strftime("%H:%M:%S") if t is not None else ""
+
+
+# ---------------------------------------------------------------- kural setleri
+
+def varsayilan_kurallar(tutar: float) -> list[Kural]:
+    b = Kural(tutar=tutar)
+    K = []
+    for mk in (0, 60):
+        for cikis in ("yok", "bozulma", "bozulma,erime", "bozulma,baski", "bozulma,erime,baski"):
+            K.append(replace(b, ad=f"kilit{mk}s|{cikis}", giris="kilit", min_kilit_sn=mk, cikis=cikis))
+    for u, hz, duvar in itertools.product((1, 2, 3), (0.3, 1.0), (250_000, 1_000_000, 5_000_000)):
+        for cikis in ("yok", "bozulma,stop,zaman", "bozulma,erime,stop,zaman", "bozulma,erime,baski,stop,zaman"):
+            K.append(replace(b, ad=f"erken u{u} h{hz} d{duvar // 1000:.0f}k|{cikis}", giris="erken",
+                             u=u, h=hz, duvar=duvar, cikis=cikis))
+    return K
+
+
+def ozet(sonuc: pd.DataFrame) -> pd.DataFrame:
+    if sonuc.empty:
+        return sonuc
+    sonuc = sonuc.assign(dolan=sonuc.alinan_lot > 0,
+                         gece=sonuc.degerleme.isin(["gün kapanışı", "ertesi açılış"]),
+                         gun_ici_cikis=sonuc.degerleme == "gün içi satış")
+    o = sonuc.groupby("kural", sort=False).agg(
+        sinyal=("sembol", "size"), dolan=("dolan", "sum"), gun_ici_cikis=("gun_ici_cikis", "sum"),
+        geceye_kalan=("gece", "sum"),
+        toplam_tl=("sonuc_tl", "sum"), ort_getiri=("getiri_yuzde", "mean"),
+        en_kotu=("getiri_yuzde", "min"), en_iyi=("getiri_yuzde", "max"),
+    ).round(2)
+    return o.sort_values("toplam_tl", ascending=False)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Tavan giriş/çıkış kuralları simülasyonu")
+    p.add_argument("klasor", type=Path)
+    p.add_argument("--ertesi", type=Path, help="Ertesi gün kayıt klasörü (açılış fiyatı için)")
+    p.add_argument("--acilis-csv", type=Path, help="Ertesi gün açılış fiyatları (sembol,fiyat)")
+    p.add_argument("--tutar", type=float, default=50_000)
+    p.add_argument("--izgara", action="store_true", help="Varsayılan kural ızgarasının hepsini çalıştır")
+    p.add_argument("--cikti", type=Path, help="Çıktı klasörü (varsayılan: gün klasörü)")
+    p.add_argument("--pc-tz", default=veri.PC_SAAT_DILIMI)
+    for f in Kural.__dataclass_fields__.values():
+        if f.name in ("ad", "tutar"):
+            continue
+        tip = type(f.default)
+        if tip is bool:
+            p.add_argument("--iptal-yok", dest="iptal", action="store_false")
+        else:
+            p.add_argument("--" + f.name.replace("_", "-"), type=tip, default=f.default)
+    a = p.parse_args()
+
+    hisseler = hazirla(a.klasor, a.pc_tz)
+    acilis = ertesi_acilis(a.ertesi, a.pc_tz, a.acilis_csv)
+    if a.izgara:
+        kurallar = varsayilan_kurallar(a.tutar)
+    else:
+        alanlar = {n: getattr(a, n) for n in Kural.__dataclass_fields__ if n not in ("ad",) and hasattr(a, n)}
+        k = Kural(**alanlar)
+        k.ad = f"{k.giris}|{k.cikis}"
+        kurallar = [k]
+    satirlar = []
+    for k in kurallar:
+        for h in hisseler:
+            r = calistir(h, k, acilis.get(h.sembol))
+            if r:
+                satirlar.append(r)
+    s = pd.DataFrame(satirlar)
+    out = a.cikti or a.klasor
+    out.mkdir(parents=True, exist_ok=True)
+    s.to_csv(out / "strateji_islemler.csv", index=False)
+    o = ozet(s)
+    o.to_csv(out / "strateji_ozet.csv")
+    pd.set_option("display.width", 250)
+    print(f"{len(hisseler)} hisse tavana %5'ten yakın kaydedildi.")
+    print(o.to_string())
+
+
+if __name__ == "__main__":
+    main()
