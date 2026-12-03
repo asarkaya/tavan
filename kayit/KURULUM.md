@@ -10,7 +10,7 @@ Matriks IQ içinde çalışan, **emir göndermeyen** bir kayıt algosu. Seans bo
   tavan, alış/satış emir sayısı); tek tek işlemleri (tick) `islem_akisi.jsonl`'a yazar.
 - Başlangıç, aktifleşme ve hataları `olaylar.txt`'ye yazar.
 
-İkinci sürüm reflection kullanmaz; Matriks'in gerçek API adlarıyla (`GetMarketDepth`,
+Derinlik dosyası yarım saatlik dilimlere bölünür (`derinlik_HHMM.csv`). Reflection kullanılmaz; Matriks'in gerçek API adlarıyla (`GetMarketDepth`,
 `BidRows/AskRows`, `GetMarketData().LimitUp`) çalışır.
 
 Dosyalar: `C:\TavanData\<tarih>\derinlik.csv`, `islem.csv`, `islem_akisi.jsonl`, `olaylar.txt`.
@@ -30,7 +30,7 @@ Dosyalar: `C:\TavanData\<tarih>\derinlik.csv`, `islem.csv`, `islem_akisi.jsonl`,
 
 | Parametre | Varsayılan | Açıklama |
 |---|---|---|
-| Semboller | boş | Boşsa koddaki ~629 BIST hissesi. Virgülle liste verilebilir. |
+| Semboller | TUMU | TUMU ya da boşsa koddaki ~629 BIST hissesi. Virgülle liste verilebilir. |
 | TavanaUzaklikYuzde | 5 | Son fiyat tavanın bu yüzde altına gelince derinlik kaydı başlar. |
 | KademeSayisi | 25 | Her taraf için kaydedilen kademe. |
 | KlasorYolu | `C:\TavanData` | Kayıt klasörü. |

@@ -28,7 +28,9 @@ namespace Matriks.Lean.Algotrader
     public class TavanKayit : MatriksAlgo
     {
         // Izlenecek hisseler. Bos birakilirsa koddaki tum BIST hisse listesi kullanilir.
-        [Parameter("")]
+        // "TUMU" (varsayilan) ya da bos: koddaki tum BIST listesi. Matriks bos alani kabul etmedigi icin
+        // varsayilan TUMU; boylece her calistirmada liste yapistirmak gerekmez.
+        [Parameter("TUMU")]
         public string Semboller;
 
         // Son fiyat tavana bu yuzde kadar yaklasinca derinlik ve islem kaydi baslar.
@@ -104,7 +106,7 @@ namespace Matriks.Lean.Algotrader
 
         public override void OnInit()
         {
-            _liste = (string.IsNullOrWhiteSpace(Semboller) ? TumListe : Semboller)
+            _liste = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe : Semboller)
                 .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
             DosyalariAc();
