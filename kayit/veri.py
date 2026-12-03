@@ -29,15 +29,35 @@ def _sayi(df: pd.DataFrame, kolonlar) -> None:
             df[c] = pd.to_numeric(df[c].astype(str).str.replace(",", "."), errors="coerce")
 
 
-def oku_derinlik(klasor: Path, pc_tz: str = PC_SAAT_DILIMI) -> pd.DataFrame:
-    yol = Path(klasor) / "derinlik.csv"
-    if not yol.exists():
-        return pd.DataFrame(columns=["zaman", "sembol", "taraf", "kademe", "fiyat", "lot", "emir"])
-    d = pd.read_csv(yol, sep=";", dtype=str, on_bad_lines="skip")
-    d = d[d["zaman"] != "zaman"]  # aynı dosyaya tekrar yazılmış başlık satırları
+def derinlik_dosyalari(klasor: Path) -> list:
+    k = Path(klasor)
+    return sorted([*k.glob("derinlik.csv"), *k.glob("derinlik_*.csv")])
+
+
+def oku_derinlik(klasor: Path, pc_tz: str = PC_SAAT_DILIMI, chunksize: int = 2_000_000) -> pd.DataFrame:
+    """Derinlik kayıtlarını parça parça okur ve analize yetecek kadarını tutar:
+    her iki tarafın 1. kademesi + alış tarafının toplam lotu (toplam_alis_lot sütunu, A1 satırlarında).
+    Tam gün ~1,5 GB olduğu için bütün kademeler belleğe alınmaz. df.attrs["satir"] toplam satır sayısıdır."""
+    parcalar, toplamlar, n = [], [], 0
+    for yol in derinlik_dosyalari(klasor):
+        for d in pd.read_csv(yol, sep=";", dtype=str, on_bad_lines="skip", chunksize=chunksize):
+            d = d[d["zaman"] != "zaman"]
+            n += len(d)
+            _sayi(d, ["kademe", "fiyat", "lot", "emir"])
+            a = d[d.taraf == "A"]
+            toplamlar.append(a.groupby(["zaman", "sembol"])["lot"].sum())
+            parcalar.append(d[d.kademe == 1])
+    if not parcalar:
+        bos = pd.DataFrame(columns=["zaman", "sembol", "taraf", "kademe", "fiyat", "lot", "emir", "toplam_alis_lot"])
+        bos.attrs["satir"] = 0
+        return bos
+    d = pd.concat(parcalar, ignore_index=True)
+    top = pd.concat(toplamlar).groupby(level=[0, 1]).sum().rename("toplam_alis_lot").reset_index()
+    d = d.merge(top, on=["zaman", "sembol"], how="left")
     d["zaman"] = _istanbul(d["zaman"], pc_tz)
-    _sayi(d, ["kademe", "fiyat", "lot", "emir"])
-    return d.dropna(subset=["zaman", "fiyat"])
+    d = d.dropna(subset=["zaman", "fiyat"])
+    d.attrs["satir"] = n
+    return d
 
 
 ISLEM_KOLONLARI = ["zaman", "sembol", "son_fiyat", "son_adet", "toplam_adet", "islem_saati",
@@ -91,13 +111,13 @@ def anlik_goruntuler(d: pd.DataFrame, tavanlar: dict) -> pd.DataFrame:
     if d.empty:
         return pd.DataFrame(columns=["zaman", "sembol", "alis_fiyat", "alis_lot", "alis_emir",
                                      "satis_fiyat", "satis_lot", "toplam_alis_lot", "kilit"])
-    a = d[d.taraf == "A"]
-    a1 = a[a.kademe == 1].set_index(["zaman", "sembol"])[["fiyat", "lot", "emir"]]
-    a1.columns = ["alis_fiyat", "alis_lot", "alis_emir"]
-    s1 = d[(d.taraf == "S") & (d.kademe == 1)].set_index(["zaman", "sembol"])[["fiyat", "lot"]]
+    a1 = d[(d.taraf == "A") & (d.kademe == 1)]
+    a1 = a1[~a1.duplicated(["zaman", "sembol"], keep="last")].set_index(["zaman", "sembol"])[["fiyat", "lot", "emir", "toplam_alis_lot"]]
+    a1.columns = ["alis_fiyat", "alis_lot", "alis_emir", "toplam_alis_lot"]
+    s1 = d[(d.taraf == "S") & (d.kademe == 1)]
+    s1 = s1[~s1.duplicated(["zaman", "sembol"], keep="last")].set_index(["zaman", "sembol"])[["fiyat", "lot"]]
     s1.columns = ["satis_fiyat", "satis_lot"]
-    top = a.groupby(["zaman", "sembol"])["lot"].sum().rename("toplam_alis_lot")
-    g = a1.join(s1, how="left").join(top, how="left").reset_index()
+    g = a1.join(s1, how="left").reset_index()
     tv = g["sembol"].map(tavanlar)
     satis_bos = g["satis_fiyat"].isna() | (g["satis_lot"].fillna(0) == 0)
     g["tavan"] = tv

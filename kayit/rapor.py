@@ -93,7 +93,7 @@ def markdown(klasor: Path, d: pd.DataFrame, ozet: pd.DataFrame, donem: pd.DataFr
     sat = [f"# Tavan raporu: {klasor.name}", ""]
     if d.empty:
         return "\n".join(sat + ["Derinlik kaydı yok."])
-    sat.append(f"{len(d):,} derinlik satırı, {d.sembol.nunique()} hisse kayda alındı "
+    sat.append(f"{d.attrs.get('satir', len(d)):,} derinlik satırı, {d.sembol.nunique()} hisse kayda alındı "
                f"({d.zaman.min():%H:%M} - {d.zaman.max():%H:%M}, İstanbul saati).")
     sat.append("")
     if ozet.empty:

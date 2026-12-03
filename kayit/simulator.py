@@ -131,12 +131,17 @@ def sembol_simule(x: pd.DataFrame, isl: pd.DataFrame, tavan: float, a) -> dict |
     }
 
 
-def cikis_fiyati(sembol: str, ertesi: pd.DataFrame | None, bugun: pd.DataFrame):
+def cikis_fiyati(sembol: str, ertesi: pd.DataFrame | None, bugun: pd.DataFrame, acilislar: dict | None = None):
+    if acilislar and sembol in acilislar:
+        return float(acilislar[sembol]), "ertesi gün resmi açılış"
     if ertesi is not None and not ertesi.empty:
-        e = ertesi[(ertesi.sembol == sembol) & (ertesi.zaman.dt.strftime("%H:%M") >= "10:00")]
+        # Kayıt yalnızca tavana yaklaşan hisseleri tutar; ilk kayıt 10:00-10:05 arasında değilse
+        # açılış fiyatı değildir (hisse gün içinde sonradan kayda alınmıştır).
+        hhmm = ertesi.zaman.dt.strftime("%H:%M")
+        e = ertesi[(ertesi.sembol == sembol) & (hhmm >= "10:00")]
         e = e[e.son_fiyat > 0]
-        if not e.empty:
-            return float(e.son_fiyat.iloc[0]), "ertesi gün açılış"
+        if not e.empty and e.zaman.iloc[0].strftime("%H:%M") <= "10:05":
+            return float(e.son_fiyat.iloc[0]), "ertesi gün açılış (kayıttan)"
     b = bugun[(bugun.sembol == sembol) & (bugun.son_fiyat > 0)] if not bugun.empty else bugun
     if not b.empty:
         return float(b.son_fiyat.iloc[-1]), "bugün kapanış (ertesi gün verisi yok)"
@@ -148,6 +153,10 @@ def simule(a) -> pd.DataFrame:
     isl = veri.oku_islem(a.klasor, a.pc_tz)
     ertesi = veri.oku_islem(a.ertesi, a.pc_tz) if a.ertesi else None
     tavanlar = veri.tavan_fiyatlari(d, isl)
+    acilislar = None
+    if a.acilis:
+        ac = pd.read_csv(a.acilis)
+        acilislar = dict(zip(ac["sembol"], ac["acilis"]))
     g = veri.seans_ici(veri.anlik_goruntuler(d, tavanlar))
     isl_k = isl[isl.zaman.dt.strftime("%H:%M") < KAPANIS_SEANSI_SONU] if not isl.empty else isl
 
@@ -158,7 +167,7 @@ def simule(a) -> pd.DataFrame:
         s = sembol_simule(x, isl_k[isl_k.sembol == sembol] if not isl_k.empty else isl_k, tavanlar[sembol], a)
         if s is None:
             continue
-        fiyat, kaynak = cikis_fiyati(sembol, ertesi, isl)
+        fiyat, kaynak = cikis_fiyati(sembol, ertesi, isl, acilislar)
         s["cikis_fiyat"], s["cikis_kaynagi"] = fiyat, kaynak
         if fiyat and s["dolan_lot"] > 0:
             brut = (fiyat / s["tavan"] - 1) * 100
@@ -174,6 +183,7 @@ def main():
     p = argparse.ArgumentParser(description="Tavan kuyruğu kağıt üstü simülasyonu")
     p.add_argument("klasor", type=Path, help="Simüle edilecek gün klasörü")
     p.add_argument("--ertesi", type=Path, help="Ertesi gün klasörü (açılıştan satış için)")
+    p.add_argument("--acilis", type=Path, help="Ertesi gün resmi açılış fiyatları (sembol,acilis CSV)")
     p.add_argument("--tutar", type=float, default=50_000, help="Hisse başına emir tutarı, TL")
     p.add_argument("--min-kilit-sn", type=float, default=0, help="Girişten önce kesintisiz kilit süresi")
     p.add_argument("--min-tavan-tl", type=float, default=0, help="Tavandaki alış lotunun en az TL karşılığı")
@@ -190,11 +200,29 @@ def main():
         return
     pd.set_option("display.width", 200)
     print(s.to_string(index=False))
-    dolan = s[s.dolan_lot > 0]
-    print(f"\n{len(s)} giriş, {len(dolan)} tanesi (kısmen) doldu. "
-          f"Toplam kâr: {s.kar_tl.sum():,.0f} TL. "
-          f"Dolanların ort. getirisi: {dolan.getiri_yuzde.mean():.2f}%" if len(dolan) else "")
+    print()
+    print(kapanis_ozeti(s, a.komisyon))
     s.to_csv(a.klasor / "simulasyon.csv", index=False)
+
+
+def kapanis_ozeti(s: pd.DataFrame, komisyon: float) -> str:
+    """Toplam yatırılan para ve gün sonunda elde olan değer (dolan emirler üzerinden)."""
+    d = s[(s.dolan_lot > 0) & s.cikis_fiyat.notna()]
+    girilen = float((d.dolan_lot * d.tavan).sum())
+    alis_kom = girilen * komisyon
+    deger = float((d.dolan_lot * d.cikis_fiyat).sum())
+    satis_kom = deger * komisyon
+    elde = deger - satis_kom
+    net = elde - girilen - alis_kom
+    oran = 100 * net / girilen if girilen else 0.0
+    kaynak = ", ".join(sorted(d.cikis_kaynagi.unique())) if not d.empty else "-"
+    return "\n".join([
+        "## Kapanış özeti",
+        f"- Giriş denemesi: {len(s)} hisse, emri dolan: {len(d)} hisse",
+        f"- Toplam girilen para: {girilen:,.0f} TL (+ alış komisyonu {alis_kom:,.0f} TL)",
+        f"- Gün sonu elde olan: {elde:,.0f} TL (satış komisyonu düşülmüş; değerleme: {kaynak})",
+        f"- Net kâr/zarar: {net:+,.0f} TL ({oran:+.2f}%)",
+    ])
 
 
 if __name__ == "__main__":
