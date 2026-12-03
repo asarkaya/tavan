@@ -190,11 +190,29 @@ def main():
         return
     pd.set_option("display.width", 200)
     print(s.to_string(index=False))
-    dolan = s[s.dolan_lot > 0]
-    print(f"\n{len(s)} giriş, {len(dolan)} tanesi (kısmen) doldu. "
-          f"Toplam kâr: {s.kar_tl.sum():,.0f} TL. "
-          f"Dolanların ort. getirisi: {dolan.getiri_yuzde.mean():.2f}%" if len(dolan) else "")
+    print()
+    print(kapanis_ozeti(s, a.komisyon))
     s.to_csv(a.klasor / "simulasyon.csv", index=False)
+
+
+def kapanis_ozeti(s: pd.DataFrame, komisyon: float) -> str:
+    """Toplam yatırılan para ve gün sonunda elde olan değer (dolan emirler üzerinden)."""
+    d = s[(s.dolan_lot > 0) & s.cikis_fiyat.notna()]
+    girilen = float((d.dolan_lot * d.tavan).sum())
+    alis_kom = girilen * komisyon
+    deger = float((d.dolan_lot * d.cikis_fiyat).sum())
+    satis_kom = deger * komisyon
+    elde = deger - satis_kom
+    net = elde - girilen - alis_kom
+    oran = 100 * net / girilen if girilen else 0.0
+    kaynak = ", ".join(sorted(d.cikis_kaynagi.unique())) if not d.empty else "-"
+    return "\n".join([
+        "## Kapanış özeti",
+        f"- Giriş denemesi: {len(s)} hisse, emri dolan: {len(d)} hisse",
+        f"- Toplam girilen para: {girilen:,.0f} TL (+ alış komisyonu {alis_kom:,.0f} TL)",
+        f"- Gün sonu elde olan: {elde:,.0f} TL (satış komisyonu düşülmüş; değerleme: {kaynak})",
+        f"- Net kâr/zarar: {net:+,.0f} TL ({oran:+.2f}%)",
+    ])
 
 
 if __name__ == "__main__":
