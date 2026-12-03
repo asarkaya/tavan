@@ -443,6 +443,10 @@ def varsayilan_kurallar(tutar: float) -> list[Kural]:
         for cikis in ("yok", "bozulma,stop,zaman", "bozulma,erime,stop,zaman", "bozulma,erime,baski,stop,zaman"):
             K.append(replace(b, ad=f"erken u{u} h{hz} d{duvar // 1000:.0f}k|{cikis}", giris="erken",
                              u=u, h=hz, duvar=duvar, cikis=cikis))
+        # 3 Aralık: 2 dk zaman kuralı sonradan kilitlenenleri erken sattırdı; 10 dk'lık hali de denenir
+        for cikis in ("bozulma,stop,zaman", "bozulma,erime,baski,stop,zaman"):
+            K.append(replace(b, ad=f"erken u{u} h{hz} d{duvar // 1000:.0f}k|{cikis}10dk", giris="erken",
+                             u=u, h=hz, duvar=duvar, cikis=cikis, zaman_sn=600))
     return K
 
 
