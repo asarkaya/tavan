@@ -103,8 +103,33 @@ class Hisse:
     kapanis: float
 
 
+DEFTER_KADEME = 25   # süpürme/satış için tutulan kademe sayısı (satış derin kademelere inebiliyor, kesme)
+
+
+def oku_derinlik_defter(klasor: Path, pc_tz: str, chunksize: int = 2_000_000) -> pd.DataFrame:
+    """Derinliği parça parça okur, her iki tarafın ilk DEFTER_KADEME kademesini ve alış tarafının
+    toplam lotunu (toplam_alis_lot) tutar. veri.oku_derinlik yalnız 1. kademeyi tuttuğu için ayrı."""
+    parcalar, toplamlar = [], []
+    for yol in veri.derinlik_dosyalari(klasor):
+        for d in pd.read_csv(yol, sep=";", dtype=str, on_bad_lines="skip", chunksize=chunksize):
+            d = d[d["zaman"] != "zaman"]
+            veri._sayi(d, ["kademe", "fiyat", "lot", "emir"])
+            toplamlar.append(d[d.taraf == "A"].groupby(["zaman", "sembol"])["lot"].sum())
+            d = d[d.kademe <= DEFTER_KADEME].astype({"sembol": "category", "taraf": "category"})
+            parcalar.append(d.astype({"lot": "float32", "emir": "float32", "kademe": "int8"}))
+    if not parcalar:
+        return pd.DataFrame(columns=["zaman", "sembol", "taraf", "kademe", "fiyat", "lot", "emir", "toplam_alis_lot"])
+    d = pd.concat(parcalar, ignore_index=True)
+    d["sembol"] = d["sembol"].astype(str)
+    d["taraf"] = d["taraf"].astype(str)
+    top = pd.concat(toplamlar).groupby(level=[0, 1]).sum().rename("toplam_alis_lot").reset_index()
+    d = d.merge(top, on=["zaman", "sembol"], how="left")
+    d["zaman"] = veri._istanbul(d["zaman"], pc_tz)
+    return d.dropna(subset=["zaman", "fiyat"])
+
+
 def hazirla(klasor: Path, pc_tz: str) -> list[Hisse]:
-    d = veri.oku_derinlik(klasor, pc_tz)
+    d = oku_derinlik_defter(klasor, pc_tz)
     isl = veri.oku_islem(klasor, pc_tz)
     k = oku_tick(klasor, pc_tz)
     tavanlar = veri.tavan_fiyatlari(d, isl)
