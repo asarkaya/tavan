@@ -1,12 +1,12 @@
 # Giriş/çıkış kuralları: ilk deneme (2 Aralık 2026)
 
-**Kısaca:** Çıkış kuralları zararı belirgin azaltıyor. Kilit anında kuyruğa girip pozisyonu tutmak bugün -9.955 TL; aynı girişe "kilit bozulursa sat" ve "tavanda satış baskısı artarsa sat" eklenince -1.776 TL. Erken giriş (kilit oluşmadan, tavana %1 kala satışları süpürmek) emri gerçekten doldurabiliyor ve bugün en iyi sonucu verdi: 8 giriş, 6'sı gün içinde küçük zararla kapandı, 2'si (AKENR, ASUZU) tavanda kilitli olarak geceye kaldı. Toplam -886 TL, ama geceye kalanların asıl kazancı yarın açılışta belli olacak.
+**Kısaca (3 Aralık açılış fiyatlarıyla güncellendi):** En iyi sonucu erken giriş verdi. Kural: kilit oluşmadan, tavana %1 kala, satış duvarı 5M TL'den azsa satışları süpür; kilit bozulursa ya da 2 dk'da kilit gelmezse sat. Bu kural +4.034 TL yazdı (8 giriş, hisse başı 50 bin TL). Gün içinde kapanan 6 işlemin toplamı -1.457 TL. Geceye kalan AKENR +%5,4, ASUZU +%5,6 açıldı. Kilit anında kuyruğa girip tutmak -13.794 TL (dolan 6 hissenin 5'i zararla açıldı). Aynı girişe bozulma + baskı çıkışı eklenince -1.776 TL.
 
 > **Uyarı: tek günlük, 1,5 saatlik veri.** Kayıt bugün 16:29'da başladı (İstanbul). Tavana %5'ten yakın 46 hisse var, 20'si kilitlendi, kilitlenmeden erken giriş denenebilen yalnız 8 hisse (ARENA, PRDGS, OBASE, ASUZU, AKENR, LIDER, OZATD, PASEU) var. Aşağıdaki sayılar kuralların çalıştığını ve yönünü gösteriyor, parametre seçmek için yeterli değil. Her şey parametrik; günler biriktikçe aynı komutla yeniden çalıştırılacak.
 
 ## Değerleme
 
-Geceye kalan pozisyon şimdilik **bugünkü kapanıştan** değerlendi. Tavanda kilitli kapanan hissede bu ~0 demek (alış = tavan = kapanış). Backtest'e göre bu hisseler ertesi açılışta ortalama +%2,76 getiriyor. Yarın açılış fiyatları gelince tablo `--acilis-csv` ile yeniden hesaplanacak. Hisse başı 50.000 TL, komisyon tek yön binde 0,5.
+Geceye kalan pozisyonlar **3 Aralık açılış fiyatından** (Yahoo günlük Open) satılmış sayıldı. Gün içinde kapananlar kendi satış fiyatından değerlendi. Hisse başı 50.000 TL, komisyon tek yön binde 0,5.
 
 ## Kurallar
 
@@ -26,13 +26,16 @@ Emir, sinyalden sonraki defter görüntüsüyle (~0,5 sn gecikme) işlenir. Kuyr
 
 | Kural | Sinyal | Dolan | Gün içi çıkış | Geceye kalan | Toplam TL | Ort. % | En kötü % |
 |---|---|---|---|---|---|---|---|
-| kilit, tut | 19 | 6 | 0 | 6 | **-9.955** | -3,32 | -9,94 |
-| kilit + bozulma | 19 | 6 | 5 | 1 | -2.305 | -0,77 | -1,60 |
-| kilit + bozulma + baskı | 19 | 5 | 5 | 0 | **-1.776** | -0,71 | -1,60 |
-| erken u1 h0,3 D5M, tut | 8 | 8 | 0 | 8 | -10.192 | -2,57 | -9,11 |
-| erken u1 h0,3 D5M + bozulma, stop, zaman | 8 | 8 | 6 | 2 | **-886** | -0,22 | -1,10 |
-| erken u3 h1 D5M + bozulma, stop, zaman | 10 | 10 | 8 | 2 | -2.314 | -0,47 | -3,80 |
+| kilit, tut | 19 | 6 | 0 | 6 | **-13.794** | -4,60 | -9,78 |
+| kilit + bozulma | 19 | 6 | 5 | 1 | -2.821 | -0,94 | -1,60 |
+| kilit + bozulma + baskı | 19 | 5 | 5 | 0 | -1.776 | -0,71 | -1,60 |
+| erken u1 h0,3 D5M, tut | 8 | 8 | 0 | 8 | -5.321 | -1,34 | -8,94 |
+| erken u1 h0,3 D5M + bozulma, stop, zaman | 8 | 8 | 6 | 2 | **+4.034** | +1,02 | -1,10 |
+| erken u1 h0,3 D5M + bozulma, erime, baskı, stop, zaman | 8 | 8 | 7 | 1 | +1.507 | +0,38 | -1,10 |
+| erken u3 h1 D5M + bozulma, stop, zaman | 10 | 10 | 8 | 2 | +2.606 | +0,53 | -3,80 |
 | erken u3 h0,3 D5M + bozulma, stop, zaman | 14 | 14 | 14 | 0 | -6.763 | -0,99 | -3,80 |
+
+Kilit + tut işlemlerinin açılış getirileri: ARENA +%2,2, DSTKF -%1,1, LIDER -%6,7, OBASE -%9,8, OZATD -%5,3, PRDGS -%6,9.
 
 Tam liste `strateji_ozet.csv`, her işlemin adım adım hikâyesi `strateji_islemler.csv` (olaylar kolonu).
 
@@ -43,11 +46,10 @@ Tam liste `strateji_ozet.csv`, her işlemin adım adım hikâyesi `strateji_isle
 3. **Bedeli var:** ARENA'da bozulma kuralı 11,17'den sattırdı (-%1,6), hisse sonra tekrar kilitlenip tavanda kapandı. Kısa süreli açılmalara tolerans (örneğin X sn açık kalırsa sat) denenecek.
 4. **Erken giriş gerçekten "hızlı gitmek" demek.** Tavana %1 kala satışları süpüren emir 8 hissenin 8'inde doldu. Kilitlenenlerde (AKENR, ASUZU, ARENA) maliyet tavanın %0,6 ila 0,8 altında. Kilitlenmeyen 5 hissenin (LIDER, MAKIM, OBASE, SEGMN, SEGYO) 2 dk zaman kuralıyla zararı -%1,1 ile +%0,2 arasında kaldı. Tutulsalardı OBASE -%9,1, LIDER -%4,9, SEGYO -%4,2 olurdu.
 5. **Gevşek erken giriş (tavana %3) zarar yazıyor:** 14 giriş, hiçbiri geceye kalmadı. Bugünkü veriyle eşik %1 civarında olmalı.
-6. **Erime kuralı tartışmalı.** ASUZU'yu tavanda kilitliyken 17:29'da sattırdı (hisse kilitli kapandı, yarınki açılış kazancı kaçtı). Erime iptallerden de oluyor, baskı sinyali daha temiz görünüyor.
+6. **Erime kuralı tartışmalı.** ASUZU'yu tavanda kilitliyken 17:29'da sattırdı. Hisse kilitli kapandı ve ertesi gün +%5,1 açıldı, yani erime kuralı bu işlemde ~2.500 TL kaçırdı. Erime iptallerden de oluyor, baskı sinyali daha temiz görünüyor.
 
 ## Sıradaki adımlar
 
-- Yarın açılış fiyatlarıyla geceye kalanları yeniden değerlemek (AKENR, ASUZU ve kilit kuralındaki hisseler).
 - Gün sayısı arttıkça ızgarayı her gün çalıştırıp kural sıralamasının tutarlı kalıp kalmadığına bakmak. En az 10 ila 15 günde 50+ kilit olayı lazım.
 - Bozulmaya tolerans, baskı eşiği (0,2/0,3/0,5) ve alış emir sayısındaki düşüşü yeni sinyal olarak eklemek.
 - Kayıt robotunun 10:00'dan itibaren çalışması: sabah kilitlenenler bugünkü veride yok.
