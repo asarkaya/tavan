@@ -131,12 +131,17 @@ def sembol_simule(x: pd.DataFrame, isl: pd.DataFrame, tavan: float, a) -> dict |
     }
 
 
-def cikis_fiyati(sembol: str, ertesi: pd.DataFrame | None, bugun: pd.DataFrame):
+def cikis_fiyati(sembol: str, ertesi: pd.DataFrame | None, bugun: pd.DataFrame, acilislar: dict | None = None):
+    if acilislar and sembol in acilislar:
+        return float(acilislar[sembol]), "ertesi gün resmi açılış"
     if ertesi is not None and not ertesi.empty:
-        e = ertesi[(ertesi.sembol == sembol) & (ertesi.zaman.dt.strftime("%H:%M") >= "10:00")]
+        # Kayıt yalnızca tavana yaklaşan hisseleri tutar; ilk kayıt 10:00-10:05 arasında değilse
+        # açılış fiyatı değildir (hisse gün içinde sonradan kayda alınmıştır).
+        hhmm = ertesi.zaman.dt.strftime("%H:%M")
+        e = ertesi[(ertesi.sembol == sembol) & (hhmm >= "10:00")]
         e = e[e.son_fiyat > 0]
-        if not e.empty:
-            return float(e.son_fiyat.iloc[0]), "ertesi gün açılış"
+        if not e.empty and e.zaman.iloc[0].strftime("%H:%M") <= "10:05":
+            return float(e.son_fiyat.iloc[0]), "ertesi gün açılış (kayıttan)"
     b = bugun[(bugun.sembol == sembol) & (bugun.son_fiyat > 0)] if not bugun.empty else bugun
     if not b.empty:
         return float(b.son_fiyat.iloc[-1]), "bugün kapanış (ertesi gün verisi yok)"
@@ -148,6 +153,10 @@ def simule(a) -> pd.DataFrame:
     isl = veri.oku_islem(a.klasor, a.pc_tz)
     ertesi = veri.oku_islem(a.ertesi, a.pc_tz) if a.ertesi else None
     tavanlar = veri.tavan_fiyatlari(d, isl)
+    acilislar = None
+    if a.acilis:
+        ac = pd.read_csv(a.acilis)
+        acilislar = dict(zip(ac["sembol"], ac["acilis"]))
     g = veri.seans_ici(veri.anlik_goruntuler(d, tavanlar))
     isl_k = isl[isl.zaman.dt.strftime("%H:%M") < KAPANIS_SEANSI_SONU] if not isl.empty else isl
 
@@ -158,7 +167,7 @@ def simule(a) -> pd.DataFrame:
         s = sembol_simule(x, isl_k[isl_k.sembol == sembol] if not isl_k.empty else isl_k, tavanlar[sembol], a)
         if s is None:
             continue
-        fiyat, kaynak = cikis_fiyati(sembol, ertesi, isl)
+        fiyat, kaynak = cikis_fiyati(sembol, ertesi, isl, acilislar)
         s["cikis_fiyat"], s["cikis_kaynagi"] = fiyat, kaynak
         if fiyat and s["dolan_lot"] > 0:
             brut = (fiyat / s["tavan"] - 1) * 100
@@ -174,6 +183,7 @@ def main():
     p = argparse.ArgumentParser(description="Tavan kuyruğu kağıt üstü simülasyonu")
     p.add_argument("klasor", type=Path, help="Simüle edilecek gün klasörü")
     p.add_argument("--ertesi", type=Path, help="Ertesi gün klasörü (açılıştan satış için)")
+    p.add_argument("--acilis", type=Path, help="Ertesi gün resmi açılış fiyatları (sembol,acilis CSV)")
     p.add_argument("--tutar", type=float, default=50_000, help="Hisse başına emir tutarı, TL")
     p.add_argument("--min-kilit-sn", type=float, default=0, help="Girişten önce kesintisiz kilit süresi")
     p.add_argument("--min-tavan-tl", type=float, default=0, help="Tavandaki alış lotunun en az TL karşılığı")
