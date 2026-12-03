@@ -14,7 +14,7 @@ sonrasının yeni verisiyle yapılır; eşikler sonradan değiştirilmez.**
 |---|---|
 | İlk kilit (t0) | Sürekli seansta (10:00-18:00 İstanbul) satış tarafı boş ve en iyi alış tavanda olan ilk derinlik görüntüsü |
 | Açılışta kilit | t0 10:01'den önce. Ayrı grup, birincil testlere girmez (bu hisselerde ilk kilitte alış mümkün değil) |
-| Sol sansür | Kayıt o hisse için t0'dan en fazla 2 dk önce başlamışsa (2 Aralık'ın 16:29 başlangıcı gibi). Testlere girmez |
+| Sol sansür | Kayıt o hisse için t0'dan en fazla 2 dk önce başlamışsa ve bunun nedeni robotun o gün geç başlamasıysa (hissenin kaydı robotun ilk 2 dakikasında açılmış; 2 Aralık'ın 16:29 başlangıcı gibi). Robot bir hisseyi tavana %5 yaklaşınca kayda aldığı için gün içinde hızla gelip kilitlenen hisse sansürlü sayılmaz*. Testlere girmez |
 | Sonuç | Kapanışta tavanda (günlük veriden) |
 | q0 | t0'da tavandaki alış lotu; q0_TL = q0 x tavan |
 | Günlük hacim | Son 20 işlem gününün ortalama TL hacmi (Yahoo günlük) |
@@ -22,6 +22,9 @@ sonrasının yeni verisiyle yapılır; eşikler sonradan değiştirilmez.**
 | Satıcı yoğunlaşması (5 dk) | Aynı pencerede kuyruğa satan en büyük aracı kurumun lot payı |
 | Dolum (50 bin TL) | t0'da tavandan verilen 50.000 TL'lik alış emrinin gün sonuna kadar dolan oranı (fiyat-zaman önceliği, öndeki iptaller orantılı) |
 | Günlük puan | `tahmin/puanla.py` çıktısı `puan_degme`: P(kapanışta tavanda, gün içinde tavana değerse), günlük veriden |
+
+\* 3 Aralık akşamı, test verisi gelmeden önce netleştirildi (robotun %5 kayıt eşiği ilk yazımda hesaba katılmamıştı).
+2-3 Aralık sınıflaması değişmedi: 28 kullanılabilir olay.
 
 Hepsi `tahmin/mikro.py` ile her gün aynı şekilde hesaplanır. Pencereler karar anına kadar bilinen veriyle
 sınırlıdır (örneğin satıcı yoğunlaşması yalnız ilk 5 dakikadan), geleceği görme yok.
@@ -64,5 +67,6 @@ sonraki büyüklüğü (`q1_q0`, `q5_q0`, `q15_q0`).
 - **Kabul:** (1) yön 2-3 Aralık'takiyle aynı, (2) p < 0,0125, (3) yeni verinin ilk ve ikinci yarısında ayrı ayrı aynı yön.
 - **Sonra:** kabul edilen sinyal, kural çalışmasının simülatöründe (`kayit/strateji.py`) giriş veya çıkış kuralı
   olarak denenir (örneğin "ilk 5 dakikada satış akışı ilk kuyruğu geçerse çık" ya da "q0/günlük hacim < 0,10 ise girme").
-- **Ölçüm:** her akşam `python tahmin/mikro.py C:\TavanData\<tarih> --gunluk ... --puan ... --cikti mikro_olaylar.csv`;
-  biriken tablo `/mnt/project-files/tahmin/mikro_olaylar.csv`.
+- **Ölçüm:** her akşam `python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --puan <puanla.py çıktısı>
+  --cikti /mnt/project-files/tahmin/mikro_olaylar.csv`; sansür ve açılış bayrakları (`sol_sansur`, `acilista_kilit`)
+  ve günlük puan (`puan_degme`) tabloya kodla yazılır, elle ek adım yok.

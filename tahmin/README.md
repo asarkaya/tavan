@@ -83,8 +83,10 @@ python tahmin/besdk.py data/ham/5m data/son_gunler.parquet data/sonuc/besdk   # 
 # bir günün puanları (model o güne kadar eğitilir, gün eğitimde yok)
 python tahmin/puanla.py --olaylar data/olaylar.parquet --gunluk data/gunluk.parquet --endeks data/endeks.parquet \
     --tarih 2026-12-04 --egitim-sonu 2026-12-03 --cikti data/puanlar.csv
-# mikro ölçümler (her akşam, biriktirerek)
-python tahmin/mikro.py C:\TavanData\2026-12-04 --gunluk data/son_gunler.parquet --puan data/puanlar.csv --cikti mikro_olaylar.csv
+# mikro ölçümler (her akşam, biriktirerek; klasör adı tarih olmalı, örn. C:\TavanData\2026-12-04'ün kopyası)
+# aynı günün satırlarını yeniler, önceki günlerin boş kalan ertesi açılış getirisini tamamlar
+python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --puan data/puanlar.csv \
+    --cikti /mnt/project-files/tahmin/mikro_olaylar.csv
 ```
 
 `veri_indir.py` inmiş dosyaları atlar; güncel veri için yeni bir klasöre indirin (`--cikti data/ham_YYYYMMDD`).

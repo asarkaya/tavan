@@ -5,7 +5,8 @@ kilit saati, yaklaşma hızı, satış duvarı) her gün aynı tanımla ölçüp
 bu dosya yalnız ölçer, test BIRIKMIS veriyle yapılır (bkz. tahmin/HIPOTEZLER.md).
 
 Kullanım:
-  python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --cikti mikro_olaylar.csv
+  python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --puan data/puanlar.csv --cikti mikro_olaylar.csv
+--gunluk: tahmin/gunluk.py paneli (20 günlük hacim burada hesaplanır) ya da ozellikler.hazirla çıktısı.
 Gün klasöründe derinlik*.csv / parca_*.csv ve islem_akisi.jsonl olmalı (C:\\TavanData\\<tarih>\\).
 Zamanlar kayıt bilgisayarının saatinde (Europe/Berlin) yazılı; burada İstanbul saatine çevrilir.
 """
@@ -59,6 +60,9 @@ def oku_derinlik(k: Path, tavan: dict, chunksize: int = 3_000_000) -> pd.DataFra
     g["tavan"] = g["sembol"].map(tavan)
     satis_bos = g["satis"].isna() | (g["satis_lot"].fillna(0) <= 0)
     g["kilit"] = satis_bos & (g["alis"] >= g["tavan"] - EPS)
+    # robot bir hisseyi tavana %5 yaklaşınca kayda alır (seans öncesi 09:40'tan itibaren): hissenin ve günün ilk satırı
+    g["hisse_kayit_basi"] = g.groupby("sembol")["zaman"].transform("min")
+    g["gun_kayit_basi"] = g["zaman"].min()
     t = g["zaman"].dt.strftime("%H:%M:%S")
     return g[(t >= SEANS[0]) & (t < SEANS[1])].reset_index(drop=True)
 
@@ -167,6 +171,8 @@ def olaylar(g: pd.DataFrame, tk: pd.DataFrame, gun: pd.DataFrame, emir_tl: float
         satici_pay5, satici_hhi5 = _pay(s5["satan"], s5["adet"])          # kuyruğa satanlar, ilk 5 dk
         satici_pay15, satici_hhi15 = _pay(s15["satan"], s15["adet"])
         gunluk_tl = max(np.expm1(float(info["hacim20"])), 1.0)
+        acilista = (t0 - t0.normalize()) < pd.Timedelta(hours=10, minutes=1)
+        hisse_basi = x["hisse_kayit_basi"].iloc[0]
         q0 = float(k0["alis_lot"])
         emir_lot = emir_tl / tavan
         r = {
@@ -190,12 +196,18 @@ def olaylar(g: pd.DataFrame, tk: pd.DataFrame, gun: pd.DataFrame, emir_tl: float
             "satici_en_buyuk_pay_15dk": satici_pay15, "satici_hhi_15dk": satici_hhi15,
             "bozuldu_5dk": int(ilk_kilit_sure < 5 and len(donem) and donem[0][1] < x["zaman"].iloc[-1]),
             "bozuldu_15dk": int(ilk_kilit_sure < 15 and len(donem) and donem[0][1] < x["zaman"].iloc[-1]),
-            "gunluk_tl_20": gunluk_tl, "gunluk_tutma_puani": info.get("puan", np.nan),
+            "gunluk_tl_20": gunluk_tl, "puan_degme": info.get("puan", np.nan),
             "dolum_ilk_kilit": kuyruk_dolumu(x, t, t0, tavan, emir_lot),
             "dolum_ilk_kilit_250k": kuyruk_dolumu(x, t, t0, tavan, 250_000 / tavan),
             "kapanis_tavanda": int(info["y"]),
             "ertesi_acilis_getiri": float(info["R_acilis"]) if pd.notna(info.get("R_acilis")) else np.nan,
             "kayit_basi": x["zaman"].iloc[0].strftime("%H:%M:%S"),
+            # HIPOTEZLER.md: açılışta kilit (10:01'den önce) ve sol sansür birincil testlere girmez. Sol sansür: robot o gün
+            # geç başlamış (hissenin kaydı robotun ilk 2 dakikasında açılmış) ve ilk kilit kaydın ilk 2 dakikasında
+            # (2 Aralık 16:29 gibi). Sonradan tavana %5 yaklaşıp hızla kilitlenen hisse sansürlü sayılmaz.
+            "acilista_kilit": bool(acilista),
+            "sol_sansur": bool(not acilista and (t0 - hisse_basi).total_seconds() < 120
+                               and (hisse_basi - x["gun_kayit_basi"].iloc[0]).total_seconds() < 120),
         }
         satir.append(r)
     return pd.DataFrame(satir)
@@ -204,16 +216,22 @@ def olaylar(g: pd.DataFrame, tk: pd.DataFrame, gun: pd.DataFrame, emir_tl: float
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("klasor", type=Path)
-    ap.add_argument("--gunluk", type=Path, required=True, help="tahmin/gunluk.py çıktısı (+ ozellikler) parquet")
+    ap.add_argument("--gunluk", type=Path, required=True, help="tahmin/gunluk.py paneli ya da ozellikler.hazirla çıktısı (parquet)")
     ap.add_argument("--puan", type=Path, help="isteğe bağlı: tahmin/puanla.py çıktısı (puan_degme sütunu)")
     ap.add_argument("--emir-tl", type=float, default=50_000)
     ap.add_argument("--cikti", type=Path, required=True)
     a = ap.parse_args()
     tarih = pd.Timestamp(a.klasor.name)
-    gun = pd.read_parquet(a.gunluk)
+    gun = tum = pd.read_parquet(a.gunluk)
+    if "hacim20" not in gun:  # ham gunluk.py paneli: ozellikler.py ile aynı tanım (önceki 20 günün ort. TL hacmi)
+        gun = gun.sort_values(["sembol", "tarih"])
+        gun["hacim20"] = np.log1p(gun.groupby("sembol", sort=False)["hacim_tl"].transform(
+            lambda s: s.shift().rolling(20, min_periods=5).mean()))
     gun = gun[gun.tarih == tarih].set_index("sembol")
+    if gun.empty:
+        raise SystemExit(f"{tarih.date()} günü --gunluk verisinde yok (Yahoo günlük verisi henüz inmemiş olabilir)")
     if "y" not in gun:
-        gun["y"] = gun["tavan_kapanis"].astype(int)
+        gun["y"] = (gun["tavan_kapanis"] & gun["tutarli"].fillna(False)).astype(int)
     if "R_acilis" not in gun:
         gun["R_acilis"] = gun["e_open"] / gun["tavan_d"] - 1 - 0.0015
     if a.puan and a.puan.exists():
@@ -227,6 +245,14 @@ def main():
     if a.cikti.exists():
         eski = pd.read_csv(a.cikti)
         o = pd.concat([eski[eski.tarih != tarih.date().isoformat()], o], ignore_index=True)
+    # ertesi açılış, kayıt günü akşamı bilinmez: önceki günlerin boş kalan getirisini bugünkü panelden tamamla
+    eksik = o["ertesi_acilis_getiri"].isna()
+    if eksik.any() and {"e_open", "tavan_d"} <= set(tum.columns):
+        r = (tum["e_open"] / tum["tavan_d"] - 1 - 0.0015).set_axis(
+            pd.MultiIndex.from_arrays([tum["tarih"].dt.strftime("%Y-%m-%d"), tum["sembol"]]))
+        r = r[~r.index.duplicated()]
+        o.loc[eksik, "ertesi_acilis_getiri"] = r.reindex(pd.MultiIndex.from_arrays(
+            [o.loc[eksik, "tarih"].astype(str), o.loc[eksik, "sembol"]])).to_numpy()
     o.to_csv(a.cikti, index=False)
     print(o[o.tarih == tarih.date().isoformat()].round(3).to_string())
 
