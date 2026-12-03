@@ -93,7 +93,7 @@ namespace Matriks.Lean.Algotrader
 
         private readonly object _kilit = new object();
         private StreamWriter _derinlikYaz, _islemYaz, _tickYaz, _olayYaz;
-        private string _gun;
+        private string _gun, _derinlikDilim;
         private List<string> _liste = new List<string>();
         private readonly HashSet<string> _aktif = new HashSet<string>();
         private readonly Dictionary<string, string> _sonImza = new Dictionary<string, string>();
@@ -122,11 +122,11 @@ namespace Matriks.Lean.Algotrader
                 try { AddSymbolTickData(s); okTick++; }
                 catch (Exception e) { Olay("AddSymbolTickData hata " + s + ": " + e.Message); }
             }
-            Olay("TavanKayit v3 basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + ", tick " + okTick
+            Olay("TavanKayit v4 basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + ", tick " + okTick
                  + " / " + _liste.Count + ", tavana uzaklik esigi %" + TavanaUzaklikYuzde);
             SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
-            Debug("TavanKayit v3 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
+            Debug("TavanKayit v4 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
         }
 
         public override void OnTimer()
@@ -134,6 +134,7 @@ namespace Matriks.Lean.Algotrader
             try
             {
                 GunKontrol();
+                DerinlikDilimKontrol();
                 _tik++;
                 if (_tik % 10 == 1) TavanaYaklasanlariBul();   // ~5 saniyede bir tarama
                 foreach (var s in _aktif) { DerinlikKaydet(s); IslemKaydet(s); }
@@ -272,12 +273,33 @@ namespace Matriks.Lean.Algotrader
             }
         }
 
+        // Derinlik dosyasi yarim saatlik dilimlere bolunur (derinlik_1000.csv, derinlik_1030.csv ...):
+        // tam gun tek dosya ~1,5 GB oluyor ve aktarim/analiz icin cok buyuk.
+        private static string DerinlikDilimi()
+        {
+            var t = DateTime.Now;
+            return t.ToString("HH", CultureInfo.InvariantCulture) + (t.Minute < 30 ? "00" : "30");
+        }
+
+        private void DerinlikDilimKontrol()
+        {
+            var d = DerinlikDilimi();
+            if (d == _derinlikDilim) return;
+            lock (_kilit)
+            {
+                try { if (_derinlikYaz != null) { _derinlikYaz.Flush(); _derinlikYaz.Dispose(); } } catch { }
+                _derinlikDilim = d;
+                _derinlikYaz = Ac(Path.Combine(KlasorYolu, _gun, "derinlik_" + d + ".csv"), "zaman;sembol;taraf;kademe;fiyat;lot;emir");
+            }
+        }
+
         private void DosyalariAc()
         {
             _gun = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var klasor = Path.Combine(KlasorYolu, _gun);
             Directory.CreateDirectory(klasor);
-            _derinlikYaz = Ac(Path.Combine(klasor, "derinlik.csv"), "zaman;sembol;taraf;kademe;fiyat;lot;emir");
+            _derinlikDilim = DerinlikDilimi();
+            _derinlikYaz = Ac(Path.Combine(klasor, "derinlik_" + _derinlikDilim + ".csv"), "zaman;sembol;taraf;kademe;fiyat;lot;emir");
             _islemYaz = Ac(Path.Combine(klasor, "islem.csv"), "zaman;sembol;son_fiyat;son_adet;toplam_adet;islem_saati;alan;satan;tavan;alis_emir;satis_emir");
             _tickYaz = Ac(Path.Combine(klasor, "islem_akisi.jsonl"), null);
             _olayYaz = Ac(Path.Combine(klasor, "olaylar.txt"), null);
