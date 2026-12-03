@@ -35,3 +35,21 @@ Bugün geceye kalan pozisyonlar şimdilik kapanış fiyatıyla sayıldı. Tavand
 | Kilitte gir, tut | -13.794 | -18.736 | **-32.531** |
 
 Tam liste `strateji_ozet.csv`, işlem bazında hikâye `strateji_islemler.csv`.
+
+## Ek (akşam): "tavan tutar mı" puan filtresi ve 10 dk zaman çıkışı
+
+Puan filtresi şu: kilit girişinde puan_degme ≥ 0,75, erken girişte puan_yak1 ≥ 0,60 (tahmin/ araştırması, model bu günleri görmedi). Toplam TL'de 2 Aralık ertesi açılışla, 3 Aralık kapanışla değerlendi.
+
+| Kural | Filtresiz (2 gün) | Puan filtreli (2 gün) |
+|---|---|---|
+| Kilitte gir, tut | -32.531 (23 dolum) | -2.678 (2 dolum) |
+| Kilitte gir, bozulma/baskıda sat | -5.786 | -50 |
+| Erken gir (%1, 5M), tut | -19.687 | -5.057 |
+| Erken gir (%1, 5M), bozulma/stop/zaman 2 dk | -4.118 | -2.299 |
+| Erken gir (%1, 5M), bozulma/stop/zaman 10 dk | -5.044 | -2.181 |
+| Erken gir (%3, 5M), bozulma/stop/zaman 10 dk | -13.716 | -1.571 |
+| Erken gir (%1, 1M), tüm çıkışlar | -656 | -716 |
+
+- Filtre zararı her çiftte azaltıyor, ama büyük kısmı daha az işlem yapılmasından geliyor. Filtre 2 Aralık'ın kazananları AKENR ve ASUZU'yu da eledi. İki günle filtrenin işlem başına getiriyi artırıp artırmadığı belli değil.
+- 10 dk zaman çıkışı 2 dk'ya göre net bir iyileşme getirmedi (3 Aralık -7.849 / -8.152, 2 Aralık +2.805 / +4.034).
+- Bugünkü geceye kalanlar yarın açılışla yeniden hesaplanınca tablo değişecek; özellikle "tut" kuralları.

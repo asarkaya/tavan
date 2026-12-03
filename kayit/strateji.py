@@ -202,6 +202,7 @@ class Kural:
     stop: float = 2.0             # yüzde
     zaman_sn: float = 120.0
     iptal: bool = True
+    min_puan: float = 0.0         # 'tavan tutar mı' puanı filtresi (kilit: puan_degme, erken: puan_yak1)
     tutar: float = 50_000
     komisyon: float = 0.0005
 
@@ -230,7 +231,11 @@ def _sat(defter_alis, lot):
     return dolan, (tutar / dolan if dolan > 0 else np.nan)
 
 
-def calistir(h: Hisse, k: Kural, acilis: float | None) -> dict | None:
+def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None) -> dict | None:
+    if k.min_puan > 0:
+        p = (puan or {}).get("puan_degme" if k.giris == "kilit" else "puan_yak1")
+        if p is None or not np.isfinite(p) or p < k.min_puan:
+            return None
     cik = set(k.cikis.split(","))
     w = np.timedelta64(int(k.w_sn * 1000), "ms")
     lot = int(k.tutar // h.tavan)
@@ -447,6 +452,15 @@ def varsayilan_kurallar(tutar: float) -> list[Kural]:
         for cikis in ("bozulma,stop,zaman", "bozulma,erime,baski,stop,zaman"):
             K.append(replace(b, ad=f"erken u{u} h{hz} d{duvar // 1000:.0f}k|{cikis}10dk", giris="erken",
                              u=u, h=hz, duvar=duvar, cikis=cikis, zaman_sn=600))
+    # 'Tavan tutar mı' puanı filtresi (tahmin/ araştırması): filtreli ve filtresiz karşılaştırma için
+    temel = {x.ad: x for x in K}
+    for ad, esik in (("kilit0s|yok", 0.75), ("kilit0s|bozulma,baski", 0.75),
+                     ("erken u1 h0.3 d5000k|yok", 0.60), ("erken u1 h0.3 d5000k|bozulma,stop,zaman", 0.60),
+                     ("erken u1 h0.3 d5000k|bozulma,stop,zaman10dk", 0.60),
+                     ("erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman", 0.60),
+                     ("erken u3 h0.3 d5000k|bozulma,stop,zaman10dk", 0.60)):
+        if ad in temel:
+            K.append(replace(temel[ad], ad=f"{ad} P{esik}", min_puan=esik))
     return K
 
 
@@ -501,12 +515,23 @@ def kapanis_ozeti(o: pd.DataFrame, acilisli: bool) -> str:
     return "\n".join(satir) + "\n"
 
 
+def puan_oku(csv: Path | None, hisseler: list) -> dict:
+    """Günün puanları: sembol -> {puan_degme, puan_yak1}. Tarih kayıttaki ilk görüntüden alınır."""
+    if not csv or not hisseler:
+        return {}
+    c = pd.read_csv(csv)
+    tarih = str(pd.Timestamp(hisseler[0].zaman[0]).date())
+    c = c[c.tarih.astype(str) == tarih]
+    return {r.sembol: {"puan_degme": r.puan_degme, "puan_yak1": r.puan_yak1} for r in c.itertuples()}
+
+
 def main():
     p = argparse.ArgumentParser(description="Tavan giriş/çıkış kuralları simülasyonu")
     p.add_argument("klasor", type=Path)
     p.add_argument("--ertesi", type=Path, help="Ertesi gün kayıt klasörü (açılış fiyatı için)")
     p.add_argument("--acilis-csv", type=Path, help="Ertesi gün açılış fiyatları (sembol,fiyat)")
     p.add_argument("--tutar", type=float, default=50_000)
+    p.add_argument("--puan-csv", type=Path, help="'Tavan tutar mı' puanları (tarih,sembol,puan_degme,puan_yak1)")
     p.add_argument("--izgara", action="store_true", help="Varsayılan kural ızgarasının hepsini çalıştır")
     p.add_argument("--cikti", type=Path, help="Çıktı klasörü (varsayılan: gün klasörü)")
     p.add_argument("--pc-tz", default=veri.PC_SAAT_DILIMI)
@@ -522,6 +547,7 @@ def main():
 
     hisseler = hazirla(a.klasor, a.pc_tz)
     acilis = ertesi_acilis(a.ertesi, a.pc_tz, a.acilis_csv)
+    puanlar = puan_oku(a.puan_csv, hisseler)
     if a.izgara:
         kurallar = varsayilan_kurallar(a.tutar)
     else:
@@ -532,7 +558,7 @@ def main():
     satirlar = []
     for k in kurallar:
         for h in hisseler:
-            r = calistir(h, k, acilis.get(h.sembol))
+            r = calistir(h, k, acilis.get(h.sembol), puanlar.get(h.sembol))
             if r:
                 satirlar.append(r)
     s = pd.DataFrame(satirlar)
