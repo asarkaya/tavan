@@ -371,6 +371,10 @@ def calistir(h: Hisse, k: Kural, acilis: float | None) -> dict | None:
     if giris_t is None:
         return None
     toplam_alinan = poz + satilan
+    # Kapanış özeti: girilen para (alış + alış komisyonu) ve gün sonunda elde olan para
+    # (gün içi satışlardan net nakit + açık pozisyonun kapanış fiyatıyla net değeri).
+    giris_tl = maliyet * (1 + k.komisyon)
+    gun_sonu_tl = (satis_tutar + poz * h.kapanis) * (1 - k.komisyon) if toplam_alinan > 0 else 0.0
     if toplam_alinan <= 0:
         sonuc_tl, getiri = 0.0, None
         degerleme = ""
@@ -391,6 +395,8 @@ def calistir(h: Hisse, k: Kural, acilis: float | None) -> dict | None:
         "gun_ici_satilan": int(satilan), "cikis": _hm(cikis_t) if cikis_t is not None else "",
         "cikis_nedeni": cikis_neden or ("tutuldu" if toplam_alinan else "dolmadı"),
         "degerleme": degerleme, "kapanis": h.kapanis, "kapanista_kilitli": bool(h.kilit[-1]),
+        "giris_tl": round(giris_tl, 2), "gun_sonu_tl": round(gun_sonu_tl, 2),
+        "son_deger_tl": round(giris_tl + sonuc_tl, 2) if toplam_alinan > 0 else 0.0,
         "sonuc_tl": round(sonuc_tl, 2), "getiri_yuzde": round(getiri, 2) if getiri is not None else None,
         "olaylar": " | ".join(olaylar),
     }
@@ -424,10 +430,46 @@ def ozet(sonuc: pd.DataFrame) -> pd.DataFrame:
     o = sonuc.groupby("kural", sort=False).agg(
         sinyal=("sembol", "size"), dolan=("dolan", "sum"), gun_ici_cikis=("gun_ici_cikis", "sum"),
         geceye_kalan=("gece", "sum"),
+        girilen_tl=("giris_tl", "sum"), gun_sonu_tl=("gun_sonu_tl", "sum"), son_deger_tl=("son_deger_tl", "sum"),
         toplam_tl=("sonuc_tl", "sum"), ort_getiri=("getiri_yuzde", "mean"),
         en_kotu=("getiri_yuzde", "min"), en_iyi=("getiri_yuzde", "max"),
     ).round(2)
     return o.sort_values("toplam_tl", ascending=False)
+
+
+ONE_CIKAN = {
+    "kilit0s|yok": "Kilitte kuyruğa gir, tut",
+    "kilit0s|bozulma,baski": "Kilitte kuyruğa gir, bozulma/baskıda sat",
+    "erken u1 h0.3 d5000k|yok": "Erken gir (tavana %1), tut",
+    "erken u1 h0.3 d5000k|bozulma,stop,zaman": "Erken gir (tavana %1), bozulma/stop/zamanda sat",
+    "erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman": "Erken gir (tavana %1), tüm çıkış kuralları",
+}
+
+
+def _tl(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def kapanis_ozeti(o: pd.DataFrame, acilisli: bool) -> str:
+    """Rapora eklenecek kapanış özeti: kural başına girilen para ve gün sonu elde olan para."""
+    satir = ["## Kapanış özeti", "",
+             "Girilen para: o gün alınan hisselerin tutarı (alış komisyonu dahil). "
+             "Gün sonu elde olan: gün içi satışlardan gelen nakit + elde kalan hisselerin kapanış fiyatıyla "
+             "değeri (satış komisyonu düşülmüş)." + (" Son sütun geceye kalanları ertesi gün açılışından sayar." if acilisli else ""),
+             "",
+             "| Kural | Girilen para | Gün sonu elde olan | Fark |" + (" Ertesi açılışla | Fark |" if acilisli else ""),
+             "|---|---|---|---|" + ("---|---|" if acilisli else "")]
+    for kural, etiket in ONE_CIKAN.items():
+        if kural not in o.index:
+            continue
+        r = o.loc[kural]
+        fark = r.gun_sonu_tl - r.girilen_tl
+        s = f"| {etiket} | {_tl(r.girilen_tl)} TL | {_tl(r.gun_sonu_tl)} TL | {'+' if fark >= 0 else ''}{_tl(fark)} TL |"
+        if acilisli:
+            f2 = r.son_deger_tl - r.girilen_tl
+            s += f" {_tl(r.son_deger_tl)} TL | {'+' if f2 >= 0 else ''}{_tl(f2)} TL |"
+        satir.append(s)
+    return "\n".join(satir) + "\n"
 
 
 def main():
@@ -470,6 +512,7 @@ def main():
     s.to_csv(out / "strateji_islemler.csv", index=False)
     o = ozet(s)
     o.to_csv(out / "strateji_ozet.csv")
+    (out / "kapanis_ozeti.md").write_text(kapanis_ozeti(o, bool(acilis)), encoding="utf-8")
     pd.set_option("display.width", 250)
     print(f"{len(hisseler)} hisse tavana %5'ten yakın kaydedildi.")
     print(o.to_string())
