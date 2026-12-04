@@ -1,6 +1,6 @@
 // TavanGecmis: Matriks'teki gecmis dakikalik mum verisini her hisse icin CSV'ye yazar (emir GONDERMEZ).
 // Cikti: C:\TavanData\gecmis\<SEMBOL>_<periyot>.csv ve kesif.txt (API kesfi + ilerleme).
-// Ilk deneme: Adet=3 (ilk 3 hisse). Tam indirme: Adet=700.
+// Bellek icin parca parca: Baslangic=0, 150, 300, 450, 600 (Adet=150) ile 5 calistirma.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -38,7 +38,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(0)]
         public int Baslangic;
 
-        [Parameter(3)]
+        [Parameter(150)]
         public int Adet;
 
         // SymbolPeriod adi: Min = 1 dakika (bulunamazsa kesif.txt'de gecerli adlar yazar)
@@ -154,47 +154,42 @@ namespace Matriks.Lean.Algotrader
 
         public override void OnDataUpdate(BarDataEventArgs barData) { }
 
+        private static readonly string[] Alanlar = { "Open", "High", "Low", "Close", "Volume", "WClose" };
+
+        // AlgoSymbolBarData: Time (indeks -> DateTime) ve Open/High/Low/Close/Volume/WClose (indeks -> decimal) sozlukleri.
         private int Indir(string s, object bd)
         {
             if (bd == null) return 0;
             if (!_dokuldu) { _dokuldu = true; Dok("ISymbolBarData (" + s + ")", bd); }
-            IEnumerable liste = null;
-            if (bd is IEnumerable && !(bd is string)) liste = (IEnumerable)bd;
-            else
-                foreach (var p in bd.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (p.GetIndexParameters().Length > 0) continue;
-                    object v; try { v = p.GetValue(bd, null); } catch { continue; }
-                    var en = v as IEnumerable;
-                    if (en == null || v is string) continue;
-                    object ilk = null; foreach (var x in en) { if (x != null) { ilk = x; break; } }
-                    if (ilk != null && TarihAlani(ilk) != null) { liste = en; Log("Mum listesi: " + p.Name + " (" + ilk.GetType().FullName + ")"); break; }
-                }
-            if (liste == null) return 0;
-            PropertyInfo[] alanlar = null; PropertyInfo tarih = null;
-            var sb = new StringBuilder(); int n = 0;
-            foreach (var x in liste)
+            var zaman = Sozluk(bd, "Time");
+            if (zaman.Count == 0) return 0;
+            var seriler = Alanlar.Select(a => Sozluk(bd, a)).ToArray();
+            var sb = new StringBuilder("zaman;acilis;yuksek;dusuk;kapanis;hacim;agirlikli_ort\n");
+            int n = 0;
+            foreach (var kv in zaman.OrderBy(k => k.Key))
             {
-                if (x == null) continue;
-                if (alanlar == null)
-                {
-                    tarih = TarihAlani(x);
-                    alanlar = x.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                        .Where(p => p.GetIndexParameters().Length == 0 && Basit(p.PropertyType)).ToArray();
-                    sb.Append(string.Join(";", alanlar.Select(p => p.Name))).Append('\n');
-                }
-                object tv = tarih.GetValue(x, null);
-                if (tv is DateTime && ((DateTime)tv).Year < 2000) continue;   // bos dizi elemanlari
-                for (int i = 0; i < alanlar.Length; i++)
-                {
-                    if (i > 0) sb.Append(';');
-                    object v; try { v = alanlar[i].GetValue(x, null); } catch { v = null; }
-                    sb.Append(Bicim(v));
-                }
+                sb.Append(Bicim(kv.Value));
+                foreach (var ser in seriler) { object v; ser.TryGetValue(kv.Key, out v); sb.Append(';').Append(Bicim(v)); }
                 sb.Append('\n'); n++;
             }
-            if (n > 0) File.WriteAllText(Path.Combine(KlasorYolu, s + "_" + _per + ".csv"), sb.ToString());
+            File.WriteAllText(Path.Combine(KlasorYolu, s + "_" + _per + ".csv"), sb.ToString());
             return n;
+        }
+
+        private static Dictionary<int, object> Sozluk(object bd, string ad)
+        {
+            var d = new Dictionary<int, object>();
+            var p = bd.GetType().GetProperty(ad);
+            var en = p == null ? null : p.GetValue(bd, null) as IEnumerable;
+            if (en == null) return d;
+            PropertyInfo pk = null, pv = null;
+            foreach (var x in en)
+            {
+                if (x == null) continue;
+                if (pk == null) { pk = x.GetType().GetProperty("Key"); pv = x.GetType().GetProperty("Value"); }
+                d[Convert.ToInt32(pk.GetValue(x, null))] = pv.GetValue(x, null);
+            }
+            return d;
         }
 
         private static PropertyInfo TarihAlani(object x)
