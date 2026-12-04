@@ -99,7 +99,7 @@ namespace Matriks.Lean.Algotrader
         private readonly HashSet<string> _bitti = new HashSet<string>();
         private readonly Dictionary<string, int> _deneme = new Dictionary<string, int>();
         private SymbolPeriod _per;
-        private int _tik;
+        private int _tik, _bas, _toplam, _calisiyor;
         private bool _dokuldu, _tamam;
 
         public override void OnInit()
@@ -108,8 +108,13 @@ namespace Matriks.Lean.Algotrader
             var tum = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe : Semboller)
                 .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
-            _liste = tum.Skip(Math.Max(0, Baslangic)).Take(Math.Max(1, Adet)).ToList();
-            Log("=== TavanGecmis basladi. Liste " + tum.Count + ", bu calismada " + _liste.Count + " hisse (" + Baslangic + "'dan)");
+            // sira.txt varsa Baslangic oradan okunur; her parca bitince bir sonraki baslangic yazilir.
+            // Boylece parametre degistirmeden yalnizca yeniden calistirmak yeterli.
+            _bas = Math.Max(0, Baslangic);
+            try { var f = Path.Combine(KlasorYolu, "sira.txt"); if (File.Exists(f)) _bas = int.Parse(File.ReadAllText(f).Trim()); } catch { }
+            _toplam = tum.Count;
+            _liste = tum.Skip(_bas).Take(Math.Max(1, Adet)).ToList();
+            Log("=== TavanGecmis basladi. Liste " + tum.Count + ", bu calismada " + _liste.Count + " hisse (" + _bas + "'dan)");
             Log("SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
             try { _per = (SymbolPeriod)Enum.Parse(typeof(SymbolPeriod), Periyot, true); }
             catch { _per = SymbolPeriod; Log("Periyot '" + Periyot + "' bulunamadi, " + _per + " kullaniliyor."); }
@@ -128,6 +133,8 @@ namespace Matriks.Lean.Algotrader
 
         public override void OnTimer()
         {
+            // Matriks OnTimer'i onceki tur bitmeden tekrar cagirabiliyor: ayni anda tek tur calissin.
+            if (System.Threading.Interlocked.Exchange(ref _calisiyor, 1) == 1) return;
             try
             {
                 _tik++;
@@ -147,9 +154,16 @@ namespace Matriks.Lean.Algotrader
                         Log(s + ": " + n + " mum" + (n == 0 ? " (veri gelmedi)" : ""));
                     }
                 }
-                if (_bitti.Count == _liste.Count) { _tamam = true; Log("=== TAMAM: " + _bitti.Count + " hisse."); Debug("TavanGecmis tamam"); }
+                if (_bitti.Count == _liste.Count) {
+                    _tamam = true;
+                    int sonraki = _bas + _liste.Count;
+                    try { File.WriteAllText(Path.Combine(KlasorYolu, "sira.txt"), sonraki.ToString()); } catch { }
+                    Log("=== TAMAM: " + _bitti.Count + " hisse. Sonraki baslangic: " + sonraki + (sonraki >= _toplam ? " (LISTE BITTI)" : ""));
+                    Debug("TavanGecmis tamam");
+                }
             }
             catch (Exception e) { Log("OnTimer hata: " + e.Message); }
+            finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
         }
 
         public override void OnDataUpdate(BarDataEventArgs barData) { }
