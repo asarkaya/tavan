@@ -102,6 +102,8 @@ namespace Matriks.Lean.Algotrader
         private readonly Dictionary<string, decimal> _sonToplamAdet = new Dictionary<string, decimal>();
         private int _tik;
         private readonly HashSet<string> _derinlikTeshis = new HashSet<string>();
+        // Nabiz: dakikada bir olaylar.txt'ye timer/derinlik/tick sayaclari (veri akisi yavaslamasini teshis icin)
+        private int _nbTimer, _nbDerinlik, _nbTick; private long _nbMaksMs; private int _nbDakika = -1;
         private int _tickOrnek, _tickSembolsuz;
 
         public override void OnInit()
@@ -124,25 +126,39 @@ namespace Matriks.Lean.Algotrader
                 try { AddSymbolTickData(s); okTick++; }
                 catch (Exception e) { Olay("AddSymbolTickData hata " + s + ": " + e.Message); }
             }
-            Olay("TavanKayit v4 basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + ", tick " + okTick
+            Olay("TavanKayit v6 basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + ", tick " + okTick
                  + " / " + _liste.Count + ", tavana uzaklik esigi %" + TavanaUzaklikYuzde);
             SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
-            Debug("TavanKayit v4 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
+            Debug("TavanKayit v6 basladi. Sembol: " + _liste.Count + ", klasor: " + KlasorYolu);
         }
 
         public override void OnTimer()
         {
             try
             {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                NabizKontrol();
                 GunKontrol();
                 DerinlikDilimKontrol();
                 _tik++;
                 if (_tik % 10 == 1) TavanaYaklasanlariBul();   // ~5 saniyede bir tarama
                 foreach (var s in _aktif) { DerinlikKaydet(s); IslemKaydet(s); }
                 if (_tik % 20 == 0) Flush();
+                _nbTimer++;
+                if (sw.ElapsedMilliseconds > _nbMaksMs) _nbMaksMs = sw.ElapsedMilliseconds;
             }
             catch (Exception e) { Olay("OnTimer hata: " + e.Message); }
+        }
+
+        private void NabizKontrol()
+        {
+            int dk = DateTime.Now.Minute;
+            if (dk == _nbDakika) return;
+            if (_nbDakika >= 0 && _aktif.Count > 0)
+                Olay("Nabiz: timer=" + _nbTimer + " (beklenen ~120), en uzun tur=" + _nbMaksMs + " ms, derinlik degisimi=" + _nbDerinlik
+                     + ", tick=" + _nbTick + ", aktif=" + _aktif.Count);
+            _nbDakika = dk; _nbTimer = _nbDerinlik = _nbTick = 0; _nbMaksMs = 0;
         }
 
         public override void OnStopped()
@@ -187,6 +203,7 @@ namespace Matriks.Lean.Algotrader
                     { sym = ((string)p.Value).ToUpperInvariant(); break; }
                 if (sym == null) { if (++_tickSembolsuz > 2000) return; }   // sembol alani bulunamazsa sinirli yaz
                 else if (!_aktif.Contains(sym)) return;
+                _nbTick++;
                 Yaz(_tickYaz, "{\"t\":\"" + Simdi() + "\",\"d\":" + json + "}");
             }
             catch (Exception e) { Olay("Tick yazma hata: " + e.Message); }
@@ -212,6 +229,7 @@ namespace Matriks.Lean.Algotrader
             string yeni = imza.ToString(), eski;
             if (_sonImza.TryGetValue(s, out eski) && eski == yeni) return;
             _sonImza[s] = yeni;
+            _nbDerinlik++;
             if (cikti.Length > 0) Yaz(_derinlikYaz, cikti.ToString().TrimEnd('\n'));
         }
 
