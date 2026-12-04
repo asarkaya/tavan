@@ -486,6 +486,7 @@ ONE_CIKAN = {
     "erken u1 h0.3 d5000k|yok": "Erken gir (tavana %1), tut",
     "erken u1 h0.3 d5000k|bozulma,stop,zaman": "Erken gir (tavana %1), bozulma/stop/zamanda sat",
     "erken u1 h0.3 d5000k|bozulma,erime,baski,stop,zaman": "Erken gir (tavana %1), tüm çıkış kuralları",
+    "erken u1 h0.3 d5000k|bozulma,stop,zaman10dk P0.6": "Erken gir (tavana %1) + puan ≥ 0,60, bozulma/stop/10 dk'da sat",
 }
 
 
@@ -515,6 +516,21 @@ def kapanis_ozeti(o: pd.DataFrame, acilisli: bool) -> str:
     return "\n".join(satir) + "\n"
 
 
+def yeniden_degerle(islemler: pd.DataFrame, acilis: dict, komisyon: float = 0.0005) -> pd.DataFrame:
+    """Gün kapanışıyla değerlenmiş geceye kalan pozisyonları ertesi açılışla yeniden değerler
+    (ızgarayı yeniden çalıştırmadan). Gün içi satış nakdi gun_sonu_tl'den geri çıkarılır."""
+    s = islemler.copy()
+    m = (s.degerleme == "gün kapanışı") & s.sembol.map(lambda x: x in acilis)
+    poz = s.alinan_lot - s.gun_ici_satilan
+    nakit = s.gun_sonu_tl / (1 - komisyon) - poz * s.kapanis
+    yeni = (nakit + poz * s.sembol.map(acilis).astype(float)) * (1 - komisyon)
+    s.loc[m, "son_deger_tl"] = yeni[m].round(2)
+    s.loc[m, "sonuc_tl"] = (yeni[m] - s.giris_tl[m]).round(2)
+    s.loc[m, "getiri_yuzde"] = (s.sonuc_tl[m] / (s.giris_tl[m] / (1 + komisyon)) * 100).round(2)
+    s.loc[m, "degerleme"] = "ertesi açılış"
+    return s
+
+
 def puan_oku(csv: Path | None, hisseler: list) -> dict:
     """Günün puanları: sembol -> {puan_degme, puan_yak1}. Tarih kayıttaki ilk görüntüden alınır."""
     if not csv or not hisseler:
@@ -532,6 +548,8 @@ def main():
     p.add_argument("--acilis-csv", type=Path, help="Ertesi gün açılış fiyatları (sembol,fiyat)")
     p.add_argument("--tutar", type=float, default=50_000)
     p.add_argument("--puan-csv", type=Path, help="'Tavan tutar mı' puanları (tarih,sembol,puan_degme,puan_yak1)")
+    p.add_argument("--yeniden-degerle", type=Path,
+                   help="Izgara çalıştırmadan: bu strateji_islemler.csv'yi --acilis-csv ile yeniden değerle")
     p.add_argument("--izgara", action="store_true", help="Varsayılan kural ızgarasının hepsini çalıştır")
     p.add_argument("--cikti", type=Path, help="Çıktı klasörü (varsayılan: gün klasörü)")
     p.add_argument("--pc-tz", default=veri.PC_SAAT_DILIMI)
@@ -545,6 +563,15 @@ def main():
             p.add_argument("--" + f.name.replace("_", "-"), type=tip, default=f.default)
     a = p.parse_args()
 
+    if a.yeniden_degerle:
+        s = yeniden_degerle(pd.read_csv(a.yeniden_degerle), ertesi_acilis(None, a.pc_tz, a.acilis_csv), a.komisyon)
+        out = a.cikti or a.yeniden_degerle.parent
+        s.to_csv(out / "strateji_islemler.csv", index=False)
+        o = ozet(s)
+        o.to_csv(out / "strateji_ozet.csv")
+        (out / "kapanis_ozeti.md").write_text(kapanis_ozeti(o, True), encoding="utf-8")
+        print(o.head(20).to_string())
+        return
     hisseler = hazirla(a.klasor, a.pc_tz)
     acilis = ertesi_acilis(a.ertesi, a.pc_tz, a.acilis_csv)
     puanlar = puan_oku(a.puan_csv, hisseler)
