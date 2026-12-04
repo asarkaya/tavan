@@ -1,6 +1,6 @@
 // TavanGecmis: Matriks'teki gecmis dakikalik mum verisini her hisse icin CSV'ye yazar (emir GONDERMEZ).
 // Cikti: C:\TavanData\gecmis\<SEMBOL>_<periyot>.csv ve kesif.txt (API kesfi + ilerleme).
-// Bellek icin parca parca: Adet=50; sira.txt sayesinde her parca kaldigi yerden devam eder.
+// Tek calistirmada tum hisseler x periyotlar (Min, Min5, Day). Dosyasi olanlari atlar; durursa yeniden calistirmak yeterli.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,16 +34,13 @@ namespace Matriks.Lean.Algotrader
         [Parameter("TUMU")]
         public string Semboller;
 
-        // Listede kacinci hisseden baslanacagi ve kac hisse indirilecegi
-        [Parameter(0)]
-        public int Baslangic;
-
-        [Parameter(50)]
+        // Bu calismada en fazla kac (hisse, periyot) indirilecegi. Varsayilan: hepsi.
+        [Parameter(5000)]
         public int Adet;
 
-        // SymbolPeriod adi: Min = 1 dakika (bulunamazsa kesif.txt'de gecerli adlar yazar)
-        [Parameter("Min")]
-        public string Periyot;
+        // Virgullu SymbolPeriod adlari. Min = 1 dk (~115 gun), Min5 = 5 dk (daha uzun gecmis), Day = gunluk.
+        [Parameter("Min,Min5,Day")]
+        public string Periyotlar;
 
         [Parameter("C:\\TavanData\\gecmis")]
         public string KlasorYolu;
@@ -95,38 +92,37 @@ namespace Matriks.Lean.Algotrader
             "VKING VRGYO VSNMD YAPRK YATAS YAYLA YBTAS YEOTK YESIL YGGYO YIGIT YKBNK YKSLN YONGA YUNSA YYAPI " +
             "YYLGD ZEDUR ZERGY ZGYO ZOREN ZRGYO ";
 
-        private List<string> _liste = new List<string>();
-        private readonly HashSet<string> _bitti = new HashSet<string>();
-        private readonly Dictionary<string, int> _deneme = new Dictionary<string, int>();
-        private SymbolPeriod _per;
-        private int _tik, _bas, _toplam, _calisiyor;
+        private class Is { public string S; public SymbolPeriod P; public int Deneme, SonSayi = -1; }
+        private readonly List<Is> _isler = new List<Is>();
+        private int _tik, _calisiyor, _yazilan, _bos;
         private bool _dokuldu, _tamam;
+
+        private string Dosya(string s, SymbolPeriod p) { return Path.Combine(KlasorYolu, s + "_" + p + ".csv"); }
 
         public override void OnInit()
         {
             Directory.CreateDirectory(KlasorYolu);
             var tum = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe : Semboller)
                 .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
-            // sira.txt varsa Baslangic oradan okunur; her parca bitince bir sonraki baslangic yazilir.
-            // Boylece parametre degistirmeden yalnizca yeniden calistirmak yeterli.
-            _bas = Math.Max(0, Baslangic);
-            try { var f = Path.Combine(KlasorYolu, "sira.txt"); if (File.Exists(f)) _bas = int.Parse(File.ReadAllText(f).Trim()); } catch { }
-            _toplam = tum.Count;
-            _liste = tum.Skip(_bas).Take(Math.Max(1, Adet)).ToList();
-            Log("=== TavanGecmis basladi. Liste " + tum.Count + ", bu calismada " + _liste.Count + " hisse (" + _bas + "'dan)");
-            Log("SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
-            try { _per = (SymbolPeriod)Enum.Parse(typeof(SymbolPeriod), Periyot, true); }
-            catch { _per = SymbolPeriod; Log("Periyot '" + Periyot + "' bulunamadi, " + _per + " kullaniliyor."); }
-            Log("Periyot: " + _per);
+                .Select(x => x.Trim().ToUpperInvariant()).Distinct().ToList();
+            Log("=== TavanGecmis v4 basladi. SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
             AddSymbol(Symbol, SymbolPeriod);
-            int ok = 0;
-            foreach (var s in _liste)
+            // Dosyasi zaten olan (hisse, periyot) atlanir: robot durur/cokerse yeniden calistirmak kaldigi yerden surdurur.
+            foreach (var ad in (Periyotlar ?? "Min").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                if (s == Symbol && _per == SymbolPeriod) { ok++; continue; }
-                try { AddSymbol(s, _per); ok++; } catch (Exception e) { Log("AddSymbol hata " + s + ": " + e.Message); }
+                SymbolPeriod p;
+                try { p = (SymbolPeriod)Enum.Parse(typeof(SymbolPeriod), ad.Trim(), true); }
+                catch { Log("Periyot bulunamadi: " + ad); continue; }
+                foreach (var s in tum)
+                {
+                    if (_isler.Count >= Adet) break;
+                    var f = Dosya(s, p);
+                    if (File.Exists(f) && new FileInfo(f).Length > 1000) continue;
+                    try { AddSymbol(s, p); _isler.Add(new Is { S = s, P = p }); }
+                    catch (Exception e) { Log("AddSymbol hata " + s + " " + p + ": " + e.Message); }
+                }
             }
-            Log("AddSymbol: " + ok + "/" + _liste.Count);
+            Log("Indirilecek: " + _isler.Count + " (hisse x periyot); dosyasi olanlar atlandi.");
             SetTimerIntervalMS(2000);
             WorkWithPermanentSignal(false);
         }
@@ -138,27 +134,34 @@ namespace Matriks.Lean.Algotrader
             try
             {
                 _tik++;
-                if (_tik < 10 || _tamam) return;   // ilk ~20 sn verinin yuklenmesini bekle
-                int islenen = 0;
-                foreach (var s in _liste)
+                if (_tik < 10 || _tamam) return;
+                int yazilan = 0;
+                foreach (var j in _isler)
                 {
-                    if (_bitti.Contains(s)) continue;
-                    if (++islenen > 10) break;
-                    int d; _deneme.TryGetValue(s, out d); _deneme[s] = ++d;
-                    int n = 0;
-                    try { n = Indir(s, GetBarData(s, _per)); }
-                    catch (Exception e) { Log("Hata " + s + ": " + e.Message); }
-                    if (n > 0 || d >= 15)
+                    if (j.Deneme < 0) continue;              // bitti
+                    if (yazilan >= 3) break;                  // tur basina en fazla 3 dosya
+                    object bd = null;
+                    try { bd = GetBarData(j.S, j.P); } catch (Exception e) { Log("GetBarData hata " + j.S + ": " + e.Message); }
+                    int n = Sayi(bd);
+                    j.Deneme++;
+                    // Veri parca parca yuklenebilir: sayi iki tur ust uste ayniysa yaz.
+                    if (n > 0 && n == j.SonSayi)
                     {
-                        _bitti.Add(s);
-                        Log(s + ": " + n + " mum" + (n == 0 ? " (veri gelmedi)" : ""));
+                        int w = 0;
+                        try { w = Indir(j.S, j.P, bd); } catch (Exception e) { Log("Yazma hata " + j.S + ": " + e.Message); }
+                        Log(j.S + " " + j.P + ": " + w + " mum");
+                        try { var m = bd.GetType().GetMethod("ClearCollections"); if (m != null) m.Invoke(bd, null); } catch { }
+                        j.Deneme = -1; _yazilan++; yazilan++;
                     }
+                    else if (j.Deneme > 900)                  // ~30 dk+ veri gelmedi
+                    { Log(j.S + " " + j.P + ": veri gelmedi"); j.Deneme = -1; _bos++; }
+                    j.SonSayi = n;
                 }
-                if (_bitti.Count == _liste.Count) {
+                if (_tik % 150 == 0) Log("Ilerleme: yazilan " + _yazilan + ", bos " + _bos + " / " + _isler.Count);
+                if (_isler.All(j => j.Deneme < 0))
+                {
                     _tamam = true;
-                    int sonraki = _bas + _liste.Count;
-                    try { File.WriteAllText(Path.Combine(KlasorYolu, "sira.txt"), sonraki.ToString()); } catch { }
-                    Log("=== TAMAM: " + _bitti.Count + " hisse. Sonraki baslangic: " + sonraki + (sonraki >= _toplam ? " (LISTE BITTI)" : ""));
+                    Log("=== TAMAM: yazilan " + _yazilan + ", veri gelmeyen " + _bos + " / " + _isler.Count);
                     Debug("TavanGecmis tamam");
                 }
             }
@@ -166,12 +169,26 @@ namespace Matriks.Lean.Algotrader
             finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
         }
 
+        private static int Sayi(object bd)
+        {
+            if (bd == null) return 0;
+            try
+            {
+                var t = bd.GetType().GetProperty("Time").GetValue(bd, null);
+                if (t == null) return 0;
+                var c = t.GetType().GetProperty("Count");
+                if (c != null) return Convert.ToInt32(c.GetValue(t, null));
+                int n = 0; foreach (var x in (IEnumerable)t) n++; return n;
+            }
+            catch { return 0; }
+        }
+
         public override void OnDataUpdate(BarDataEventArgs barData) { }
 
         private static readonly string[] Alanlar = { "Open", "High", "Low", "Close", "Volume", "WClose" };
 
         // AlgoSymbolBarData: Time (indeks -> DateTime) ve Open/High/Low/Close/Volume/WClose (indeks -> decimal) sozlukleri.
-        private int Indir(string s, object bd)
+        private int Indir(string s, SymbolPeriod per, object bd)
         {
             if (bd == null) return 0;
             if (!_dokuldu) { _dokuldu = true; Dok("ISymbolBarData (" + s + ")", bd); }
@@ -186,7 +203,7 @@ namespace Matriks.Lean.Algotrader
                 foreach (var ser in seriler) { object v; ser.TryGetValue(kv.Key, out v); sb.Append(';').Append(Bicim(v)); }
                 sb.Append('\n'); n++;
             }
-            File.WriteAllText(Path.Combine(KlasorYolu, s + "_" + _per + ".csv"), sb.ToString());
+            File.WriteAllText(Dosya(s, per), sb.ToString());
             return n;
         }
 
