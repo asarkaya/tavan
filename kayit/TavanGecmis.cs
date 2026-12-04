@@ -1,0 +1,255 @@
+// TavanGecmis: Matriks'teki gecmis dakikalik mum verisini her hisse icin CSV'ye yazar (emir GONDERMEZ).
+// Cikti: C:\TavanData\gecmis\<SEMBOL>_<periyot>.csv ve kesif.txt (API kesfi + ilerleme).
+// Ilk deneme: Adet=3 (ilk 3 hisse). Tam indirme: Adet=700.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Matriks.Data.Symbol;
+using Matriks.Engines;
+using Matriks.Indicators;
+using Matriks.Symbols;
+using Matriks.AlgoTrader;
+using Matriks.Trader.Core;
+using Matriks.Trader.Core.Fields;
+using Matriks.Trader.Core.TraderModels;
+using Matriks.Lean.Algotrader.AlgoBase;
+using Matriks.Lean.Algotrader.Models;
+using Matriks.Lean.Algotrader.Trading;
+using Matriks.Data.Tick;
+using Matriks.Enumeration;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+using System.Collections;
+using System.Reflection;
+
+namespace Matriks.Lean.Algotrader
+{
+    public class TavanGecmis : MatriksAlgo
+    {
+        // "TUMU" ya da virgullu liste (THYAO,KTLEV)
+        [Parameter("TUMU")]
+        public string Semboller;
+
+        // Listede kacinci hisseden baslanacagi ve kac hisse indirilecegi
+        [Parameter(0)]
+        public int Baslangic;
+
+        [Parameter(3)]
+        public int Adet;
+
+        // SymbolPeriod adi: Min = 1 dakika (bulunamazsa kesif.txt'de gecerli adlar yazar)
+        [Parameter("Min")]
+        public string Periyot;
+
+        [Parameter("C:\\TavanData\\gecmis")]
+        public string KlasorYolu;
+
+        [SymbolParameter("THYAO")]
+        public string Symbol;
+
+        [Parameter(SymbolPeriod.Day)]
+        public SymbolPeriod SymbolPeriod;
+
+        private const string TumListe =
+            "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
+            "AKENR AKFGY AKFIS AKFYE AKGRT AKHAN AKMGY AKSA AKSEN AKSGY AKSUE AKYHO ALARK ALBRK ALBTN ALCAR " +
+            "ALCTL ALFAS ALGYO ALKA ALKIM ALKLC ALTNY ALVES ANELE ANGEN ANHYT ANSGR ARASE ARCLK ARDYZ ARENA " +
+            "ARFYE ARMGD ARSAN ARTMS ARZUM ASELS ASGYO ASTOR ASUZU ATAGY ATAKP ATATP ATATR ATEKS ATLAS ATSYH " +
+            "AVGYO AVHOL AVOD AVPGY AVTUR AYCES AYDEM AYEN AYES AYGAZ AZTEK BAGFS BAHKM BAKAB BALAT BALSU BANVT " +
+            "BARMA BASCM BASGZ BAYRK BEGYO BERA BESLR BESTE BETAE BEYAZ BFREN BIENY BIGCH BIGEN BIGTK BIMAS " +
+            "BINBN BINHO BIOEN BIZIM BJKAS BKRGY BLCYT BLUME BMSCH BMSTL BNTAS BOBET BORLS BORSK BOSSA BRISA " +
+            "BRKO BRKSN BRKVY BRLSM BRMEN BRSAN BRYAT BSOKE BTCIM BUCIM BULGS BURCE BURVA BVSAN BYDNR CANTE CASA " +
+            "CATES CCOLA CELHA CEMAS CEMTS CEMZY CEOEM CGCAM CIMSA CITAS CLEBI CMBTN CMENT CONSE COSMO CRDFA " +
+            "CRFSA CUSAN CVKMD CWENE DAGI DAPGM DARDL DCTTR DENGE DERHL DERIM DESA DESPC DEVA DGATE DGGYO DGNMO " +
+            "DIRIT DITAS DMRGD DMSAS DNISI DOAS DOCO DOFER DOFRB DOGUB DOHOL DOKTA DSTKF DUNYH DURDO DURKN DYOBY " +
+            "DZGYO EBEBK ECILC ECOGR ECZYT EDATA EDIP EFOR EGEEN EGEGY EGEPO EGGUB EGPRO EGSER EKDMR EKGYO EKIM " +
+            "EKIZ EKOS EKSUN ELITE EMKEL EMNIS EMPAE ENDAE ENERY ENJSA ENKAI ENPRA ENSRI ENTRA EPLAS ERBOS ERCB " +
+            "EREGL ERSU ESCAR ESCOM ESEN ETILR ETYAT EUHOL EUKYO EUPWR EUREN EUYO EYGYO FADE FENER FLAP FMIZP " +
+            "FONET FORMT FORTE FRIGO FRMPL FROTO FZLGY GARAN GARFA GATEG GEDIK GEDZA GENIL GENKM GENTS GEREL " +
+            "GESAN GIPTA GLBMD GLCVY GLRMK GLRYH GLYHO GMTAS GOKNR GOLDA GOLTS GOODY GOZDE GRNYO GRSEL GRTHO " +
+            "GSDDE GSDHO GSRAY GUBRF GUNDG GWIND GZNMI HALKB HATEK HATSN HDFGS HEDEF HEKTS HKTM HLGYO HOROZ " +
+            "HRKET HTTBT HUBVC HUNER HURGZ ICBCT ICUGS IDGYO IEYHO IHAAS IHEVA IHGZT IHLAS IHLGM IHYAY IMASM " +
+            "INDES INFO INGRM INTEK INTEM INTET INVEO INVES ISATR ISBIR ISBTR ISCTR ISDMR ISFIN ISGSY ISGYO " +
+            "ISKPL ISKUR ISMEN ISSEN ISVEA ISYAT IZENR IZFAS IZINV IZMDC JANTS KAPLM KARCL KAREL KARSN KARTN " +
+            "KATMR KAYSE KBORU KCAER KCHOL KENT KERVN KFEIN KGYO KIMMR KLGYO KLKIM KLMSN KLNMA KLRHO KLSER KLSYN " +
+            "KLYPV KMPUR KNFRT KOCMT KONKA KONTR KONYA KOPOL KORDS KOTON KPEKS KRDMA KRDMB KRDMD KRGYO KRONT " +
+            "KRPLS KRSTL KRTEK KRVGD KSTUR KTLEV KTSKR KUTPO KUVVA KUYAS KZBGY KZGYO LIDER LIDFA LILAK LINK " +
+            "LKMNH LMKDC LOGO LRSHO LUKSK LXGYO LYDHO LYDYE MAALT MACKO MAGEN MAKIM MAKTK MANAS MARBL MARMR " +
+            "MARTI MASFN MAVI MCARD MEDTR MEGAP MEGMT MEKAG MEPET MERCN MERIT MERKO METEN METRO MEYSU MGROS " +
+            "MHRGY MIATK MMCAS MNDRS MNDTR MOBTL MOGAN MOPAS MPARK MRGYO MRSHL MSGYO MTRKS MTRYO MZHLD NATEN " +
+            "NETAS NETCD NETGL NIBAS NTGAZ NTHOL NUGYO NUHCM OBAMS OBASE ODAS ODINE OFSYM ONCSM ONRYT ORCAY ORGE " +
+            "ORMA ORZAX OSMEN OSTIM OTKAR OTTO OYAKC OYAYO OYLUM OYYAT OZATD OZGYO OZKGY OZRDN OZSUB OZYSR PAGYO " +
+            "PAHOL PAMEL PAPIL PARSN PASEU PATEK PCILT PEKGY PENGD PENTA PETKM PETUN PGSUS PINSU PKART PKENT " +
+            "PLTUR PNLSN PNSUT POLHO POLTK PRDGS PRKAB PRKME PRZMA PSDTC PSGYO QNBFK QNBTR QUAGR QUICK RALYH " +
+            "RAYSG REEDR RGYAS RNPOL RODRG RTALB RUBNS RUZYE RYGYO RYSAS SAFKR SAHOL SAMAT SANEL SANFM SANKO " +
+            "SARAE SARKY SASA SAYAS SDTTR SEGMN SEGYO SEKFK SEKUR SELEC SELVA SERNT SEYKM SILVR SISE SKBNK SKTAS " +
+            "SKYLP SKYMD SMART SMRTG SMRVA SNGYO SNICA SNPAM SODSN SOHOE SOKE SOKM SONME SRVGY SSAAT SUMAS SUNTK " +
+            "SURGY SUWEN SVGYO TABGD TARKM TATEN TATGD TAVHL TBORG TCELL TCKRC TDGYO TEHOL TEKTU TEZOL TGSAS " +
+            "THYAO TKFEN TKNKA TKNSA TLMAN TMPOL TMSN TNZTP TOASO TRALT TRCAS TRENJ TRGYO TRHOL TRILC TRMET " +
+            "TSGYO TSKB TSPOR TTKOM TTRAK TUCLK TUKAS TUPRS TUREX TURGG TURSG UCAYM UFUK ULAS ULKER ULUFA ULUSE " +
+            "ULUUN UNLU USAK USHOL VAKBN VAKFA VAKFN VAKKO VANGD VBTYZ VERTU VERUS VESBE VESTL VEYAS VKFYO VKGYO " +
+            "VKING VRGYO VSNMD YAPRK YATAS YAYLA YBTAS YEOTK YESIL YGGYO YIGIT YKBNK YKSLN YONGA YUNSA YYAPI " +
+            "YYLGD ZEDUR ZERGY ZGYO ZOREN ZRGYO ";
+
+        private List<string> _liste = new List<string>();
+        private readonly HashSet<string> _bitti = new HashSet<string>();
+        private readonly Dictionary<string, int> _deneme = new Dictionary<string, int>();
+        private SymbolPeriod _per;
+        private int _tik;
+        private bool _dokuldu, _tamam;
+
+        public override void OnInit()
+        {
+            Directory.CreateDirectory(KlasorYolu);
+            var tum = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe : Semboller)
+                .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
+            _liste = tum.Skip(Math.Max(0, Baslangic)).Take(Math.Max(1, Adet)).ToList();
+            Log("=== TavanGecmis basladi. Liste " + tum.Count + ", bu calismada " + _liste.Count + " hisse (" + Baslangic + "'dan)");
+            Log("SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
+            try { _per = (SymbolPeriod)Enum.Parse(typeof(SymbolPeriod), Periyot, true); }
+            catch { _per = SymbolPeriod; Log("Periyot '" + Periyot + "' bulunamadi, " + _per + " kullaniliyor."); }
+            Log("Periyot: " + _per);
+            AddSymbol(Symbol, SymbolPeriod);
+            int ok = 0;
+            foreach (var s in _liste)
+            {
+                if (s == Symbol && _per == SymbolPeriod) { ok++; continue; }
+                try { AddSymbol(s, _per); ok++; } catch (Exception e) { Log("AddSymbol hata " + s + ": " + e.Message); }
+            }
+            Log("AddSymbol: " + ok + "/" + _liste.Count);
+            SetTimerIntervalMS(2000);
+            WorkWithPermanentSignal(false);
+        }
+
+        public override void OnTimer()
+        {
+            try
+            {
+                _tik++;
+                if (_tik < 10 || _tamam) return;   // ilk ~20 sn verinin yuklenmesini bekle
+                int islenen = 0;
+                foreach (var s in _liste)
+                {
+                    if (_bitti.Contains(s)) continue;
+                    if (++islenen > 10) break;
+                    int d; _deneme.TryGetValue(s, out d); _deneme[s] = ++d;
+                    int n = 0;
+                    try { n = Indir(s, GetBarData(s, _per)); }
+                    catch (Exception e) { Log("Hata " + s + ": " + e.Message); }
+                    if (n > 0 || d >= 15)
+                    {
+                        _bitti.Add(s);
+                        Log(s + ": " + n + " mum" + (n == 0 ? " (veri gelmedi)" : ""));
+                    }
+                }
+                if (_bitti.Count == _liste.Count) { _tamam = true; Log("=== TAMAM: " + _bitti.Count + " hisse."); Debug("TavanGecmis tamam"); }
+            }
+            catch (Exception e) { Log("OnTimer hata: " + e.Message); }
+        }
+
+        public override void OnDataUpdate(BarDataEventArgs barData) { }
+
+        private int Indir(string s, object bd)
+        {
+            if (bd == null) return 0;
+            if (!_dokuldu) { _dokuldu = true; Dok("ISymbolBarData (" + s + ")", bd); }
+            IEnumerable liste = null;
+            if (bd is IEnumerable && !(bd is string)) liste = (IEnumerable)bd;
+            else
+                foreach (var p in bd.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    if (p.GetIndexParameters().Length > 0) continue;
+                    object v; try { v = p.GetValue(bd, null); } catch { continue; }
+                    var en = v as IEnumerable;
+                    if (en == null || v is string) continue;
+                    object ilk = null; foreach (var x in en) { if (x != null) { ilk = x; break; } }
+                    if (ilk != null && TarihAlani(ilk) != null) { liste = en; Log("Mum listesi: " + p.Name + " (" + ilk.GetType().FullName + ")"); break; }
+                }
+            if (liste == null) return 0;
+            PropertyInfo[] alanlar = null; PropertyInfo tarih = null;
+            var sb = new StringBuilder(); int n = 0;
+            foreach (var x in liste)
+            {
+                if (x == null) continue;
+                if (alanlar == null)
+                {
+                    tarih = TarihAlani(x);
+                    alanlar = x.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                        .Where(p => p.GetIndexParameters().Length == 0 && Basit(p.PropertyType)).ToArray();
+                    sb.Append(string.Join(";", alanlar.Select(p => p.Name))).Append('\n');
+                }
+                object tv = tarih.GetValue(x, null);
+                if (tv is DateTime && ((DateTime)tv).Year < 2000) continue;   // bos dizi elemanlari
+                for (int i = 0; i < alanlar.Length; i++)
+                {
+                    if (i > 0) sb.Append(';');
+                    object v; try { v = alanlar[i].GetValue(x, null); } catch { v = null; }
+                    sb.Append(Bicim(v));
+                }
+                sb.Append('\n'); n++;
+            }
+            if (n > 0) File.WriteAllText(Path.Combine(KlasorYolu, s + "_" + _per + ".csv"), sb.ToString());
+            return n;
+        }
+
+        private static PropertyInfo TarihAlani(object x)
+        {
+            return x.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => p.GetIndexParameters().Length == 0 && (p.PropertyType == typeof(DateTime) || p.PropertyType == typeof(DateTime?)));
+        }
+
+        private static bool Basit(Type t)
+        {
+            t = Nullable.GetUnderlyingType(t) ?? t;
+            return t.IsPrimitive || t.IsEnum || t == typeof(decimal) || t == typeof(DateTime) || t == typeof(string);
+        }
+
+        private static string Bicim(object v)
+        {
+            if (v == null) return "";
+            if (v is DateTime) return ((DateTime)v).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            var f = v as IFormattable;
+            return f != null ? f.ToString(null, CultureInfo.InvariantCulture) : v.ToString();
+        }
+
+        private void Dok(string baslik, object o)
+        {
+            var sb = new StringBuilder("-- " + baslik + ": " + o.GetType().FullName + " --\n");
+            foreach (var p in o.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                string val;
+                try { var v = p.GetIndexParameters().Length > 0 ? "(indeksli)" : p.GetValue(o, null); val = v == null ? "null" : v.ToString(); }
+                catch (Exception e) { val = "hata: " + e.Message; }
+                sb.Append(p.PropertyType.Name).Append(' ').Append(p.Name).Append(" = ").Append(val.Length > 200 ? val.Substring(0, 200) : val).Append('\n');
+                try
+                {
+                    var e2 = p.GetIndexParameters().Length == 0 ? p.GetValue(o, null) as IEnumerable : null;
+                    if (e2 != null && !(e2 is string))
+                    {
+                        int c = 0; object ilk = null;
+                        foreach (var x in e2) { if (ilk == null && x != null) ilk = x; c++; if (c > 1000000) break; }
+                        sb.Append("    eleman sayisi=" + c + (ilk != null ? ", tip=" + ilk.GetType().FullName : "") + "\n");
+                        if (ilk != null)
+                            foreach (var q in ilk.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                                if (q.GetIndexParameters().Length == 0)
+                                { object qv; try { qv = q.GetValue(ilk, null); } catch { qv = "?"; } sb.Append("      " + q.PropertyType.Name + " " + q.Name + " = " + qv + "\n"); }
+                    }
+                }
+                catch { }
+            }
+            foreach (var m in o.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => !m.IsSpecialName && m.DeclaringType != typeof(object)))
+                sb.Append("  metot: " + m.ReturnType.Name + " " + m.Name + "(" + string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name + " " + p.Name)) + ")\n");
+            Log(sb.ToString());
+        }
+
+        private void Log(string m)
+        {
+            try { File.AppendAllText(Path.Combine(KlasorYolu, "kesif.txt"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + m + "\n"); } catch { }
+        }
+    }
+}
