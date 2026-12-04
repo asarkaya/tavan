@@ -1,6 +1,6 @@
 // TavanGecmis: Matriks'teki gecmis dakikalik mum verisini her hisse icin CSV'ye yazar (emir GONDERMEZ).
 // Cikti: C:\TavanData\gecmis\<SEMBOL>_<periyot>.csv ve kesif.txt (API kesfi + ilerleme).
-// Bellek icin parca parca: Baslangic=0, 150, 300, 450, 600 (Adet=150) ile 5 calistirma.
+// Bellek icin parca parca: Adet=50; sira.txt sayesinde her parca kaldigi yerden devam eder.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -38,7 +38,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(0)]
         public int Baslangic;
 
-        [Parameter(150)]
+        [Parameter(50)]
         public int Adet;
 
         // SymbolPeriod adi: Min = 1 dakika (bulunamazsa kesif.txt'de gecerli adlar yazar)
