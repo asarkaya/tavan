@@ -65,6 +65,32 @@ hacme göre) bozulmayla birlikte. İlk kilitte 50 bin TL emir tutanların %71'in
 Geç kilitlerin daha çok bozulduğu da görüldü ama 2 yıllık veri bunu desteklemiyor: az veriyle aşırı uyum riskinin
 canlı örneği. Hipotezler ve test planı: [HIPOTEZLER.md](HIPOTEZLER.md).
 
+**5. Matriks 1 dk geçmişiyle doğrulama** (kayıt thread'inin `gecmis_olaylar.csv` / `girisler_ozellik.csv`,
+Temmuz - 4 Aralık 2026, açılışı tavanda olmayan 2.705 değme; `dakika.py`, `sonuc/dakika/`):
+- Yahoo ile 2.658 ortak olayda "kapanışta tavanda" etiketi %100 aynı. Matriks dosyasında 177 Yahoo olayı yok; %86'sı
+  tavanda kapanmış (ertesi açılış ort. +%2,1). Sebep: `gecmis_olaylar.py` kapanış seansı mumu (18:00+) olmayan günü
+  atıyor, kapanış seansında hiç işlem olmayan kilitli günler düşüyor (2 Aralık'ın 4 eksik olayında kayıt robotunun
+  işlem akışıyla doğrulandı). Bu yüzden 1 dk tablolarındaki tutma ve getiriler biraz düşük.
+- Kilit dayanma (ilk değme dakikasından itibaren tavan altında işlem yok): 5 dk %82, 30 dk %90, 2 saat %94. Temmuz -
+  5 Ekim (5 dk örneğinden bağımsız) ve sonrasında aynı. 5 dk Yahoo eğrisinden 2-3 puan düşük: orada sayaç değme
+  çubuğunun sonundan başlıyor (ortak olaylarda tanımlar %87 örtüşüyor).
+- Değme saati yine etkisiz (%59-68, eğilim yok). %1 kala gelip değmeyenler: 5 dk %36, 10 dk %33, 30 dk %28 tavanda kapanıyor.
+- Erken giriş: günlük yaklaşık giriş fiyatı (max(açılış, tavan x 0,99)) 3.501 olayda 1 dk giriş fiyatından ortalama
+  %0,01 farklı, %0,5'ten kötü olan olay %1,3.
+- Günlük puan 1 dk olaylarında AUC 0,60.
+- Filtre birleşimi (walk-forward puanlar, 2022-2026; "açılış > %2" eşiği 1 dk analizinde Temmuz-Aralık 2026'dan
+  seçildi, 2022 - 2026/1 onun için örnek dışı):
+
+| Seçim | Yılda işlem | Tutma | Ort. getiri | Kârlı çeyrek | Başa baş dolum | 2026/1 | 2026/2 |
+|---|---|---|---|---|---|---|---|
+| açılış > %2 | 1.432 | %71,9 | +%0,80 | 18/20 | %68 | +%0,38 | +%0,99 |
+| puan ≥ 0,75 | 1.084 | %78,8 | +%1,35 | 20/20 | %46 | +%0,49 | +%0,53 |
+| puan ≥ 0,75 ve açılış > %2 | 491 | %81,1 | +%1,96 | 20/20 | %39 | +%0,55 | +%1,05 |
+| erken: puan_yak1 ≥ 0,60 | 770 | %64,9 | +%1,24 | 19/20 | - | +%0,26 | +%0,66 |
+| erken: puan_yak1 ≥ 0,60 ve açılış > %2 | 434 | %67,7 | +%1,69 | 19/20 | - | +%0,57 | +%1,16 |
+
+  Birleşimler iki çalışmanın sonuçları görüldükten sonra seçildi; canlı veride teyit edilmeli.
+
 ## Çalıştırma
 
 ```bash
@@ -80,6 +106,9 @@ python tahmin/veri_indir.py --semboller kayit/semboller.txt --cikti data/ham --a
 python tahmin/saatlik.py data/ham/1h data/olaylar.parquet data/saatlik_olaylar.parquet data/sonuc/saatlik
 python tahmin/veri_indir.py --semboller kayit/semboller.txt --cikti data/ham --aralik 5m
 python tahmin/besdk.py data/ham/5m data/son_gunler.parquet data/sonuc/besdk   # son_gunler: ozellikler.hazirla çıktısının son 2 ayı
+# Matriks 1 dk geçmişiyle doğrulama (kayıt thread'inin olay dosyaları)
+python tahmin/dakika.py --gecmis /mnt/project-files/kayit/gecmis_analiz --sonuc data/sonuc \
+    --gunluk data/gunluk.parquet --olaylar data/olaylar.parquet --cikti data/sonuc/dakika
 # bir günün puanları (model o güne kadar eğitilir, gün eğitimde yok)
 python tahmin/puanla.py --olaylar data/olaylar.parquet --gunluk data/gunluk.parquet --endeks data/endeks.parquet \
     --tarih 2026-12-04 --egitim-sonu 2026-12-03 --cikti data/puanlar.csv
@@ -104,5 +133,6 @@ python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --puan data
 | `saatlik.py` | İlk değme saati, o ana kadarki gün içi bilgiler, saat sonu hayatta kalma |
 | `besdk.py` | 5 dk veriyle kilit dayanma ve yaklaşma bekleme eğrileri |
 | `puanla.py` | Bir günün bütün hisseleri için `puan_degme` ve `puan_yak1` |
+| `dakika.py` | Matriks 1 dk geçmişiyle doğrulama: etiket uyumu, kilit/yaklaşma eğrileri, filtre birleşimi |
 | `mikro.py` | Derinlik + işlem akışından ilk kilit başına ölçümler, kuyrukta dolum simülasyonu |
 | `HIPOTEZLER.md` | Önceden kayıtlı mikro hipotezler ve test planı |
