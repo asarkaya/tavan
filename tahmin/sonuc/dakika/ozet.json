@@ -1,32 +1,32 @@
 {
  "donem": "2026-07-01 - 2026-12-04",
- "olay": 3040,
- "acilista_tavan_olmayan": 2705,
+ "olay": 3165,
+ "acilista_tavan_olmayan": 2790,
  "etiket": {
-  "ortak_olay": 2658,
+  "ortak_olay": 2740,
   "kapanis_etiketi_uyumu": 1.0,
-  "yalniz_yahoo": 177,
-  "yalniz_matriks": 30,
-  "matrikste_eksik_getirili_olay": 177,
-  "eksiklerde_tutma": 0.864406779661017,
-  "eksiklerde_ertesi_acilis_%": 2.1347935894664034,
-  "matrikste_olanlarda_tutma": 0.6261160714285714
+  "yalniz_yahoo": 95,
+  "yalniz_matriks": 32,
+  "matrikste_eksik_getirili_olay": 95,
+  "eksiklerde_tutma": 0.7473684210526316,
+  "eksiklerde_ertesi_acilis_%": 0.23744839001219625,
+  "matrikste_olanlarda_tutma": 0.6374458874458875
  },
  "yaklasma": {
-  "yak1_olay": 3581,
-  "yak1_tavanda_kapanan_%": 45.294610444010054
+  "yak1_olay": 3664,
+  "yak1_tavanda_kapanan_%": 46.53384279475983
  },
  "erken_giris_fiyati": {
-  "eslesen_olay": 3501,
-  "etiket_uyumu": 0.9988574692944873,
-  "giris_fiyat_farki_ort_%": 0.013478071947716642,
+  "eslesen_olay": 3581,
+  "etiket_uyumu": 0.9988829935772131,
+  "giris_fiyat_farki_ort_%": 0.013679592647259733,
   "giris_fiyat_farki_medyan_%": 0.0,
-  "yuzde_0_5ten_kotu_olay_%": 1.313910311339617,
-  "R_gunluk_yaklasim_%": -0.7620241381690224,
-  "R_1dk_giris_%": -0.7748937269570078
+  "yuzde_0_5ten_kotu_olay_%": 1.3404077073443172,
+  "R_gunluk_yaklasim_%": -0.6235829778588073,
+  "R_1dk_giris_%": -0.6366967525956251
  },
  "puan_1dk_olaylarda": {
-  "eslesen_olay": 2636,
-  "auc_p_lgb": 0.5998425811767671
+  "eslesen_olay": 2718,
+  "auc_p_lgb": 0.6062073631887429
  }
 }

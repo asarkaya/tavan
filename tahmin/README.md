@@ -66,18 +66,19 @@ Geç kilitlerin daha çok bozulduğu da görüldü ama 2 yıllık veri bunu dest
 canlı örneği. Hipotezler ve test planı: [HIPOTEZLER.md](HIPOTEZLER.md).
 
 **5. Matriks 1 dk geçmişiyle doğrulama** (kayıt thread'inin `gecmis_olaylar.csv` / `girisler_ozellik.csv`,
-Temmuz - 4 Aralık 2026, açılışı tavanda olmayan 2.705 değme; `dakika.py`, `sonuc/dakika/`):
-- Yahoo ile 2.658 ortak olayda "kapanışta tavanda" etiketi %100 aynı. Matriks dosyasında 177 Yahoo olayı yok; %86'sı
-  tavanda kapanmış (ertesi açılış ort. +%2,1). Sebep: `gecmis_olaylar.py` kapanış seansı mumu (18:00+) olmayan günü
-  atıyor, kapanış seansında hiç işlem olmayan kilitli günler düşüyor (2 Aralık'ın 4 eksik olayında kayıt robotunun
-  işlem akışıyla doğrulandı). Bu yüzden 1 dk tablolarındaki tutma ve getiriler biraz düşük.
-- Kilit dayanma (ilk değme dakikasından itibaren tavan altında işlem yok): 5 dk %82, 30 dk %90, 2 saat %94. Temmuz -
+Temmuz - 4 Aralık 2026, açılışı tavanda olmayan 2.790 değme; `dakika.py`, `sonuc/dakika/`):
+- Yahoo ile 2.740 ortak olayda "kapanışta tavanda" etiketi %100 aynı. İlk dosyada `gecmis_olaylar.py` kapanış seansı
+  mumu (18:00+) olmayan günü atıyordu: kapanış seansında hiç işlem olmayan kilitli günler düşüyordu (177 olay, %86'sı
+  tavanda kapanmış, ertesi açılış ort. +%2,1; 2 Aralık'ın 4 eksik olayında kayıt robotunun işlem akışıyla
+  doğrulandı). Kayıt thread'i düzeltti (tam gün kontrolü piyasa düzeyinde). Kalan 95 eksik olay: 28 Ekim yarım günü
+  (13), Matriks'te olmayan 3 hisse ve Temmuz başındaki eksik 1 dk geçmişi; tutma %75, ertesi açılış +%0,2.
+- Kilit dayanma (ilk değme dakikasından itibaren tavan altında işlem yok): 5 dk %83, 30 dk %90, 2 saat %94. Temmuz -
   5 Ekim (5 dk örneğinden bağımsız) ve sonrasında aynı. 5 dk Yahoo eğrisinden 2-3 puan düşük: orada sayaç değme
   çubuğunun sonundan başlıyor (ortak olaylarda tanımlar %87 örtüşüyor).
-- Değme saati yine etkisiz (%59-68, eğilim yok). %1 kala gelip değmeyenler: 5 dk %36, 10 dk %33, 30 dk %28 tavanda kapanıyor.
-- Erken giriş: günlük yaklaşık giriş fiyatı (max(açılış, tavan x 0,99)) 3.501 olayda 1 dk giriş fiyatından ortalama
-  %0,01 farklı, %0,5'ten kötü olan olay %1,3.
-- Günlük puan 1 dk olaylarında AUC 0,60.
+- Değme saati yine etkisiz (%59-68, eğilim yok). %1 kala gelip değmeyenler: 5 dk %37, 10 dk %34, 30 dk %29 tavanda kapanıyor.
+- Erken giriş: günlük yaklaşık giriş fiyatı (max(açılış, tavan x 0,99)) 1 dk giriş fiyatından ortalama
+  %0,01 farklı, %0,5'ten kötü olan olay %1,3 (3.581 olay).
+- Günlük puan 1 dk olaylarında AUC 0,61.
 - Filtre birleşimi (walk-forward puanlar, 2022-2026; "açılış > %2" eşiği 1 dk analizinde Temmuz-Aralık 2026'dan
   seçildi, 2022 - 2026/1 onun için örnek dışı):
 
