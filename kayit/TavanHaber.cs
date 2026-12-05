@@ -105,7 +105,7 @@ namespace Matriks.Lean.Algotrader
                 try { json = JsonConvert.SerializeObject(newsModel, new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore, MaxDepth = 5 }); }
                 catch { json = JsonConvert.SerializeObject(newsModel == null ? "" : newsModel.ToString()); }
                 try { o["haber"] = JToken.Parse(json); } catch { o["haber"] = json; }
-                File.AppendAllText(Path.Combine(KlasorYolu, DateTime.Now.ToString("yyyy-MM-dd") + ".jsonl"), o.ToString(Formatting.None) + "\n");
+                File.AppendAllText(Path.Combine(KlasorYolu, DateTime.Now.ToString("yyyy-MM-dd") + ".jsonl"), o.ToString(Newtonsoft.Json.Formatting.None) + "\n");
                 _n++;
             }
             catch (Exception e) { Log("Haber hata: " + e.Message); }

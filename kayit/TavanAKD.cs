@@ -203,7 +203,7 @@ namespace Matriks.Lean.Algotrader
                         o["tip"] = t.ToString(); o["alan"] = a.ToString();
                         try { o["sonuc"] = JToken.Parse(json); } catch { o["sonuc"] = json; }
                         if (hata != null) o["hata"] = hata;
-                        sb.Append(o.ToString(Formatting.None)).Append('\n');
+                        sb.Append(o.ToString(Newtonsoft.Json.Formatting.None)).Append('\n');
                         _yazilan++;
                     }
             try { File.AppendAllText(Path.Combine(KlasorYolu, _gun, "akd.jsonl"), sb.ToString()); } catch (Exception e) { Log("Yazma hata " + s + ": " + e.Message); }
