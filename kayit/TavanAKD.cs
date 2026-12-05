@@ -152,7 +152,7 @@ namespace Matriks.Lean.Algotrader
                 {
                     bool ilk = _sonTamGun == null;
                     bool gunSonu = simdi.TimeOfDay >= new TimeSpan(18, 20, 0) && _sonTamGun != simdi.ToString("yyyy-MM-dd")
-                                   && simdi.DayOfWeek != DayOfWeek.Saturday && simdi.DayOfWeek != DayOfWeek.Sunday;
+                                   && simdi.DayOfWeek != System.DayOfWeek.Saturday && simdi.DayOfWeek != System.DayOfWeek.Sunday;
                     if (ilk || gunSonu) Baslat(); else return;
                 }
                 for (int k = 0; k < 4 && _kuyruk.Count > 0; k++)
