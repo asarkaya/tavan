@@ -6,6 +6,8 @@ Her (hisse, gün) için bir satır; yalnızca gün içinde tavana değen günler
 - baz: önceki işlem gününün kapanışı (son mum = kapanış seansı). Temettü günleri düzeltilmez;
   tutarsız günler (en yüksek > tavan) atılır.
 - tavan: baz x 1,10, BIST fiyat adımına aşağı yuvarlanır (tahmin/kod/gunluk.py ile aynı kural).
+- Tam gün piyasa düzeyinde belirlenir (o gün herhangi bir hissede 18:00+ mum varsa); kapanış =
+  son mumun kapanışı (kapanış seansında işlem görmeyen kilitli hisseler dahil).
 - Sürekli seans 10:00-18:00 (mum saati İstanbul). 10:00 mumu açılış seansını, 18:00 sonrası mum
   kapanış seansını içerir.
 - "Kilitli dakika": mumun en düşüğü tavanda (o dakikada tavan altında işlem yok).
@@ -42,7 +44,17 @@ def oku(yol: Path) -> pd.DataFrame:
     return d.sort_values("zaman").reset_index(drop=True)
 
 
-def hisse_olaylari(sembol: str, d: pd.DataFrame) -> list[dict]:
+def tam_gunler(dosyalar) -> set:
+    """Piyasa düzeyinde tam günler: herhangi bir hissede 18:00 sonrası mum olan günler.
+    Kapanışa kadar kilitli kalıp kapanış seansında işlem görmeyen hisse günleri böylece atılmaz."""
+    gunler = set()
+    for f in dosyalar:
+        z = pd.to_datetime(pd.read_csv(f, sep=";", usecols=["zaman"])["zaman"])
+        gunler.update(z[z.dt.hour >= 18].dt.normalize().unique())
+    return gunler
+
+
+def hisse_olaylari(sembol: str, d: pd.DataFrame, tam: set | None = None) -> list[dict]:
     gunler = d.groupby("gun", sort=True)
     ozet = gunler.agg(acilis=("acilis", "first"), yuksek=("yuksek", "max"), dusuk=("dusuk", "min"),
                       kapanis=("kapanis", "last"), hacim=("hacim", "sum"), son_dk=("dk", "max"))
@@ -53,10 +65,14 @@ def hisse_olaylari(sembol: str, d: pd.DataFrame) -> list[dict]:
     ozet["hacim_ort20"] = ozet["hacim"].shift(1).rolling(20, min_periods=5).mean()
     ozet = ozet.iloc[1:]
     ozet = ozet[ozet["baz"] > 0]
-    ozet = ozet[ozet["son_dk"] >= 18 * 60]          # kapanış seansı olan tam günler
+    if tam is None:
+        ozet = ozet[ozet["son_dk"] >= 18 * 60]
+    else:
+        ozet = ozet[ozet.index.isin(list(tam))]       # piyasa düzeyinde tam gün
     tv = tavan_fiyati(ozet["baz"].values)
     yari = 0.5 * adim(tv)
     ozet = ozet.assign(tavan=tv, yari=yari)
+    ozet = ozet[ozet["tavan"] > 0]
     ozet = ozet[(ozet["yuksek"] <= ozet["tavan"] + ozet["yari"] + 1e-9)
                 & (ozet["yuksek"] >= ozet["tavan"] - ozet["yari"])]
     satirlar = []
@@ -132,10 +148,11 @@ def main():
     klasor, cikti = Path(sys.argv[1]), Path(sys.argv[2])
     tum = []
     dosyalar = sorted(klasor.glob("*_Min.csv"))
+    tam = tam_gunler(dosyalar)
     for i, f in enumerate(dosyalar):
         s = f.name.rsplit("_", 1)[0]
         try:
-            tum += hisse_olaylari(s, oku(f))
+            tum += hisse_olaylari(s, oku(f), tam)
         except Exception as e:
             print("hata", s, e, file=sys.stderr)
     df = pd.DataFrame(tum).sort_values(["tarih", "ilk_deg_dk"])

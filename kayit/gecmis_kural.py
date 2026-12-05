@@ -20,13 +20,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gecmis_olaylar import adim, oku, tavan_fiyati
+from gecmis_olaylar import adim, oku, tam_gunler, tavan_fiyati
 
 KOM = 0.10
 ESIKLER = [0.03, 0.02, 0.01, 0.0]
 
 
-def gunleri_isle(sembol: str, d: pd.DataFrame, bas: str, s_list, st, z_list) -> list[dict]:
+def gunleri_isle(sembol: str, d: pd.DataFrame, bas: str, s_list, st, z_list, tam: set) -> list[dict]:
     g = d.groupby("gun", sort=True).agg(kapanis=("kapanis", "last"), acilis=("acilis", "first"),
                                         yuksek=("yuksek", "max"), son_dk=("dk", "max"),
                                         hacim=("hacim", "sum"))
@@ -34,7 +34,7 @@ def gunleri_isle(sembol: str, d: pd.DataFrame, bas: str, s_list, st, z_list) -> 
     g["e_acilis"] = g["acilis"].shift(-1)
     g["hacim_ort20"] = g["hacim"].shift(1).rolling(20, min_periods=5).mean()
     g = g.iloc[1:]
-    g = g[(g.index >= pd.Timestamp(bas)) & (g["son_dk"] >= 1080) & (g["baz"] > 0)]
+    g = g[(g.index >= pd.Timestamp(bas)) & g.index.isin(list(tam)) & (g["baz"] > 0)]
     g["tavan"] = tavan_fiyati(g["baz"].values)
     g["yari"] = 0.5 * adim(g["tavan"].values)
     g = g[(g["yuksek"] >= g["tavan"] * 0.97 - g["yari"]) & (g["yuksek"] <= g["tavan"] + g["yari"] + 1e-9)]
@@ -111,10 +111,12 @@ def main():
     a = ap.parse_args()
     cik = Path(a.cikti); cik.mkdir(parents=True, exist_ok=True)
     tum = []
-    for f in sorted(Path(a.klasor).glob("*_Min.csv")):
+    dosyalar = sorted(Path(a.klasor).glob("*_Min.csv"))
+    tam = tam_gunler(dosyalar)
+    for f in dosyalar:
         s = f.name.rsplit("_", 1)[0]
         try:
-            tum += gunleri_isle(s, oku(f), a.bas, s_list=[0.005, 0.01, 0.02], st=0.02, z_list=[5, 10, 20])
+            tum += gunleri_isle(s, oku(f), a.bas, s_list=[0.005, 0.01, 0.02], st=0.02, z_list=[5, 10, 20], tam=tam)
         except Exception as e:
             print("hata", s, e)
     df = pd.DataFrame(tum)
