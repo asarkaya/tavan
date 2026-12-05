@@ -92,6 +92,11 @@ namespace Matriks.Lean.Algotrader
             "VKING VRGYO VSNMD YAPRK YATAS YAYLA YBTAS YEOTK YESIL YGGYO YIGIT YKBNK YKSLN YONGA YUNSA YYAPI " +
             "YYLGD ZEDUR ZERGY ZGYO ZOREN ZRGYO ";
 
+        // v5: endeksler. Hisse dosyalari zaten var (atlanir), yeniden calistirinca yalnizca bunlar iner.
+        private const string EndeksListe =
+            "XU100 XU030 XU050 XUTUM XKTUM XBANK XUSIN XUHIZ XUMAL XUTEK XHOLD XGMYO XELKT XILTM XMANA XKMYA " +
+            "XGIDA XINSA XTRZM XULAS XSPOR XYORT XTEKS XMESY XTAST XKAGT XBLSM XFINK XSGRT XUSRD XTCRT XYUZO XTUMY ";
+
         private class Is { public string S; public SymbolPeriod P; public int Deneme, SonSayi = -1; }
         private readonly List<Is> _isler = new List<Is>();
         private int _tik, _calisiyor, _yazilan, _bos;
@@ -102,10 +107,10 @@ namespace Matriks.Lean.Algotrader
         public override void OnInit()
         {
             Directory.CreateDirectory(KlasorYolu);
-            var tum = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe : Semboller)
+            var tum = (string.IsNullOrWhiteSpace(Semboller) || Semboller.Trim().ToUpperInvariant() == "TUMU" ? TumListe + EndeksListe : Semboller)
                 .Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(x => x.Trim().ToUpperInvariant()).Distinct().ToList();
-            Log("=== TavanGecmis v4 basladi. SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
+            Log("=== TavanGecmis v5 basladi. SymbolPeriod adlari: " + string.Join(", ", Enum.GetNames(typeof(SymbolPeriod))));
             AddSymbol(Symbol, SymbolPeriod);
             // Dosyasi zaten olan (hisse, periyot) atlanir: robot durur/cokerse yeniden calistirmak kaldigi yerden surdurur.
             foreach (var ad in (Periyotlar ?? "Min").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries))
@@ -153,7 +158,7 @@ namespace Matriks.Lean.Algotrader
                         try { var m = bd.GetType().GetMethod("ClearCollections"); if (m != null) m.Invoke(bd, null); } catch { }
                         j.Deneme = -1; _yazilan++; yazilan++;
                     }
-                    else if (j.Deneme > 900)                  // ~30 dk+ veri gelmedi
+                    else if (j.Deneme > (n == 0 && j.S.StartsWith("X") ? 60 : 900))   // endeks yoksa 2 dk, hisse ~30 dk
                     { Log(j.S + " " + j.P + ": veri gelmedi"); j.Deneme = -1; _bos++; }
                     j.SonSayi = n;
                 }
