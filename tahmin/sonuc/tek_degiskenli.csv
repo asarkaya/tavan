@@ -1,0 +1,45 @@
+ozellik,grup,olay,tutma_yuzde,ertesi_acilis_getiri_yuzde
+Açılış boşluğu (baz fiyata göre),-%3'ten düşük,739,67.4,-1.09
+Açılış boşluğu (baz fiyata göre),-%3 ile 0,7689,63.8,-0.23
+Açılış boşluğu (baz fiyata göre),0 ile +%2,11111,64.9,0.13
+Açılış boşluğu (baz fiyata göre),+%2 ile +%4,3792,69.3,0.48
+Açılış boşluğu (baz fiyata göre),+%4 ile +%6,2385,71.7,0.71
+Açılış boşluğu (baz fiyata göre),+%6 ile +%8,1110,74.8,1.29
+Açılış boşluğu (baz fiyata göre),+%8 ile +%10,831,81.8,2.14
+Kaçıncı tavan (dün itibarıyla seri),ilk tavan,21712,65.6,0.15
+Kaçıncı tavan (dün itibarıyla seri),2. tavan,3944,70.3,0.43
+Kaçıncı tavan (dün itibarıyla seri),3. tavan,1116,69.0,-0.17
+Kaçıncı tavan (dün itibarıyla seri),4. tavan,393,74.3,0.38
+Kaçıncı tavan (dün itibarıyla seri),5. ve sonrası,492,79.3,1.61
+Dün tavana değip bozuldu mu,hayır,26791,66.5,0.17
+Dün tavana değip bozuldu mu,evet,866,75.4,1.29
+Hissenin son 20 gün oynaklığı,en düşük %20,5475,58.8,-0.26
+Hissenin son 20 gün oynaklığı,2.,5474,63.0,0.02
+Hissenin son 20 gün oynaklığı,3.,5474,65.5,0.01
+Hissenin son 20 gün oynaklığı,4.,5474,70.0,0.33
+Hissenin son 20 gün oynaklığı,en yüksek %20,5475,76.1,0.86
+Son 20 gün getirisi,en düşük %20,5418,66.0,-0.0
+Son 20 gün getirisi,2.,5417,61.8,-0.24
+Son 20 gün getirisi,3.,5417,63.6,0.13
+Son 20 gün getirisi,4.,5417,68.5,0.36
+Son 20 gün getirisi,en yüksek %20,5417,73.0,0.71
+Hissenin geçmiş tavanlarını tutma oranı,en düşük %20,5532,61.6,-0.19
+Hissenin geçmiş tavanlarını tutma oranı,2.,5531,63.5,0.03
+Hissenin geçmiş tavanlarını tutma oranı,3.,5531,66.5,0.13
+Hissenin geçmiş tavanlarını tutma oranı,4.,5531,69.2,0.32
+Hissenin geçmiş tavanlarını tutma oranı,en yüksek %20,5532,72.9,0.72
+Ortalama günlük TL hacim (son 20 gün),en sığ %20,5513,73.1,1.01
+Ortalama günlük TL hacim (son 20 gün),2.,5513,63.4,-0.08
+Ortalama günlük TL hacim (son 20 gün),3.,5512,63.4,-0.1
+Ortalama günlük TL hacim (son 20 gün),4.,5513,64.6,-0.0
+Ortalama günlük TL hacim (son 20 gün),en derin %20,5513,69.3,0.18
+Dün piyasada tavanda kapananların oranı,en sakin %20,5532,63.8,-0.24
+Dün piyasada tavanda kapananların oranı,2.,5531,66.6,0.11
+Dün piyasada tavanda kapananların oranı,3.,5531,67.5,0.24
+Dün piyasada tavanda kapananların oranı,4.,5531,67.1,0.2
+Dün piyasada tavanda kapananların oranı,en hareketli %20,5532,68.7,0.7
+Haftanın günü,Pazartesi,6538,69.4,0.54
+Haftanın günü,Salı,5613,66.9,0.07
+Haftanın günü,Çarşamba,5218,65.9,0.07
+Haftanın günü,Perşembe,5658,66.6,0.15
+Haftanın günü,Cuma,4630,63.8,0.09

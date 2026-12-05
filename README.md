@@ -5,7 +5,8 @@ BIST'te tavana kilitlenen hisseleri erken tespit edip tavandan alan, ertesi gün
 ## Durum
 - [x] Platform araştırması: Matriks IQ (algo + dış emir API'si) öneriliyor, yedek İdeal.
 - [x] Günlük veriyle ilk backtest: [backtest/SONUCLAR.md](backtest/SONUCLAR.md)
-- [ ] Gün içi/kademe verisiyle "tutacak tavan" sinyali
+- [x] Günlük/saatlik/5 dk veriyle "tutacak tavan" puanı: [tahmin/README.md](tahmin/README.md)
+- [ ] Kademe (derinlik) verisiyle tutma sinyali: hipotezler kayıtlı, veri birikiyor ([tahmin/HIPOTEZLER.md](tahmin/HIPOTEZLER.md))
 - [ ] Canlı emir entegrasyonu (Matriks IQ)
 
 ## Backtest'i çalıştırma
