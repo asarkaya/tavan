@@ -202,6 +202,11 @@ class Kural:
     stop: float = 2.0             # yüzde
     zaman_sn: float = 120.0
     iptal: bool = True
+    duvar_mod: str = "tl"         # erken: satış duvarı eşiği "tl" (sabit TL, --duvar), "hacim" (20 günlük ort.
+                                  # günlük hacmin binde --duvar-oran'ı) ya da "sure" (son W sn alıcı akışıyla
+                                  # en fazla --supurme-sn saniyede süpürülebilir)
+    duvar_oran: float = 5.0       # binde, duvar_mod=hacim
+    supurme_sn: float = 60.0      # saniye, duvar_mod=sure
     min_puan: float = 0.0         # 'tavan tutar mı' puanı filtresi (kilit: puan_degme, erken: puan_yak1)
     tutar: float = 50_000
     komisyon: float = 0.0005
@@ -231,7 +236,33 @@ def _sat(defter_alis, lot):
     return dolan, (tutar / dolan if dolan > 0 else np.nan)
 
 
+def erken_ozellik(h: Hisse, w_sn: float) -> dict:
+    """Her görüntü için erken giriş sinyalleri (vektörel, hisse başına bir kez hesaplanıp saklanır)."""
+    anahtar = ("_oz", w_sn)
+    if anahtar in h.__dict__:
+        return h.__dict__[anahtar]
+    w = np.timedelta64(int(w_sn * 1000), "ms")
+    n = len(h.zaman)
+    if len(h.t_zaman) == 0:
+        oz = {"uz": np.full(n, np.nan), "hiz": np.full(n, np.nan), "duvar": np.zeros(n), "alici": np.zeros(n)}
+    else:
+        i_son = h.t_zaman.searchsorted(h.zaman, side="right") - 1
+        i_once = h.t_zaman.searchsorted(h.zaman - w, side="right") - 1
+        son = np.where(i_son >= 0, h.t_fiyat[np.maximum(i_son, 0)], np.nan)
+        once = np.where(i_once >= 0, h.t_fiyat[np.maximum(i_once, 0)], np.nan)
+        kum = np.r_[0.0, np.cumsum(np.where(h.t_yon == 1, h.t_fiyat * h.t_adet, 0.0))]
+        oz = {"uz": (h.tavan - son) / h.tavan * 100, "hiz": (son - once) / h.tavan * 100,
+              "duvar": np.array([sum(p * l for p, l in a if p <= h.tavan + EPS) for a in h.asks]),
+              "alici": kum[i_son + 1] - kum[i_once + 1]}
+    oz["hm"] = np.array([pd.Timestamp(t).strftime("%H:%M") for t in h.zaman])
+    h.__dict__[anahtar] = oz
+    return oz
+
+
 def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None) -> dict | None:
+    hacim20 = (puan or {}).get("hacim20_tl")
+    if k.giris == "erken" and k.duvar_mod == "hacim" and not (hacim20 and np.isfinite(hacim20)):
+        return None
     if k.min_puan > 0:
         p = (puan or {}).get("puan_degme" if k.giris == "kilit" else "puan_yak1")
         if p is None or not np.isfinite(p) or p < k.min_puan:
@@ -256,6 +287,7 @@ def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None)
     kilitlendi_mi = False     # girişten sonra kilit gördü mü
     bekleyen = None           # (eylem, neden) bir sonraki görüntüde uygulanacak
     olaylar = []
+    g_ozellik = {}            # giriş anındaki sinyal değerleri (analiz için)
 
     def doldur(adet_tavanda_satici, t):
         nonlocal onumuzde, emir_kalan, poz, maliyet
@@ -271,7 +303,23 @@ def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None)
             maliyet += al * tv
             olaylar.append(f"{_hm(t)} kuyruktan {int(al)} lot doldu")
 
-    for j in range(n):
+    j_bas = 0
+    if k.giris == "erken":
+        oz = erken_ozellik(h, k.w_sn)
+        if k.duvar_mod == "hacim":
+            duvar_ok = oz["duvar"] <= k.duvar_oran / 1000 * hacim20
+        elif k.duvar_mod == "sure":
+            duvar_ok = oz["duvar"] <= k.supurme_sn * oz["alici"] / k.w_sn
+        else:
+            duvar_ok = oz["duvar"] <= k.duvar
+        with np.errstate(invalid="ignore"):
+            aday = (~h.kilit & (oz["hm"] < k.son_giris) & (oz["uz"] <= k.u) & (oz["hiz"] >= k.h)
+                    & duvar_ok & (oz["alici"] >= k.alici))
+        ilk = np.flatnonzero(aday)
+        if len(ilk) == 0:
+            return None
+        j_bas = int(ilk[0])
+    for j in range(j_bas, n):
         t = h.zaman[j]
         kilit = bool(h.kilit[j])
         alis_tavanda = abs(h.alis_fiyat[j] - tv) < EPS
@@ -318,6 +366,7 @@ def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None)
                 te = max(te, giris_t + np.timedelta64(int(k.zaman_sn * 1000), "ms"))
             if eylem == "al_kuyruk":
                 emir_kalan, onumuzde = float(lot), float(h.alis_lot[jj]) if tavanda_jj else 0.0
+                g_ozellik.update(onumuzde_lot=int(onumuzde), sinyal=_hm(t))
                 giris_t, durum = te, "aktif"
                 olaylar.append(f"{_hm(te)} tavandan alış emri, önde {int(onumuzde)} lot")
             elif eylem == "al_supur":
@@ -366,7 +415,15 @@ def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None)
                     duvar = sum(p * l for p, l in h.asks[j] if p <= tv + EPS)
                     sl = _tick_aralik(h, t - w, t)
                     alici = float((h.t_fiyat[sl] * h.t_adet[sl])[h.t_yon[sl] == 1].sum())
-                    if uz <= k.u and hiz >= k.h and duvar <= k.duvar and alici >= k.alici:
+                    if k.duvar_mod == "hacim":
+                        duvar_ok = duvar <= k.duvar_oran / 1000 * hacim20
+                    elif k.duvar_mod == "sure":
+                        duvar_ok = duvar <= k.supurme_sn * alici / k.w_sn
+                    else:
+                        duvar_ok = duvar <= k.duvar
+                    if uz <= k.u and hiz >= k.h and duvar_ok and alici >= k.alici:
+                        g_ozellik.update(uz=round(uz, 2), hiz=round(hiz, 2), duvar_tl=round(duvar),
+                                         alici_tl=round(alici), sinyal=_hm(t))
                         bekleyen = ("al_supur", "")
                         durum = "sinyal"
             continue
@@ -429,6 +486,7 @@ def calistir(h: Hisse, k: Kural, acilis: float | None, puan: dict | None = None)
         "son_deger_tl": round(giris_tl + sonuc_tl, 2) if toplam_alinan > 0 else 0.0,
         "sonuc_tl": round(sonuc_tl, 2), "getiri_yuzde": round(getiri, 2) if getiri is not None else None,
         "olaylar": " | ".join(olaylar),
+        **{"g_" + a: b for a, b in g_ozellik.items()},
     }
 
 
@@ -531,6 +589,16 @@ def yeniden_degerle(islemler: pd.DataFrame, acilis: dict, komisyon: float = 0.00
     return s
 
 
+def hacim20_oku(gunluk: Path | None, hisseler: list) -> dict:
+    """Sembol -> o günden önceki 20 işlem gününün ortalama günlük hacmi (TL), tahmin/gunluk.py çıktısından."""
+    if not gunluk or not hisseler:
+        return {}
+    g = pd.read_parquet(gunluk, columns=["sembol", "tarih", "hacim_tl"])
+    tarih = pd.Timestamp(pd.Timestamp(hisseler[0].zaman[0]).date())
+    g = g[pd.to_datetime(g.tarih) < tarih].sort_values("tarih")
+    return g.groupby("sembol").hacim_tl.apply(lambda x: x.tail(20).mean()).to_dict()
+
+
 def puan_oku(csv: Path | None, hisseler: list) -> dict:
     """Günün puanları: sembol -> {puan_degme, puan_yak1}. Tarih kayıttaki ilk görüntüden alınır."""
     if not csv or not hisseler:
@@ -547,6 +615,7 @@ def main():
     p.add_argument("--ertesi", type=Path, help="Ertesi gün kayıt klasörü (açılış fiyatı için)")
     p.add_argument("--acilis-csv", type=Path, help="Ertesi gün açılış fiyatları (sembol,fiyat)")
     p.add_argument("--tutar", type=float, default=50_000)
+    p.add_argument("--gunluk", type=Path, help="tahmin/gunluk.py çıktısı (duvar_mod=hacim için günlük hacim)")
     p.add_argument("--puan-csv", type=Path, help="'Tavan tutar mı' puanları (tarih,sembol,puan_degme,puan_yak1)")
     p.add_argument("--yeniden-degerle", type=Path,
                    help="Izgara çalıştırmadan: bu strateji_islemler.csv'yi --acilis-csv ile yeniden değerle")
@@ -575,6 +644,8 @@ def main():
     hisseler = hazirla(a.klasor, a.pc_tz)
     acilis = ertesi_acilis(a.ertesi, a.pc_tz, a.acilis_csv)
     puanlar = puan_oku(a.puan_csv, hisseler)
+    for sembol, v in hacim20_oku(a.gunluk, hisseler).items():
+        puanlar.setdefault(sembol, {})["hacim20_tl"] = v
     if a.izgara:
         kurallar = varsayilan_kurallar(a.tutar)
     else:
