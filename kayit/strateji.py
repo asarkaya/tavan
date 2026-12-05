@@ -106,13 +106,15 @@ class Hisse:
 DEFTER_KADEME = 25   # süpürme/satış için tutulan kademe sayısı (satış derin kademelere inebiliyor, kesme)
 
 
-def oku_derinlik_defter(klasor: Path, pc_tz: str, chunksize: int = 2_000_000) -> pd.DataFrame:
+def oku_derinlik_defter(klasor: Path, pc_tz: str, chunksize: int = 2_000_000, semboller=None) -> pd.DataFrame:
     """Derinliği parça parça okur, her iki tarafın ilk DEFTER_KADEME kademesini ve alış tarafının
     toplam lotunu (toplam_alis_lot) tutar. veri.oku_derinlik yalnız 1. kademeyi tuttuğu için ayrı."""
     parcalar, toplamlar = [], []
     for yol in veri.derinlik_dosyalari(klasor):
         for d in pd.read_csv(yol, sep=";", dtype=str, on_bad_lines="skip", chunksize=chunksize):
             d = d[d["zaman"] != "zaman"]
+            if semboller is not None:
+                d = d[d.sembol.isin(semboller)]
             veri._sayi(d, ["kademe", "fiyat", "lot", "emir"])
             toplamlar.append(d[d.taraf == "A"].groupby(["zaman", "sembol"])["lot"].sum())
             d = d[d.kademe <= DEFTER_KADEME].astype({"sembol": "category", "taraf": "category"})
@@ -128,8 +130,9 @@ def oku_derinlik_defter(klasor: Path, pc_tz: str, chunksize: int = 2_000_000) ->
     return d.dropna(subset=["zaman", "fiyat"])
 
 
-def hazirla(klasor: Path, pc_tz: str) -> list[Hisse]:
-    d = oku_derinlik_defter(klasor, pc_tz)
+def hazirla(klasor: Path, pc_tz: str, semboller=None) -> list[Hisse]:
+    """semboller: yalnız bu hisseler (tam gün çok bellek tutuyorsa gruplar halinde hazırlamak için)."""
+    d = oku_derinlik_defter(klasor, pc_tz, semboller=semboller)
     isl = veri.oku_islem(klasor, pc_tz)
     k = oku_tick(klasor, pc_tz)
     tavanlar = veri.tavan_fiyatlari(d, isl)
@@ -510,13 +513,18 @@ def varsayilan_kurallar(tutar: float) -> list[Kural]:
         for cikis in ("bozulma,stop,zaman", "bozulma,erime,baski,stop,zaman"):
             K.append(replace(b, ad=f"erken u{u} h{hz} d{duvar // 1000:.0f}k|{cikis}10dk", giris="erken",
                              u=u, h=hz, duvar=duvar, cikis=cikis, zaman_sn=600))
+    # 5 Aralık süpürme analizi: duvarı alıcı akışına göre ölçekleyen kural (3 günde en iyi, çapraz doğrulamada değil)
+    for u, sn in ((1, 15), (1, 60)):
+        K.append(replace(b, ad=f"erken u{u} h0.3 sure{sn}sn|bozulma,stop,zaman10dk", giris="erken", u=u, h=0.3,
+                         duvar_mod="sure", supurme_sn=sn, cikis="bozulma,stop,zaman", zaman_sn=600))
     # 'Tavan tutar mı' puanı filtresi (tahmin/ araştırması): filtreli ve filtresiz karşılaştırma için
     temel = {x.ad: x for x in K}
     for ad, esik in (("kilit0s|yok", 0.75), ("kilit0s|bozulma,baski", 0.75),
                      ("erken u1 h0.3 d5000k|yok", 0.60), ("erken u1 h0.3 d5000k|bozulma,stop,zaman", 0.60),
                      ("erken u1 h0.3 d5000k|bozulma,stop,zaman10dk", 0.60),
                      ("erken u1 h0.3 d1000k|bozulma,erime,baski,stop,zaman", 0.60),
-                     ("erken u3 h0.3 d5000k|bozulma,stop,zaman10dk", 0.60)):
+                     ("erken u3 h0.3 d5000k|bozulma,stop,zaman10dk", 0.60),
+                     ("erken u1 h0.3 sure60sn|bozulma,stop,zaman10dk", 0.60)):
         if ad in temel:
             K.append(replace(temel[ad], ad=f"{ad} P{esik}", min_puan=esik))
     return K

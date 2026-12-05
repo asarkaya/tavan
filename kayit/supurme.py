@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import pickle
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -133,8 +132,7 @@ def main():
         tarih, pkl = g.split("=")
         h20, acilis = gun_hacim(gunluk, tarih)
         isler.append((tarih, pkl, h20, acilis))
-    with ProcessPoolExecutor(len(isler)) as ex:
-        sonuc = list(ex.map(_gun_calis, isler))
+    sonuc = [_gun_calis(x) for x in isler]   # sırayla: tam gün ~3 GB bellek tutuyor
     isl = pd.concat([s[0] for s in sonuc], ignore_index=True)
     once = pd.concat([s[1] for s in sonuc], ignore_index=True)
     isl.to_csv(a.cikti / "supurme_islemler.csv", index=False)
