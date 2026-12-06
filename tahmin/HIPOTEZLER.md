@@ -80,6 +80,13 @@ olan 96 olayda, tavandaki alımların en büyük kurum payı alt üçte birde (<
 - **Tanım farkı:** Temmuz 2024'te derinlik yoktu; kayıt tablosunda yalnız gün içinde en az bir kez kilitlenen hisseler var.
 - **Keşif amaçlı ek sütunlar:** aynı ölçü 15 dakika (`alici_en_buyuk_pay_tavan15`, `tavanda_15dk_islem`) ve bütün
   sürekli seans için (`alici_en_buyuk_pay_tavan_gun`; gece tutma kararı için, yalnız izlenir).
+- **Veri kalitesi (6 Aralık, H8 sonuçla birlikte hiç incelenmeden eklendi):** `tavan5_islem_sayisi` = 5 dakikalık
+  penceredeki tavan işlemi sayısı (tanı amaçlı; az işlemde en büyük pay mekanik olarak yükselir). 4 Aralık'ta
+  16:34-17:56 arasında derinlik kaydı ~40 kat seyrekleşti (kayıt thread'inin bulgusu). İşlem akışında belirgin kayıp
+  görülmedi: gün başından kayıtta olan hisselerde kaydedilen lot / resmi günlük hacim medyanı 3 Aralık'ta (16 hisse)
+  ve 4 Aralık'ta (10 hisse) aynı, 0,89. Birincil test yukarıdaki gibi bütün olaylarla yapılır; ek olarak kayıt
+  sorunu bilinen pencerelere düşen olaylar çıkarılarak tekrarlanır (duyarlılık). Kayıt sorunu yalnız robot
+  günlüğünden (v6 nabız satırları) ve kayıt yoğunluğundan belirlenir, sonuç değişkenine bakılmaz.
 
 ## Keşif amaçlı (yön belirsiz, test edilmez, yalnız izlenir)
 

@@ -63,7 +63,10 @@ değmeyen %37, 30 dk'da değmeyen %33 tavanda kapanıyor (`sonuc/besdk/`).
 olayda %20 tuttu, aşmayınca 18 olayda %83. Kuyruğa satışı tek kurumun yoğun yapması ve küçük ilk kuyruk (günlük
 hacme göre) bozulmayla birlikte. İlk kilitte 50 bin TL emir tutanların %71'inde, bozulanların %100'ünde doldu.
 Geç kilitlerin daha çok bozulduğu da görüldü ama 2 yıllık veri bunu desteklemiyor: az veriyle aşırı uyum riskinin
-canlı örneği. Hipotezler ve test planı: [HIPOTEZLER.md](HIPOTEZLER.md).
+canlı örneği. Hipotezler ve test planı: [HIPOTEZLER.md](HIPOTEZLER.md). Ayrı bir ikincil hipotez (H8, 6 Aralık):
+ilk tavan işleminden sonraki 5 dakikada tavandaki alımlar tek kurumda toplanmamışsa ertesi açılış daha zayıf
+(kayıt thread'inin Temmuz 2024 tick + kurum verisinde +%0,4'e karşı +%3,3, 96 olay). Kayıt verisiyle en az 100
+olayda test edilecek; ölçü her akşam tabloya yazılıyor.
 
 **5. Matriks 1 dk geçmişiyle doğrulama** (kayıt thread'inin `gecmis_olaylar.csv` / `girisler_ozellik.csv`,
 Temmuz - 4 Aralık 2026, açılışı tavanda olmayan 2.790 değme; `dakika.py`, `sonuc/dakika/`):

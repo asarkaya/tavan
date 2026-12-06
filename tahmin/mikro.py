@@ -172,6 +172,25 @@ def olaylar(g: pd.DataFrame, tk: pd.DataFrame, gun: pd.DataFrame, emir_tl: float
         satici_pay15, satici_hhi15 = _pay(s15["satan"], s15["adet"])
         gunluk_tl = max(np.expm1(float(info["hacim20"])), 1.0)
         acilista = (t0 - t0.normalize()) < pd.Timedelta(hours=10, minutes=1)
+        # H8 (HIPOTEZLER.md, 6 Aralık): sürekli seanstaki ilk tavan işleminden (t_tv) itibaren tavan fiyatından gerçekleşen
+        # bütün işlemlerde en çok alan kurumun lot payı; pencere sonundan önceki son işlem tavanda mı
+        saat = tavanda["zaman"] - tavanda["zaman"].dt.normalize()
+        tv_seans = tavanda[(saat >= pd.Timedelta(hours=10)) & (saat < pd.Timedelta(hours=18))]
+        t_tv = tv_seans["zaman"].min() if len(tv_seans) else pd.NaT
+
+        def alici_tavan(dk):
+            if pd.isna(t_tv):
+                return np.nan, np.nan, 0
+            son = t_tv + pd.Timedelta(minutes=dk) if dk else t_tv.normalize() + pd.Timedelta(hours=18)
+            w = tv_seans[(tv_seans.zaman >= t_tv) & (tv_seans.zaman < son)]
+            pay, _ = _pay(w["alan"], w["adet"])
+            onceki = t[t.zaman < son]
+            hala = float(onceki["fiyat"].iloc[-1] >= tavan - EPS) if len(onceki) else np.nan
+            return pay, hala, len(w)
+
+        h8_pay5, h8_tavanda5, h8_n5 = alici_tavan(5)     # h8_n5: penceredeki işlem sayısı (tanı amaçlı; az işlemde pay
+        h8_pay15, h8_tavanda15, _ = alici_tavan(15)      # mekanik olarak yükselir)
+        h8_pay_gun, _, _ = alici_tavan(0)
         hisse_basi = x["hisse_kayit_basi"].iloc[0]
         q0 = float(k0["alis_lot"])
         emir_lot = emir_tl / tavan
@@ -208,6 +227,12 @@ def olaylar(g: pd.DataFrame, tk: pd.DataFrame, gun: pd.DataFrame, emir_tl: float
             "acilista_kilit": bool(acilista),
             "sol_sansur": bool(not acilista and (t0 - hisse_basi).total_seconds() < 120
                                and (hisse_basi - x["gun_kayit_basi"].iloc[0]).total_seconds() < 120),
+            "acilis_tavanda": bool(info.get("acilis_tavanda", False)),
+            "ilk_tavan_islem_seans": t_tv.strftime("%H:%M:%S") if pd.notna(t_tv) else None,
+            "alici_en_buyuk_pay_tavan5": h8_pay5, "tavanda_5dk_islem": h8_tavanda5, "tavan5_islem_sayisi": h8_n5,
+            "h8_pencere_seansta": float(pd.notna(t_tv) and (t_tv - t_tv.normalize()) <= pd.Timedelta(hours=17, minutes=55)),
+            "alici_en_buyuk_pay_tavan15": h8_pay15, "tavanda_15dk_islem": h8_tavanda15,
+            "alici_en_buyuk_pay_tavan_gun": h8_pay_gun,
         }
         satir.append(r)
     return pd.DataFrame(satir)
