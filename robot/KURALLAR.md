@@ -1,0 +1,92 @@
+# Tavan robotu kural kitabı (v1, 6 Aralık 2026)
+
+Bu dosya robotun kurallarının tek kaynağıdır. Yalnız örneklem dışı ya da çok dönemli testte işimize yaradığı görülen
+bulgular girer; her kuralın yanında kanıtı var. Robot **emir göndermez**: şimdilik kayıt verisi üzerinde her akşam
+kâğıt üstü çalışır (`robot.py`). Canlıya geçmeden önce bu kurallar birkaç hafta ileriye dönük izlenecek.
+
+Parametreler `robot.py` içindeki `AYAR` sözlüğündedir; aşağıdaki değerler varsayılanlardır.
+
+## 1. Aday seçimi (gün başında)
+
+| Kural | Değer | Kanıt | Durum |
+|---|---|---|---|
+| Günlük tutma puanı, kuyruk girişi | `puan_degme` ≥ 0,75 | 2022-2026 walk-forward: işlem başı +%1,35 (filtresiz +%0,18), 20 çeyreğin 20'si kârlı (tahmin) | kanıtlı |
+| Günlük tutma puanı, erken giriş | `puan_yak1` ≥ 0,60 | Tavana %1 kala girişte +%1,24, zararlı yıl yok (tahmin) | kanıtlı |
+| Gün içi açılış | açılış / baz − 1 > %2 | 1 dk 2026: +%1,09, 6/6 ay (kayıt); günlük 2022-2026: 20 çeyreğin 18'i kârlı (tahmin) | kanıtlı |
+
+Puan ve açılış birleşimi (puan ≥ 0,75 ve açılış > %2: +%1,96, 20/20 çeyrek) sonuçlara bakıldıktan sonra seçildi;
+ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır (`tahmin/puanla.py`).
+
+- **Tavanda açan hisse alınmaz.** Puan, açılış filtresi ve çıkış kurallarının hepsi tavanda açmayan olaylardan
+  çıktı (`tahmin/kod/model.py` `olay_kumesi`); tavanda açanlarda kuyruk emri pratikte yalnız tavan bozulurken dolar.
+  Kanıt dışı olduğu için hariç (`AYAR["tavanda_acani_al"]`).
+
+## 2. Giriş
+
+| Bacak | Tetik | Emir | Kanıt |
+|---|---|---|---|
+| Erken | Tavana ≤ %1 kala, son 30 sn'de ≥ %0,3 yükseliş, tavana kadar satış duvarı ≤ 5 milyon TL | Tavandan limit alış: satış kademelerini süpürür, kalanı kuyruğa girer | Simülatörde puanlı erken kural 3 günde en iyi (strateji); dolum riski düşük |
+| Kuyruk | İlk kilit (satış tarafı boş, en iyi alış tavanda) | Tavandan limit alış, kuyruğun sonuna | Puan filtresiyle pozitif; dolum ters seçimli |
+
+- **Ani sıçrama (kuyruk bacağı): filtre değil, yalnız kaydedilir.** Aynı dakika içinde tavanın %3 altından tavana
+  gelenlerin hepsinde tutma %45, ortalama −%2,2 (Temmuz-Aralık 2026, 1 dk). Ama robotun adaylarında (açılış > %2)
+  fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
+  defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
+- Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30.
+
+## 3. Çıkış
+
+| Durum | Kural | Kanıt (kapalı test) |
+|---|---|---|
+| Gün tavanda kapandı, D+1 tavanda açtı | Açılışta satma. D+1 tavanda kapanırsa D+2 açılışında, kapanmazsa D+1 kapanış seansında sat | +3,6 puan (2025-2026, 362 olay); 2021-2024'te her yıl +2,5 ile +3,9 |
+| Gün tavanda kapandı, D+1 tavanda açmadı, likit hisse (20 günlük ort. hacim ≥ 30 milyon TL) | Açılış seansında değil, 10:00-10:30 arasında sat (simülasyonda 10:30 fiyatı) | +0,4 puan (2026, 3.451 olay); 1 dk teyit |
+| Aynı, az likit hisse (< 30 milyon TL) | Açılış seansında sat | Az likitte fark +0,08, makas silebilir |
+| Gün tavanda kapanmadı (bozuldu) | Gün kapanış seansında sat | Kapanış = ertesi açılış; ertesi gün açılış seansında satmak −0,3 puan daha kötü |
+
+Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%2,22; tutanlarda başa baş dolum %50,5 → %36,9.
+
+## 4. Risk sınırları (varsayılan, kanıt değil tercih)
+
+- Pozisyon başı 50.000 TL.
+- Günde en fazla 8 yeni pozisyon, aynı anda en fazla 12 açık pozisyon.
+- Tüm emirler mevcut fiyat hareketini takip eder; tavan yaratmaya dönük emir yok.
+
+## 5. Geçmiş performans (betimleyici, `gecmis.py`)
+
+Dönem 2024-12-09 → 2026-12-04, günlük ve saatlik Yahoo verisi, örneklem dışı puanlarla. Erken bacağın hız ve duvar
+koşulu günlük veride uygulanamaz; aynı hisse-günde iki bacak da uygunsa erken sayılır.
+
+| | İşlem | Yılda | Tutma | Eski çıkış | Yeni çıkış (bölüm 3) | Fark (gün kümeli %95 aralık) |
+|---|---|---|---|---|---|---|
+| İki bacak | 1.502 | 758 (günde 8 sınırıyla 660) | %69,8 | +%1,57 | **+%2,26** | +0,69 (0,41 / 0,94) |
+| Erken | 1.265 | 638 | %67,4 | +%1,51 | +%2,16 | +0,65 |
+| Kuyruk | 237 | 120 | %82,7 | +%1,94 | +%2,80 | +0,86 |
+
+- Yıllar: 2025 erken +%2,79 / kuyruk +%3,61; 2026 erken +%1,88 / kuyruk +%1,63. 9 çeyreğin hepsi pozitif
+  (2024 son çeyrek 18 işlemle +%0,05).
+- **İki önemli iyimserlik:** (1) Kuyrukta dolum varsayılıyor; tutan tavanların %24'ünden azında dolarsa kuyruk bacağı
+  zarar eder (bozulanlarda emir hep dolar). Simülatörde kilitte kuyruğa girişte tutanların %43'ü doldu.
+  (2) Erken bacakta geçmiş giriş fiyatı tavanın %1 altı; simülatörde gerçek süpürme ortalaması tavanın %0,5 altı
+  (13 dolum). Bu, erken bacağın getirisini yaklaşık 0,5 puan düşürür (+%2,16 → ~+%1,66).
+
+## 6. Bilerek eklenmeyenler
+
+| Bulgu | Neden |
+|---|---|
+| KAP/haber (BISTECH, olağan dışı hareket bildirimi) | Etki gerçek ama puan zaten taşıyor, katkı yok |
+| AKD para giriş-çıkışı | Puana katkı yok |
+| Kilitli dakika satış akışıyla uyarı | AUC 0,59, uyarıda satmak kazandırmıyor |
+| İlk bozulmada sat, erime, baskı çıkışları | Gerçekçi fiyatla başa baş ya da 3-4 günlük veri |
+| Kırılmada al | Kenar yok |
+| Süpürme süresi kuralı | Çapraz doğrulamada tutmadı |
+| Değme saati | Etkisiz |
+| Mikro hipotezler H1-H8 | Test için olay birikiyor; geçerse eklenir |
+| Tavanda açanları kuyrukta almak | Kanıt dışı (bölüm 1) |
+| Ani sıçramayı elemek | Robotun adaylarında fark küçük (bölüm 2) |
+
+## 7. Kâğıt üstü çalıştırma
+
+Her iş günü akşam görevi (18:44 İstanbul) `strateji.py` ızgarasından sonra `robot.py`'yi çalıştırır; defter ve günlük
+rapor `/mnt/project-files/robot/kagit/` altındadır. 2-4 Aralık girişleri geriye dönük denemedir (kurallar bu günler
+görüldükten sonra donduruldu); ileriye dönük sayım 7 Aralık girişleriyle başlar ve raporda ayrı gösterilir.
+Kural değişikliği yalnız bu dosyada, gerekçesiyle yapılır.
