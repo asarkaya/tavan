@@ -146,3 +146,16 @@ karar yalnız hiç bakılmamış kapalı dönemde (1 Kasım → 4 Aralık) veril
 - **Kapalı test (tek bakış):** seçilen birleşimin ortalama getirisi > 0, gün kümeli bootstrap tek yönlü p < 0,05.
   Diğer birleşimler şeffaflık için raporlanır, karar seçilene göre verilir.
 - **Gerçekçilik:** bozulma anında piyasa emriyle alış küçük tutarlarda dolar; büyük tutarda kayma olur.
+
+## Deney D4: Bozulan pozisyonun çıkışı (6 Aralık 2026, sonuçlara bakmadan eklendi)
+
+Soru: tavana değip tavanda KAPANMAYAN pozisyon (y = 0) ne zaman satılmalı? Kuyruk dolumu ters seçimli olduğu için
+gerçek pozisyonların büyük kısmı bunlar. Şu anki "tut" kuralı: gün kapanışında sat. Bu olaylar D2'de hiç incelenmedi.
+
+- **Olay kümesi:** `olay_kumesi(..., "degdi")`, y = 0, D+1 ardışık ve tutarlı.
+- **D4a (günlük):** D+1 açılışında satmak − D kapanışında satmak. Çift yönlü. Geliştirme 2021-02 → 2023-12,
+  doğrulama 2024, kapalı test 2025-01 → 2026-12-04. Geçme: doğrulamada geliştirmeyle aynı yön ve p < 0,05; kapalı
+  testte aynı yön ve p < 0,05.
+- **D4b (saatlik):** D+1 10:30 (ilk saat çubuğu kapanışı) − D+1 açılışı, D2b ile aynı yöntem ve dönemler
+  (geliştirme 2024-12-09 → 2025-06, doğrulama 2025-07 → 12, kapalı test 2026-01 → 2026-12-04). Aynı geçme kuralı.
+- Betimleyici: D kapanışı, D+1 açılışı, 10:30, 11:30, D+1 kapanışı ortalamaları.
