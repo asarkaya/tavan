@@ -92,6 +92,22 @@ Temmuz - 4 Aralık 2026, açılışı tavanda olmayan 2.790 değme; `dakika.py`,
 
   Birleşimler iki çalışmanın sonuçları görüldükten sonra seçildi; canlı veride teyit edilmeli.
 
+**6. AKD para giriş-çıkışı** (Matriks PGC arşivi, kayıt thread'inin `kayit/akd/para_giris_cikis.csv`'si, 608 hisse,
+14 Ağustos 2026'ya kadar; `akd.py`, `sonuc/akd/`). pg5 = en çok net alan 5 kurum − en çok net satan 5 kurum (TL).
+Yalnız değme gününden önceki günler: önceki gün, 5 ve 20 günlük pg5 ve pg15, TL hacmine oranla (6 özellik).
+- Tek başına küçük, ters yönlü bir etki: dün pg5 > 0 olanlarda tutma %66,2, ≤ 0 olanlarda %67,8; 2021-2026'nın her
+  yılında aynı yön. 5 günlük pg5'in en düşük beşte biri %69,6 tutuyor (+%0,54), en yüksek beşte biri %65,6 (−%0,02).
+  Özellikler en çok son 1-20 gün getirisiyle örtüşüyor (Spearman 0,34-0,43).
+- Puana eklenince örnek dışı kazanç yok (2022 - Ağustos 2026, aynı olaylar): tavana değmede AUC 0,6127 → 0,6112
+  (fark −0,0015, gün kümeli bootstrap %95 aralığı −0,0040 / +0,0011), erken girişte 0,6108 → 0,6106. Yıllara göre
+  fark işareti karışık; eşik tabloları neredeyse aynı. Yalnız akd5_5 ile de fark yok (−0,0009). Örnek dışı taban
+  puanının üstüne kurulan lojistikte AKD istatistiksel olarak görünüyor (LR p = 0,001) ama etki çok küçük
+  (1 standart sapma başına logit −0,09): puanı iyileştirecek büyüklükte değil.
+- Tavanda kapananlarda değme gününün pg5'i (kapanışta bilinir): en yüksek beşte birin ertesi açılışı +%3,28, diğerleri
+  +%2,2 ile +%2,5 (6 yılın 6'sında aynı yön). Ama hiçbir grupta ortalama sıfıra yaklaşmıyor (en kötü yıl +%2,0): kapanışta
+  satıp geceyi atlamanın kârlı olduğu bir AKD grubu yok.
+- Sonuç: AKD puana eklenmedi; puan için günlük AKD toplamaya gerek yok.
+
 ## Çalıştırma
 
 ```bash
@@ -110,6 +126,9 @@ python tahmin/besdk.py data/ham/5m data/son_gunler.parquet data/sonuc/besdk   # 
 # Matriks 1 dk geçmişiyle doğrulama (kayıt thread'inin olay dosyaları)
 python tahmin/dakika.py --gecmis /mnt/project-files/kayit/gecmis_analiz --sonuc data/sonuc \
     --gunluk data/gunluk.parquet --olaylar data/olaylar.parquet --cikti data/sonuc/dakika
+# AKD para giriş-çıkışının puana katkısı
+python tahmin/akd.py --akd /mnt/project-files/kayit/akd/para_giris_cikis.csv --gunluk data/gunluk.parquet \
+    --olaylar data/olaylar.parquet --cikti data/sonuc/akd
 # bir günün puanları (model o güne kadar eğitilir, gün eğitimde yok)
 python tahmin/puanla.py --olaylar data/olaylar.parquet --gunluk data/gunluk.parquet --endeks data/endeks.parquet \
     --tarih 2026-12-04 --egitim-sonu 2026-12-03 --cikti data/puanlar.csv
@@ -135,5 +154,6 @@ python tahmin/mikro.py <gün klasörü> --gunluk data/gunluk.parquet --puan data
 | `besdk.py` | 5 dk veriyle kilit dayanma ve yaklaşma bekleme eğrileri |
 | `puanla.py` | Bir günün bütün hisseleri için `puan_degme` ve `puan_yak1` |
 | `dakika.py` | Matriks 1 dk geçmişiyle doğrulama: etiket uyumu, kilit/yaklaşma eğrileri, filtre birleşimi |
+| `akd.py` | AKD para giriş-çıkışı özellikleri, puana katkı testi (walk-forward + bootstrap), gece tutma |
 | `mikro.py` | Derinlik + işlem akışından ilk kilit başına ölçümler, kuyrukta dolum simülasyonu |
 | `HIPOTEZLER.md` | Önceden kayıtlı mikro hipotezler ve test planı |
