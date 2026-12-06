@@ -9,6 +9,8 @@ Plan ve eşikler önceden yazıldı (`DENEYLER.md`), her test `GUNLUK.md`'de. Ka
 | K | KAP/haber tavanın tutmasını öngörür mü? (24.844 değme, 2021-2026) | Borsa gözetimi işaretleri (BISTECH duyurusu, "olağan dışı fiyat ve miktar hareketleri") tutmayı +6,5 ile +12 puan artırıyor, kapalı testi geçti. **Ama günlük puana katkı yok** (AUC 0,602 → 0,603): puan aynı bilgiyi son tavan serisinden alıyor. Devre kesici ve sermaye artırımı ipuçları eski yıllarda tutmadı. |
 | E1 | Kilitli dakikalardaki satış akışı bozulmayı önceden haber verir mi? (1 dk, 1.419 kilit) | **Hayır, yeterince değil.** Doğrulama AUC 0,59 (eşik 0,65). Uyarıda satmak tutmaya göre kazandırmıyor. "İlk bozulmada sat" gerçekçi fiyatla başa baş. Kuyruk büyüklüğü görülmeden bu soru çözülmüyor; derinlikli test H1/H3'te. Kasım-Aralık kapalı dönemi saklandı. |
 | D2 | Geceye taşınan pozisyon ertesi gün ne zaman satılmalı? | **İki kural kapalı testi geçti** (aşağıda). |
+| D3 | Kilit bozulunca kuyruğa girmeden almak (kırılmada al) kazandırır mı? | **Hayır.** Geliştirmede ortalama ~0 (−0,13 ile +0,22); kapalı test harcanmadı. |
+| D4 | Bozulan pozisyon ne zaman satılmalı? | Kapanışta satmakla ertesi açılışta satmak aynı. Ertesi gün tutulduysa açılış seansında değil 10:30'da satmak +0,3 (kapalı test geçti). Kapanışta satmak yeterli. |
 
 ## D2: ertesi gün çıkış kuralları (robot için uygulanabilir)
 
@@ -22,10 +24,13 @@ Plan ve eşikler önceden yazıldı (`DENEYLER.md`), her test `GUNLUK.md`'de. Ka
    10:29 +2,81, 10:59 +2,45, kapanış +1,77. Etki likit hisselerde daha büyük. Muhtemel neden: dünkü tavan alıcılarının
    hepsi açılış seansında satıyor, geçici satış baskısı.
 
-Birlikte, tutan işlem başına yaklaşık +0,6 puan; mevcut puan ≥ 0,75 stratejisinin işlem başı +%1,35'ine göre büyük bir
-artış. Uyarılar: satış piyasa emriyle varsayıldı (maliyet %0,15), büyük emirlerde az likit hisselerde kayma olur;
+**Stratejiye etkisi (2024-12 → 2026-12, betimleyici):** puan ≥ 0,75 girişlerinde işlem başı getiri +%1,27'den
++%2,22'ye çıkıyor (fark +0,95 puan, GA 0,72 / 1,17); puan ≥ 0,75 ve açılış > %2'de +%1,88'den +%2,83'e. Bozulanlar
+her zaman dolarsa, tutanlarda gereken başa baş dolum oranı %50,5'ten %36,9'a (puan + açılış filtresinde %43,2'den
+%33,6'ya) iniyor. Süpürme çalışmasında kilitte kuyruğa girenlerin tutanlarda dolum oranı %43'tü. Uyarılar: satış piyasa emriyle varsayıldı (maliyet %0,15), büyük emirlerde az likit hisselerde kayma olur;
 herkes aynı şeyi yaparsa etki azalabilir.
 
 ## Dosyalar
 
-`kap_*.py` (K), `kilit_*.py` (E1), `cikis_d2*.py` (D2), `istat.py`. Sonuç tabloları `/mnt/project-files/derin/{kap,kilit,cikis}/`.
+`kap_*.py` (K), `kilit_*.py` (E1), `cikis_d2*.py` (D2), `kirilma_d3.py` (D3), `cikis_d4.py` (D4),
+`cikis_birlesik.py` (birleşik etki), `istat.py`. Sonuç tabloları `/mnt/project-files/derin/{kap,kilit,cikis}/`.

@@ -64,3 +64,15 @@ def bh(p: pd.Series) -> pd.Series:
     m = len(p)
     q = (p * m / np.arange(1, m + 1))[::-1].cummin()[::-1].clip(upper=1)
     return q.reindex(p.index)
+
+
+def kume_ort(f, gun, B: int = 2000, seed: int = 23) -> dict:
+    """Tek örneklem ortalaması (ör. iki kural farkı) için gün kümeli bootstrap: GA ve çift/tek yönlü p."""
+    df = pd.DataFrame({"f": np.asarray(f, float), "g": np.asarray(gun)}).dropna()
+    s = df.groupby("g")["f"].agg(["sum", "size"]).to_numpy(float)
+    rng = np.random.default_rng(seed)
+    W = rng.multinomial(len(s), np.full(len(s), 1 / len(s)), size=B)
+    fb = (W @ s[:, 0]) / (W @ s[:, 1])
+    lo, hi = (np.sum(fb <= 0) + 1) / (B + 1), (np.sum(fb >= 0) + 1) / (B + 1)
+    return {"n": len(df), "gun": len(s), "ort": df.f.mean(), "ga_alt": np.percentile(fb, 2.5),
+            "ga_ust": np.percentile(fb, 97.5), "p_cift": min(1.0, 2 * min(lo, hi)), "p_pozitif": lo, "p_negatif": hi}
