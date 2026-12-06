@@ -127,3 +127,22 @@ Soru: tavanda kalıp geceye taşınan pozisyon (değmede tavandan alındı, D g�
 
 **Gerçekçilik notu:** tavanda açan hissede açılışta satış emri dolar (tavanda alıcı fazlası var). Tabanda açan hissede
 açılışta satış dolmayabilir; bu durum nadir ve iki kuralı aynı etkiler.
+
+## Deney D3: Kırılmada al (6 Aralık 2026, kapalı döneme bakmadan eklendi)
+
+Fikir: kilit bozulduğunda satıcı vardır; tavanda kuyruğa girmeden, bozulma anında satıcıdan almak dolum sorununu
+ortadan kaldırır. 5 dk'yı geçen kilitlerin bir kısmı bozulup yeniden kilitleniyor.
+
+**Ne görüldü (dürüstlük notu):** E1 kıyas analizinde 16 Tem → 31 Ekim için toplu oranlar görüldü (5 dk kilitten sonra
+bozulanların geliştirmede %63'ü, Ekim'de %57'si yine tavanda kapandı). Bu yüzden Temmuz-Ekim geliştirme sayılır;
+karar yalnız hiç bakılmamış kapalı dönemde (1 Kasım → 4 Aralık) verilir.
+
+- **Olay:** E1'deki ilk kilit t0; kilit en az L dakika tavanın altında işlem görmeden sürüyor, sonra ilk bozulma
+  dakikası m (en düşük < tavan), m ≤ 17:45. Gün başına en çok bir işlem.
+- **Giriş:** m'den sonraki ilk dakika çubuğunun açılışı (duyarlılık: o çubuğun en yükseği).
+- **Çıkış:** gün tavanda kapanırsa ertesi açılış, kapanmazsa gün kapanışı (Matriks son çubuk). Maliyet %0,15.
+- **Parametreler (geliştirmede seçilir):** L ∈ {5, 15, 30}, günlük puan filtresi p_lgb ≥ 0,60 var/yok (6 birleşim);
+  geliştirmede en az 60 işlemli birleşimler arasından ortalama getirisi en yüksek olan.
+- **Kapalı test (tek bakış):** seçilen birleşimin ortalama getirisi > 0, gün kümeli bootstrap tek yönlü p < 0,05.
+  Diğer birleşimler şeffaflık için raporlanır, karar seçilene göre verilir.
+- **Gerçekçilik:** bozulma anında piyasa emriyle alış küçük tutarlarda dolar; büyük tutarda kayma olur.
