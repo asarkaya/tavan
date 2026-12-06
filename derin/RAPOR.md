@@ -27,10 +27,15 @@ Plan ve eşikler önceden yazıldı (`DENEYLER.md`), her test `GUNLUK.md`'de. Ka
 **Stratejiye etkisi (2024-12 → 2026-12, betimleyici):** puan ≥ 0,75 girişlerinde işlem başı getiri +%1,27'den
 +%2,22'ye çıkıyor (fark +0,95 puan, GA 0,72 / 1,17); puan ≥ 0,75 ve açılış > %2'de +%1,88'den +%2,83'e. Bozulanlar
 her zaman dolarsa, tutanlarda gereken başa baş dolum oranı %50,5'ten %36,9'a (puan + açılış filtresinde %43,2'den
-%33,6'ya) iniyor. Süpürme çalışmasında kilitte kuyruğa girenlerin tutanlarda dolum oranı %43'tü. Uyarılar: satış piyasa emriyle varsayıldı (maliyet %0,15), büyük emirlerde az likit hisselerde kayma olur;
-herkes aynı şeyi yaparsa etki azalabilir.
+%33,6'ya) iniyor. Süpürme çalışmasında kilitte kuyruğa girenlerin tutanlarda dolum oranı %43'tü.
+
+**Uyarılar:** fiyatlar son işlem fiyatı; sürekli seansta piyasa emriyle satan alış fiyatından satar, yani yarım makas
+kadar daha düşük alır (açılış seansında makas yok). Likit hisselerde etki (+0,76) makasın çok üstünde; az likit
+üçte birde (+0,12) makas kazancı silebilir: 10:00-10:30 kuralını önce orta ve yüksek likiditede ya da limit emirle
+uygulamak doğru olur. Maliyet %0,15 varsayıldı; herkes aynı şeyi yaparsa etki azalabilir; tüm sonuçlar hâlâ dolum
+varsayımına bağlı.
 
 ## Dosyalar
 
 `kap_*.py` (K), `kilit_*.py` (E1), `cikis_d2*.py` (D2), `kirilma_d3.py` (D3), `cikis_d4.py` (D4),
-`cikis_birlesik.py` (birleşik etki), `istat.py`. Sonuç tabloları `/mnt/project-files/derin/{kap,kilit,cikis}/`.
+`cikis_birlesik.py` (birleşik etki), `istat.py`. Sonuç tabloları `/mnt/project-files/derin/{kap,kilit,cikis,kirilma}/`.
