@@ -6,7 +6,7 @@
 //    (bulut her aksam koyar: 41 ozellik + iki LightGBM modelinin dugum tablosu).
 //  - 09:55-10:00 acilis seansi fiyatlarini toplar, 10:00'da eksik 5 ozelligi (acilis, acilis_mesafe,
 //    tavanda acanlarin orani, XU100/XUTUM acilisi) doldurup puan_degme ve puan_yak1'i kendisi hesaplar.
-//  - Adaylar: aciliş > %2, tavanda acmamis, kuyruk icin puan_degme >= 0,75, erken icin puan_yak1 >= 0,60.
+//  - Adaylar: acilis > %2, tavanda acmamis, kuyruk icin puan_degme >= 0,75, erken icin puan_yak1 >= 0,60.
 //  - Erken giris: tavana <= %1, son 30 sn'de >= %0,3 yukselis, tavana kadar satis duvari <= 5 milyon TL ve
 //    (uyum kurali) duvar >= 2 x emir tutari. Sanal emir satis kademelerini supurur, kalani kuyruga girer.
 //  - Kuyruk girisi: ilk kilitte (satis tarafi bos, en iyi alis tavanda) tavandan kuyrugun sonuna.
@@ -25,7 +25,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using Matriks.Data.Symbol;
 using Matriks.Engines;
 using Matriks.Indicators;
@@ -96,7 +95,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1";
+        private const string Surum = "TavanRobot v1.1";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -229,7 +228,7 @@ namespace Matriks.Lean.Algotrader
         public override void OnTimer()
         {
             // Matriks OnTimer'i ust uste cagirabiliyor: onceki tur bitmeden yenisine girme
-            if (Interlocked.CompareExchange(ref _calisiyor, 1, 0) != 0) return;
+            if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) != 0) return;
             try
             {
                 var tr = TrSimdi();
@@ -249,7 +248,7 @@ namespace Matriks.Lean.Algotrader
                 if (t >= new TimeSpan(18, 8, 30) && !_kapanisOkundu) KapanisOku(tr);
             }
             catch (Exception e) { Olay("OnTimer hata: " + e.Message + " " + e.StackTrace); }
-            finally { Interlocked.Exchange(ref _calisiyor, 0); }
+            finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
         }
 
         public override void OnStopped()
@@ -696,13 +695,13 @@ namespace Matriks.Lean.Algotrader
                 p2.Onumuzde = tavanda ? h.AlisLot : 0;
                 p2.Not = "uz %" + F(Math.Round(h.SinyalUz, 2)) + " hiz %" + F(Math.Round(h.SinyalHiz, 2)) + " duvar " + TL(h.SinyalDuvar)
                          + (p2.Kilitledik ? " | emrimiz duvarin tamamini aldi (gercekte girilmezdi)" : "");
-                Emir(p2, "ALIS", "erken: " + p2.Dolan + " lot supuruldu, ort " + F(Math.Round(p2.Dolan > 0 ? tutar / p2.Dolan : 0, 4))
+                SanalEmirYaz(p2, "ALIS", "erken: " + p2.Dolan + " lot supuruldu, ort " + F(Math.Round(p2.Dolan > 0 ? tutar / p2.Dolan : 0, 4))
                      + (kalan > 0 ? ", " + (int)kalan + " lot kuyrukta (onde " + (int)p2.Onumuzde + ")" : ""), p2.Dolan > 0 ? tutar / p2.Dolan : h.Tavan, p2.Dolan);
             }
             else
             {
                 p2.EmirKalan = lot; p2.Onumuzde = tavanda ? h.AlisLot : 0;
-                Emir(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
+                SanalEmirYaz(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
             }
             DurumYap(p2, p2.EmirKalan > 0 ? "kuyrukta" : "acik");
             _poz.Add(p2);
@@ -726,7 +725,7 @@ namespace Matriks.Lean.Algotrader
                     int al0 = p.EmirKalan;
                     p.Dolan += al0; p.Tutar += al0 * p.Tavan; p.EmirKalan = 0;
                     DurumYap(p, "acik");
-                    Emir(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu", p.Tavan, al0);
+                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu", p.Tavan, al0);
                     PozisyonlariYaz();
                     continue;
                 }
@@ -741,7 +740,7 @@ namespace Matriks.Lean.Algotrader
                     {
                         p.Dolan += al; p.Tutar += al * p.Tavan; p.EmirKalan -= al;
                         if (p.EmirKalan == 0) DurumYap(p, "acik");
-                        Emir(p, "DOLUM", "kuyruktan " + al + " lot doldu", p.Tavan, al);
+                        SanalEmirYaz(p, "DOLUM", "kuyruktan " + al + " lot doldu", p.Tavan, al);
                         PozisyonlariYaz();
                     }
                 }
@@ -778,7 +777,7 @@ namespace Matriks.Lean.Algotrader
                 {
                     if (p.EmirKalan > 0)
                     {
-                        Emir(p, "IPTAL", "seans sonu: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan);
+                        SanalEmirYaz(p, "IPTAL", "seans sonu: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan);
                         p.EmirKalan = 0;
                     }
                     if (p.Dolan == 0) { DurumYap(p, "kapandi"); p.CikisNeden = "dolmadi"; p.CikisTarih = _gun; continue; }
@@ -830,12 +829,12 @@ namespace Matriks.Lean.Algotrader
         {
             DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisSaat = tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
             p.CikisFiyat = fiyat; p.CikisNeden = neden;
-            Emir(p, "SATIS", neden, fiyat, p.Dolan);
+            SanalEmirYaz(p, "SATIS", neden, fiyat, p.Dolan);
         }
 
         // ------------------------------------------------------------------ kayit
 
-        private void Emir(Poz p, string tur, string aciklama, double fiyat, int lot)
+        private void SanalEmirYaz(Poz p, string tur, string aciklama, double fiyat, int lot)
         {
             string yol = Path.Combine(GunKlasoru(), "sanal_emirler.csv");
             var sat = new StringBuilder();
