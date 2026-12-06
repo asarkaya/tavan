@@ -38,6 +38,10 @@ sınırlıdır (örneğin satıcı yoğunlaşması yalnız ilk 5 dakikadan), gel
 | H3 | İlk kuyruk, hissenin günlük hacmine göre büyükse tutma yükselir | q0_TL / günlük hacim ≥ 0,10 | ≥0,10: 14 olayda %79; altı: 14 olayda %43 |
 | H4 | İlk kilitte verilen emir, tutan tavanlarda başa baş eşiğinden sık dolar | tutanlarda dolum ≥ %46 | tutanlarda %71, bozulanlarda %100 |
 
+Bağımsız ön bilgi (test DEĞİL, 6 Aralık'ta eklendi): kayıt thread'inin Temmuz 2024 tüm piyasa tick + kurum verisinde
+(15 gün, `kayit/tix2024/SONUC.md`) değmeden sonraki ilk 5 dakikada kurum yoğunluğu tutmayı ayırmadı (5. dakikada hâlâ
+tavanda olan 104 olay). Tanım farklı (derinlik yok, ilk kilit yerine ilk tavan işlemi); H2'nin eşiği ve testi değişmez.
+
 H4'ün eşiği günlük backtest'ten: günlük puanı 0,75 ve üstü olan tavana değmelerde, bozulanlarda emir hep dolarken
 tutanların en az %46'sında dolması gerekiyor ki ortalama getiri sıfırın üstünde kalsın
 (`sonuc/saglamlik/degdi_likidite.csv`, `basabas_dolum_tutanlarda_%`). Likit hisselerde (≥20M TL/gün) bu eşik %64.
@@ -49,6 +53,33 @@ tutanların en az %46'sında dolması gerekiyor ki ortalama getiri sıfırın ü
 | H5 | Günlük puanı ≥ 0,72 olan kilitler daha sık tutar | Günlük modelin canlı teyidi. 2 günde %73'e karşı %46 |
 | H6 | Kilit saati tek başına tutmayı belirlemez (beklenen: etki YOK) | 2 günde geç kilitler daha çok bozuldu (p=0,006), ama 2 yıllık saatlik veride (9.710 olay) saat etkisi yok. Az veriyle yanlış sonuca varmanın örneği olarak izlenir |
 | H7 | İlk kilit 5 dk içinde bozulursa gün sonunda tutma düşük | 2 günde tutanların %24'ü, bozulanların %82'si ilk 5 dk'da bozuldu. Yahoo 5 dk verisi (60 gün, 1.415 olay): 5 dk kesintisiz kilit sonrası %85 tutuyor |
+
+## İkincil hipotez H8 (6 Aralık 2026'da, kayıt verisinde hesaplanmadan önce eklendi)
+
+Kaynak: kayıt thread'inin Temmuz 2024 tick + kurum verisi (`kayit/tix2024/tix_pencere.csv`). 5. dakikada hâlâ tavanda
+olan 96 olayda, tavandaki alımların en büyük kurum payı alt üçte birde (< 0,37) olanların ertesi açılışı ortalama
++%0,4 (32 olay), diğerlerinin +%3,3 (64 olay). H1-H7'den ayrıdır; onların eşiklerini ve test planını değiştirmez.
+
+| No | Hipotez | Eşik (sabit) | Temmuz 2024'te görülen (test DEĞİL) |
+|---|---|---|---|
+| H8 | Tavandaki ilk 5 dakikanın alımları dağınıksa (tek kuruma toplanmamışsa) ertesi açılış daha zayıf | alıcı en büyük pay (5 dk) < 0,37 | < 0,37: +%0,4 (32); ≥ 0,37: +%3,3 (64) |
+
+- **t_tv:** sürekli seansta (10:00-18:00) tavan fiyatından gerçekleşen ilk işlem (işlem akışı).
+- **Alıcı en büyük pay (5 dk)** `alici_en_buyuk_pay_tavan5`: [t_tv, t_tv + 5 dk) içinde tavan fiyatından gerçekleşen
+  bütün işlemlerde (yön ayrımı yok) en çok alan aracı kurumun lot payı.
+- **5. dakikada tavanda** `tavanda_5dk_islem`: t_tv + 5 dk'dan önceki son işlem tavan fiyatından.
+- **Sonuç:** ertesi açılış getirisi (`ertesi_acilis_getiri`: tavandan alış, ertesi açılışta satış, %0,15 maliyet).
+  Kapanışta tavanda olup olmadığına bakılmaz; karar 5. dakikada verilecek bir karar.
+- **Örneklem:** açılışta kilit, sol sansür ve açılışı tavanda olan günler (`acilis_tavanda`) hariç;
+  `tavanda_5dk_islem` = 1 ve pencere 18:00'den önce bitiyor (`h8_pencere_seansta` = 1).
+- **Test:** en az 100 olay. İki grubun ertesi açılış getirisi için Mann-Whitney (çift yönlü) p < 0,05; ortalama farkı
+  Welch testiyle raporlanır. Kabul: yön Temmuz 2024'teki gibi, p < 0,05, yeni verinin ilk ve ikinci yarısında aynı yön.
+  Ek: günlük puan (`puan_degme`) kontrol değişkeniyle doğrusal regresyon.
+- **Test verisi:** sütunun hesaplandığı bütün kayıt günleri (2 Aralık'tan itibaren). Tanım ve eşik bu satırlar
+  yazılırken, kayıt verisinde hiç hesaplanmadan sabitlendi.
+- **Tanım farkı:** Temmuz 2024'te derinlik yoktu; kayıt tablosunda yalnız gün içinde en az bir kez kilitlenen hisseler var.
+- **Keşif amaçlı ek sütunlar:** aynı ölçü 15 dakika (`alici_en_buyuk_pay_tavan15`, `tavanda_15dk_islem`) ve bütün
+  sürekli seans için (`alici_en_buyuk_pay_tavan_gun`; gece tutma kararı için, yalnız izlenir).
 
 ## Keşif amaçlı (yön belirsiz, test edilmez, yalnız izlenir)
 
