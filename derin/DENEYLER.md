@@ -99,3 +99,31 @@ sıfırın üstünde. Kapalı testte aynı yön (tek yönlü p < 0,05). Uyarı: 
   (AUC 0,6127 → 0,6112). Tekrar denenmeyecek.
 - Temmuz 2024 tick + kurum (15 gün): kanıt için az; "alıcı yoğunluğu → ertesi açılış" (H8) canlı kayıtla ileriye
   dönük test ediliyor (`tahmin/HIPOTEZLER.md`). Burada tekrarlanmaz.
+
+## Deney D2: Ertesi gün çıkış zamanlaması (6 Aralık 2026, sonuçlara bakmadan eklendi)
+
+Soru: tavanda kalıp geceye taşınan pozisyon (değmede tavandan alındı, D günü tavanda kapandı) D+1'de ne zaman satılmalı?
+Şu anki kural: D+1 açılışında sat. Getiriler D'nin tavanına göre, maliyet %0,15.
+
+**Olay kümesi:** Deney K ile aynı (`olay_kumesi(..., "degdi")`) ve `y = 1`. D+1 ve D+2 ardışık işlem günü ve tutarlı.
+
+### H-D2a (günlük veri): D+1 tavanda açarsa satma, tut
+
+- Kural yalnız D+1 açılışı tavanda olan olaylarda fark yaratır. İki varyant, geliştirmede biri seçilir:
+  - V1: D+1 kapanışında sat.
+  - V2: D+1 tavanda kapanırsa D+2 açılışında, kapanmazsa D+1 kapanışında sat.
+- Ölçüt: (varyant getirisi − D+1 açılışında satış getirisi), D+1'i tavanda açan olaylarda ortalama; gün kümeli bootstrap.
+- Dönemler: geliştirme 2021-02 → 2023-12 (Şubat 2023 hariç), doğrulama 2024, kapalı test 2025-01 → 2026-12-04.
+- Seçim: geliştirmede ortalama farkı büyük olan varyant. Doğrulama: aynı yönde, tek yönlü p < 0,05. Kapalı test: tek bakış,
+  tek yönlü p < 0,05. İkincil: günlük puanı ≥ 0,75 olan alt küme, yıllara göre yön.
+
+### H-D2b (saatlik veri): D+1 tavanda açmazsa açılışta mı, 10:30'da mı?
+
+- Karşılaştırma: D+1 açılışında sat vs D+1 ilk saat çubuğunun (açılış seansı + 10:00-10:30) kapanışında sat.
+  10:30 fiyatı, çubuğun açılış→kapanış oranı günlük açılışa uygulanarak bulunur. Çift yönlü.
+- Dönemler: geliştirme 2024-12-09 → 2025-06-30, doğrulama 2025-07 → 2025-12, kapalı test 2026-01 → 2026-12-04.
+- Geçme: geliştirmede yönü belirlenir; doğrulamada aynı yön ve p < 0,05; kapalı testte aynı yön ve p < 0,05.
+- Betimleyici (test edilmez): 11:30 ve gün kapanışı, açılış boşluğu üçte birlerine göre.
+
+**Gerçekçilik notu:** tavanda açan hissede açılışta satış emri dolar (tavanda alıcı fazlası var). Tabanda açan hissede
+açılışta satış dolmayabilir; bu durum nadir ve iki kuralı aynı etkiler.
