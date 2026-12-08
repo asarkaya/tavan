@@ -1,0 +1,981 @@
+// TavanRobot v1: Matriks IQ AlgoTrader icin SANAL emirli canli tavan robotu. EMIR GONDERMEZ.
+// Kurallar: robot/KURALLAR.md (asarkaya/tavan). Kod icinde emir gonderen hicbir cagri yoktur.
+//
+// Her islem gunu:
+//  - C:\TavanData\robot\hazirlik_<tarih>.csv ve model_degme/model_yak1_<tarih>.csv dosyalarini okur
+//    (bulut her aksam koyar: 41 ozellik + iki LightGBM modelinin dugum tablosu).
+//  - 09:55-10:00 acilis seansi fiyatlarini toplar, 10:00'da eksik 5 ozelligi (acilis, acilis_mesafe,
+//    tavanda acanlarin orani, XU100/XUTUM acilisi) doldurup puan_degme ve puan_yak1'i kendisi hesaplar.
+//  - Adaylar: acilis > %2, tavanda acmamis, kuyruk icin puan_degme >= 0,75, erken icin puan_yak1 >= 0,60.
+//  - Erken giris: tavana <= %1, son 30 sn'de >= %0,3 yukselis, tavana kadar satis duvari <= 5 milyon TL ve
+//    (uyum kurali) duvar >= 2 x emir tutari. Sanal emir satis kademelerini supurur, kalani kuyruga girer.
+//  - Kuyruk girisi: ilk kilitte (satis tarafi bos, en iyi alis tavanda) tavandan kuyrugun sonuna.
+//  - Kuyruk dolumu: kilitliyken gecen islem adedi once ondeki lotu eritir; iptaller orantili; kilit
+//    bozulursa kalan emir dolmus sayilir (aksam simulatoruyle ayni mantik).
+//  - Cikis: 18:00'de kilitli degilse kapanis seansinda; kilitliyse geceye kalir. D+1 tavanda acarsa tut
+//    (D+1 tavanda kapanirsa D+2 acilista, kapanmazsa D+1 kapanista sat); acmazsa likitte 10:30'da, az likitte
+//    acilista sat.
+//  - Risk: pozisyon 50.000 TL, gunde en fazla 8 yeni, ayni anda en fazla 12 acik (bekleyen emirler dahil).
+// Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv ve robot\pozisyonlar.csv.
+// Kurulum: IQ Algo'da "TavanRobot" adli yeni strateji acin, editorun TAMAMINI bu dosyayla degistirin,
+// derleyin; Symbol = THYAO, diger alanlar varsayilan. TavanKayit ile birlikte calisir.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Matriks.Data.Symbol;
+using Matriks.Engines;
+using Matriks.Indicators;
+using Matriks.Symbols;
+using Matriks.AlgoTrader;
+using Matriks.Trader.Core;
+using Matriks.Trader.Core.Fields;
+using Matriks.Trader.Core.TraderModels;
+using Matriks.Lean.Algotrader.AlgoBase;
+using Matriks.Lean.Algotrader.Models;
+using Matriks.Lean.Algotrader.Trading;
+using Matriks.Data.Tick;
+using Matriks.Enumeration;
+
+namespace Matriks.Lean.Algotrader
+{
+    public class TavanRobot : MatriksAlgo
+    {
+        [Parameter("C:\\TavanData")]
+        public string KlasorYolu;
+
+        // Pozisyon basi tutar (TL). Lot = tutar / tavan (asagi yuvarlanir).
+        [Parameter(50000)]
+        public int PozisyonTL;
+
+        [Parameter(8)]
+        public int GunlukMaks;
+
+        [Parameter(12)]
+        public int AcikMaks;
+
+        // Puan esikleri yuzde olarak: 75 = 0,75
+        [Parameter(75)]
+        public int PuanKuyrukYuzde;
+
+        [Parameter(60)]
+        public int PuanErkenYuzde;
+
+        // Gun ici acilis / baz - 1 en az (binde): 20 = %2
+        [Parameter(20)]
+        public int MinAcilisBinde;
+
+        // Erken giris: tavana en fazla (binde) uzaklik, son N sn'de en az (binde) yukselis
+        [Parameter(10)]
+        public int ErkenUzaklikBinde;
+
+        [Parameter(3)]
+        public int ErkenHizBinde;
+
+        [Parameter(30)]
+        public int ErkenSaniye;
+
+        // Tavana kadar satis duvari en fazla (bin TL): 5000 = 5 milyon TL
+        [Parameter(5000)]
+        public int DuvarMaksBinTL;
+
+        // Uyum kurali: duvar en az emir tutarinin bu kati olmali (emrimiz tavani tek basina kilitlemesin). 0 = kapali
+        [Parameter(2)]
+        public int DuvarMinKat;
+
+        // D+1 satisi: 20 gunluk ort. hacim bu degerin (milyon TL) ustundeyse 10:30'da, altindaysa acilista
+        [Parameter(30)]
+        public int LikiditeMilyonTL;
+
+        [SymbolParameter("THYAO")]
+        public string Symbol;
+
+        [Parameter(SymbolPeriod.Day)]
+        public SymbolPeriod SymbolPeriod;
+
+        private const string Surum = "TavanRobot v1.2";
+
+        private const string TumListe =
+            "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
+            "AKENR AKFGY AKFIS AKFYE AKGRT AKHAN AKMGY AKSA AKSEN AKSGY AKSUE AKYHO ALARK ALBRK ALBTN ALCAR " +
+            "ALCTL ALFAS ALGYO ALKA ALKIM ALKLC ALTNY ALVES ANELE ANGEN ANHYT ANSGR ARASE ARCLK ARDYZ ARENA " +
+            "ARFYE ARMGD ARSAN ARTMS ARZUM ASELS ASGYO ASTOR ASUZU ATAGY ATAKP ATATP ATATR ATEKS ATLAS ATSYH " +
+            "AVGYO AVHOL AVOD AVPGY AVTUR AYCES AYDEM AYEN AYES AYGAZ AZTEK BAGFS BAHKM BAKAB BALAT BALSU BANVT " +
+            "BARMA BASCM BASGZ BAYRK BEGYO BERA BESLR BESTE BETAE BEYAZ BFREN BIENY BIGCH BIGEN BIGTK BIMAS " +
+            "BINBN BINHO BIOEN BIZIM BJKAS BKRGY BLCYT BLUME BMSCH BMSTL BNTAS BOBET BORLS BORSK BOSSA BRISA " +
+            "BRKO BRKSN BRKVY BRLSM BRMEN BRSAN BRYAT BSOKE BTCIM BUCIM BULGS BURCE BURVA BVSAN BYDNR CANTE CASA " +
+            "CATES CCOLA CELHA CEMAS CEMTS CEMZY CEOEM CGCAM CIMSA CITAS CLEBI CMBTN CMENT CONSE COSMO CRDFA " +
+            "CRFSA CUSAN CVKMD CWENE DAGI DAPGM DARDL DCTTR DENGE DERHL DERIM DESA DESPC DEVA DGATE DGGYO DGNMO " +
+            "DIRIT DITAS DMRGD DMSAS DNISI DOAS DOCO DOFER DOFRB DOGUB DOHOL DOKTA DSTKF DUNYH DURDO DURKN DYOBY " +
+            "DZGYO EBEBK ECILC ECOGR ECZYT EDATA EDIP EFOR EGEEN EGEGY EGEPO EGGUB EGPRO EGSER EKDMR EKGYO EKIM " +
+            "EKIZ EKOS EKSUN ELITE EMKEL EMNIS EMPAE ENDAE ENERY ENJSA ENKAI ENPRA ENSRI ENTRA EPLAS ERBOS ERCB " +
+            "EREGL ERSU ESCAR ESCOM ESEN ETILR ETYAT EUHOL EUKYO EUPWR EUREN EUYO EYGYO FADE FENER FLAP FMIZP " +
+            "FONET FORMT FORTE FRIGO FRMPL FROTO FZLGY GARAN GARFA GATEG GEDIK GEDZA GENIL GENKM GENTS GEREL " +
+            "GESAN GIPTA GLBMD GLCVY GLRMK GLRYH GLYHO GMTAS GOKNR GOLDA GOLTS GOODY GOZDE GRNYO GRSEL GRTHO " +
+            "GSDDE GSDHO GSRAY GUBRF GUNDG GWIND GZNMI HALKB HATEK HATSN HDFGS HEDEF HEKTS HKTM HLGYO HOROZ " +
+            "HRKET HTTBT HUBVC HUNER HURGZ ICBCT ICUGS IDGYO IEYHO IHAAS IHEVA IHGZT IHLAS IHLGM IHYAY IMASM " +
+            "INDES INFO INGRM INTEK INTEM INTET INVEO INVES ISATR ISBIR ISBTR ISCTR ISDMR ISFIN ISGSY ISGYO " +
+            "ISKPL ISKUR ISMEN ISSEN ISVEA ISYAT IZENR IZFAS IZINV IZMDC JANTS KAPLM KARCL KAREL KARSN KARTN " +
+            "KATMR KAYSE KBORU KCAER KCHOL KENT KERVN KFEIN KGYO KIMMR KLGYO KLKIM KLMSN KLNMA KLRHO KLSER KLSYN " +
+            "KLYPV KMPUR KNFRT KOCMT KONKA KONTR KONYA KOPOL KORDS KOTON KPEKS KRDMA KRDMB KRDMD KRGYO KRONT " +
+            "KRPLS KRSTL KRTEK KRVGD KSTUR KTLEV KTSKR KUTPO KUVVA KUYAS KZBGY KZGYO LIDER LIDFA LILAK LINK " +
+            "LKMNH LMKDC LOGO LRSHO LUKSK LXGYO LYDHO LYDYE MAALT MACKO MAGEN MAKIM MAKTK MANAS MARBL MARMR " +
+            "MARTI MASFN MAVI MCARD MEDTR MEGAP MEGMT MEKAG MEPET MERCN MERIT MERKO METEN METRO MEYSU MGROS " +
+            "MHRGY MIATK MMCAS MNDRS MNDTR MOBTL MOGAN MOPAS MPARK MRGYO MRSHL MSGYO MTRKS MTRYO MZHLD NATEN " +
+            "NETAS NETCD NETGL NIBAS NTGAZ NTHOL NUGYO NUHCM OBAMS OBASE ODAS ODINE OFSYM ONCSM ONRYT ORCAY ORGE " +
+            "ORMA ORZAX OSMEN OSTIM OTKAR OTTO OYAKC OYAYO OYLUM OYYAT OZATD OZGYO OZKGY OZRDN OZSUB OZYSR PAGYO " +
+            "PAHOL PAMEL PAPIL PARSN PASEU PATEK PCILT PEKGY PENGD PENTA PETKM PETUN PGSUS PINSU PKART PKENT " +
+            "PLTUR PNLSN PNSUT POLHO POLTK PRDGS PRKAB PRKME PRZMA PSDTC PSGYO QNBFK QNBTR QUAGR QUICK RALYH " +
+            "RAYSG REEDR RGYAS RNPOL RODRG RTALB RUBNS RUZYE RYGYO RYSAS SAFKR SAHOL SAMAT SANEL SANFM SANKO " +
+            "SARAE SARKY SASA SAYAS SDTTR SEGMN SEGYO SEKFK SEKUR SELEC SELVA SERNT SEYKM SILVR SISE SKBNK SKTAS " +
+            "SKYLP SKYMD SMART SMRTG SMRVA SNGYO SNICA SNPAM SODSN SOHOE SOKE SOKM SONME SRVGY SSAAT SUMAS SUNTK " +
+            "SURGY SUWEN SVGYO TABGD TARKM TATEN TATGD TAVHL TBORG TCELL TCKRC TDGYO TEHOL TEKTU TEZOL TGSAS " +
+            "THYAO TKFEN TKNKA TKNSA TLMAN TMPOL TMSN TNZTP TOASO TRALT TRCAS TRENJ TRGYO TRHOL TRILC TRMET " +
+            "TSGYO TSKB TSPOR TTKOM TTRAK TUCLK TUKAS TUPRS TUREX TURGG TURSG UCAYM UFUK ULAS ULKER ULUFA ULUSE " +
+            "ULUUN UNLU USAK USHOL VAKBN VAKFA VAKFN VAKKO VANGD VBTYZ VERTU VERUS VESBE VESTL VEYAS VKFYO VKGYO " +
+            "VKING VRGYO VSNMD YAPRK YATAS YAYLA YBTAS YEOTK YESIL YGGYO YIGIT YKBNK YKSLN YONGA YUNSA YYAPI " +
+            "YYLGD ZEDUR ZERGY ZGYO ZOREN ZRGYO ";
+
+        private static readonly string[] Endeksler = { "XU100", "XUTUM" };
+
+        // ------------------------------------------------------------------ veri yapilari
+
+        private class Agac
+        {
+            public int[] Oz; public double[] Esik; public bool[] VarsSol; public int[] Eksik;
+            public int[] Sol; public int[] Sag; public double[] Deger;
+        }
+
+        private class Hazir
+        {
+            public string Sembol; public double OncekiKapanis, Baz, Tavan, AdvTL; public double[] X;
+        }
+
+        private class FiyatAn { public DateTime T; public double P; }
+
+        private class Hisse
+        {
+            public string Sembol;
+            public Hazir H;
+            public double Baz, Tavan, Acilis = double.NaN, PuanDegme = double.NaN, PuanYak1 = double.NaN;
+            public bool AcilisVar, TavandaActi, Erken, Kuyruk, Aday, BugunGirdi, AcilisSeansindaIslem, Puanlandi, UyumLog;
+            public bool TabanVar; public double TabanSon = double.NaN, TabanToplam = double.NaN;   // 09:50 (eslesmeden once)
+            public double AuctionSon, AuctionToplam;
+            public double OncekiToplam = -1, OncekiAlisLot; public bool OncekiKilit, OncekiAlisTavanda;
+            public bool Kilit, DefterOk; public double AlisFiyat, AlisLot, Duvar, Son;
+            public int Bekleyen;   // 0 yok, 1 erken (supur), 2 kuyruk
+            public double SinyalUz, SinyalHiz, SinyalDuvar;
+            public List<FiyatAn> Gecmis = new List<FiyatAn>();
+        }
+
+        private class Poz
+        {
+            public string Id, Tarih, Bacak, Sembol, GirisSaat, Durum, DurumTarihi, CikisTarih, CikisSaat, CikisNeden, Not;
+            public int Lot, Dolan, EmirKalan; public double Tutar, Tavan, AdvTL, Onumuzde, CikisFiyat = double.NaN;
+            public bool Kilitledik;
+        }
+
+        // ------------------------------------------------------------------ durum
+
+        private int _calisiyor;
+        private readonly object _kilit = new object();
+        private List<string> _liste = new List<string>();
+        private string _gun = "";
+        private List<string> _ozellik = new List<string>();
+        private List<Agac> _mDegme, _mYak1;
+        private readonly Dictionary<string, Hazir> _hazir = new Dictionary<string, Hazir>();
+        private readonly Dictionary<string, Hisse> _hisse = new Dictionary<string, Hisse>();
+        private readonly List<Poz> _poz = new List<Poz>();
+        private double _xu100Onceki = double.NaN, _xutumOnceki = double.NaN;
+        private readonly Dictionary<string, double> _endeksAcilis = new Dictionary<string, double>();
+        private bool _hazirlikVar, _puanlandi, _seansSonuIslendi, _kapanisOkundu, _satis1030Islendi, _hazirlikYokLog;
+        private bool _tabanAlindi, _acilisToplandi, _piyasaAcik, _piyasaKapaliLog;
+        private double _mAcilisTavan = double.NaN, _xu100Acilis = double.NaN, _xutumAcilis = double.NaN;
+        private readonly StringBuilder _puanSatir = new StringBuilder();
+        private int _gunlukGiris, _tik, _nabizDk = -1;
+        private DateTime _sonHazirlikDeneme = DateTime.MinValue;
+        private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
+
+        // ------------------------------------------------------------------ Matriks olaylari
+
+        public override void OnInit()
+        {
+            _liste = TumListe.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+            Directory.CreateDirectory(Path.Combine(KlasorYolu, "robot"));
+            AddSymbol(Symbol, SymbolPeriod);
+            int ok = 0, okDer = 0;
+            foreach (var s in _liste)
+            {
+                try { AddSymbolMarketData(s); ok++; } catch (Exception e) { Olay("AddSymbolMarketData hata " + s + ": " + e.Message); }
+                try { AddSymbolMarketDepth(s); okDer++; } catch (Exception e) { Olay("AddSymbolMarketDepth hata " + s + ": " + e.Message); }
+            }
+            foreach (var s in Endeksler)
+            {
+                try { AddSymbolMarketData(s); } catch (Exception e) { Olay("Endeks aboneligi hata " + s + ": " + e.Message); }
+            }
+            _fBazVar = Enum.TryParse("BazFiyat", true, out _fBaz);
+            _fPCloseVar = Enum.TryParse("PClose", true, out _fPClose);
+            Olay(Surum + " basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + " / " + _liste.Count
+                 + ". BazFiyat alani " + (_fBazVar ? "var" : "yok") + ", PClose " + (_fPCloseVar ? "var" : "yok")
+                 + ". EMIR GONDERMEZ (sanal).");
+            SetTimerIntervalMS(500);
+            WorkWithPermanentSignal(false);
+            Debug(Surum + " basladi (sanal emir, gercek emir yok). Klasor: " + KlasorYolu);
+        }
+
+        public override void OnTimer()
+        {
+            // Matriks OnTimer'i ust uste cagirabiliyor: onceki tur bitmeden yenisine girme
+            if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) != 0) return;
+            try
+            {
+                var tr = TrSimdi();
+                GunKontrol(tr);
+                _tik++;
+                var t = tr.TimeOfDay;
+                Nabiz(tr);
+                if (tr.DayOfWeek == System.DayOfWeek.Saturday || tr.DayOfWeek == System.DayOfWeek.Sunday) return;
+                if (!_hazirlikVar && t < new TimeSpan(10, 0, 0) && (tr - _sonHazirlikDeneme).TotalSeconds > 60) HazirlikYukle(tr);
+                if (t >= new TimeSpan(9, 50, 0) && t < new TimeSpan(9, 54, 0) && !_tabanAlindi) TabanAl();
+                if (t >= new TimeSpan(9, 55, 30) && t < new TimeSpan(10, 0, 0) && _tik % 2 == 0) AcilisSeansiTopla();
+                if (t >= new TimeSpan(10, 0, 0) && t < new TimeSpan(10, 15, 0)) AcilislariBelirle(tr);
+                if (!_piyasaAcik) return;
+                if (t >= new TimeSpan(10, 0, 0) && t < new TimeSpan(18, 0, 0)) SeansIci(tr);
+                if (t >= new TimeSpan(10, 30, 0) && !_satis1030Islendi) Satis1030(tr);
+                if (t >= new TimeSpan(18, 0, 0) && !_seansSonuIslendi) SeansSonu(tr);
+                if (t >= new TimeSpan(18, 8, 30) && !_kapanisOkundu) KapanisOku(tr);
+            }
+            catch (Exception e) { Olay("OnTimer hata: " + e.Message + " " + e.StackTrace); }
+            finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
+        }
+
+        public override void OnStopped()
+        {
+            lock (_kilit) { PozisyonlariYaz(); }
+            Olay("Durduruldu. Acik pozisyonlar dosyada; yeniden baslatinca kaldigi yerden devam eder.");
+        }
+
+        // ------------------------------------------------------------------ gun ve dosyalar
+
+        private static DateTime TrSimdi() { return DateTime.UtcNow.AddHours(3); }
+
+        private string GunKlasoru() { return Path.Combine(KlasorYolu, "robot", _gun); }
+
+        private void GunKontrol(DateTime tr)
+        {
+            string g = tr.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (g == _gun) return;
+            _gun = g;
+            Directory.CreateDirectory(GunKlasoru());
+            _hisse.Clear(); _hazir.Clear(); _endeksAcilis.Clear(); _puanSatir.Clear();
+            _hazirlikVar = _puanlandi = _seansSonuIslendi = _kapanisOkundu = _satis1030Islendi = _hazirlikYokLog = false;
+            _tabanAlindi = _acilisToplandi = _piyasaAcik = _piyasaKapaliLog = false;
+            _mAcilisTavan = _xu100Acilis = _xutumAcilis = double.NaN;
+            _gunlukGiris = 0;
+            _sonHazirlikDeneme = DateTime.MinValue;
+            lock (_kilit) { PozisyonlariOku(); }
+            Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
+            if (tr.TimeOfDay > new TimeSpan(9, 50, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
+                Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok, pozisyonlar aksam Yahoo ile degerlenecek.");
+        }
+
+        private void HazirlikYukle(DateTime tr)
+        {
+            _sonHazirlikDeneme = tr;
+            string kl = Path.Combine(KlasorYolu, "robot");
+            string hz = Path.Combine(kl, "hazirlik_" + _gun + ".csv"), bi = Path.Combine(kl, "hazirlik_" + _gun + "_bilgi.txt");
+            string md = Path.Combine(kl, "model_degme_" + _gun + ".csv"), my = Path.Combine(kl, "model_yak1_" + _gun + ".csv");
+            if (!File.Exists(hz) || !File.Exists(bi) || !File.Exists(md) || !File.Exists(my))
+            {
+                if (tr.TimeOfDay > new TimeSpan(9, 0, 0) && !_hazirlikYokLog)
+                {
+                    _hazirlikYokLog = true;
+                    Olay("Hazirlik dosyalari yok (" + _gun + "): 10:00'a kadar dakikada bir bakilacak; gelmezse bugun yeni giris olmaz.");
+                }
+                return;
+            }
+            try
+            {
+                var bilgi = new Dictionary<string, string>();
+                foreach (var sat in File.ReadAllLines(bi))
+                {
+                    int k = sat.IndexOf(';');
+                    if (k > 0) bilgi[sat.Substring(0, k)] = sat.Substring(k + 1);
+                }
+                _ozellik = bilgi["ozellikler"].Split(',').ToList();
+                _xu100Onceki = Sayi(bilgi.ContainsKey("xu100_onceki_kapanis") ? bilgi["xu100_onceki_kapanis"] : "");
+                _xutumOnceki = Sayi(bilgi.ContainsKey("xutum_onceki_kapanis") ? bilgi["xutum_onceki_kapanis"] : "");
+                _mDegme = ModelOku(md);
+                _mYak1 = ModelOku(my);
+                _hazir.Clear();
+                var satirlar = File.ReadAllLines(hz);
+                var baslik = satirlar[0].Split(';');
+                var idx = new Dictionary<string, int>();
+                for (int i = 0; i < baslik.Length; i++) idx[baslik[i]] = i;
+                var ozIdx = _ozellik.Select(o => idx.ContainsKey(o) ? idx[o] : -1).ToArray();
+                for (int r = 1; r < satirlar.Length; r++)
+                {
+                    var c = satirlar[r].Split(';');
+                    if (c.Length < baslik.Length) continue;
+                    var h = new Hazir();
+                    h.Sembol = c[idx["sembol"]];
+                    h.OncekiKapanis = Sayi(c[idx["onceki_kapanis"]]);
+                    h.Baz = Sayi(c[idx["baz"]]);
+                    h.Tavan = Sayi(c[idx["tavan"]]);
+                    h.AdvTL = Sayi(c[idx["adv_tl"]]);
+                    h.X = new double[_ozellik.Count];
+                    for (int j = 0; j < _ozellik.Count; j++) h.X[j] = ozIdx[j] >= 0 ? Sayi(c[ozIdx[j]]) : double.NaN;
+                    _hazir[h.Sembol] = h;
+                }
+                _hazirlikVar = true;
+                Olay("Hazirlik yuklendi: " + _hazir.Count + " hisse, egitim sonu " + (bilgi.ContainsKey("egitim_sonu") ? bilgi["egitim_sonu"] : "?")
+                     + ", agac " + _mDegme.Count + "/" + _mYak1.Count + ", ozellik " + _ozellik.Count);
+            }
+            catch (Exception e) { Olay("Hazirlik okuma hata: " + e.Message); _hazirlikVar = false; }
+        }
+
+        private static List<Agac> ModelOku(string yol)
+        {
+            var dugumler = new Dictionary<int, List<string[]>>();
+            var sirali = new List<int>();
+            foreach (var sat in File.ReadAllLines(yol).Skip(1))
+            {
+                if (sat.Length == 0) continue;
+                var c = sat.Split(';');
+                int a = int.Parse(c[0], CultureInfo.InvariantCulture);
+                List<string[]> l;
+                if (!dugumler.TryGetValue(a, out l)) { l = new List<string[]>(); dugumler[a] = l; sirali.Add(a); }
+                l.Add(c);
+            }
+            var m = new List<Agac>();
+            foreach (var a in sirali)
+            {
+                var l = dugumler[a];
+                int n = l.Count;
+                var g = new Agac { Oz = new int[n], Esik = new double[n], VarsSol = new bool[n], Eksik = new int[n], Sol = new int[n], Sag = new int[n], Deger = new double[n] };
+                foreach (var c in l)
+                {
+                    int i = int.Parse(c[1], CultureInfo.InvariantCulture);
+                    g.Oz[i] = int.Parse(c[2], CultureInfo.InvariantCulture);
+                    g.Esik[i] = double.Parse(c[3], NumberStyles.Float, CultureInfo.InvariantCulture);
+                    g.VarsSol[i] = c[4] == "1";
+                    g.Eksik[i] = int.Parse(c[5], CultureInfo.InvariantCulture);
+                    g.Sol[i] = int.Parse(c[6], CultureInfo.InvariantCulture);
+                    g.Sag[i] = int.Parse(c[7], CultureInfo.InvariantCulture);
+                    g.Deger[i] = double.Parse(c[8], NumberStyles.Float, CultureInfo.InvariantCulture);
+                }
+                m.Add(g);
+            }
+            return m;
+        }
+
+        // LightGBM NumericalDecision kurallariyla ayni (bulutta Python karsiligi LightGBM ile birebir dogrulandi)
+        private static double Tahmin(List<Agac> m, double[] x)
+        {
+            double s = 0.0;
+            foreach (var a in m)
+            {
+                int i = 0;
+                while (a.Oz[i] >= 0)
+                {
+                    double v = x[a.Oz[i]];
+                    if (double.IsNaN(v) && a.Eksik[i] != 2) v = 0.0;
+                    if ((a.Eksik[i] == 1 && v >= -1e-35 && v <= 1e-35) || (a.Eksik[i] == 2 && double.IsNaN(v)))
+                        i = a.VarsSol[i] ? a.Sol[i] : a.Sag[i];
+                    else if (v <= a.Esik[i]) i = a.Sol[i];
+                    else i = a.Sag[i];
+                }
+                s += a.Deger[i];
+            }
+            return 1.0 / (1.0 + Math.Exp(-s));
+        }
+
+        // ------------------------------------------------------------------ acilis ve puan
+
+        private Hisse HisseAl(string s)
+        {
+            Hisse h;
+            if (!_hisse.TryGetValue(s, out h)) { h = new Hisse { Sembol = s }; _hisse[s] = h; }
+            return h;
+        }
+
+        // 09:50: eslesmeden onceki son fiyat ve toplam adet. Matriks bu alanlarda dunun degerini tutuyor olabilir;
+        // acilis seansinda islem olup olmadigini bu tabana gore degisimden anliyoruz.
+        private void TabanAl()
+        {
+            _tabanAlindi = true;
+            foreach (var s in _liste.Concat(Endeksler))
+            {
+                var h = HisseAl(s);
+                h.TabanSon = Veri(s, SymbolUpdateField.Last); h.TabanToplam = Veri(s, SymbolUpdateField.TotalSize); h.TabanVar = true;
+            }
+        }
+
+        // 09:55-10:00: acilis seansi eslesmesinden sonraki son fiyat ve toplam adet
+        private void AcilisSeansiTopla()
+        {
+            _acilisToplandi = true;
+            foreach (var s in _liste.Concat(Endeksler))
+            {
+                var h = HisseAl(s);
+                h.AuctionSon = Veri(s, SymbolUpdateField.Last); h.AuctionToplam = Veri(s, SymbolUpdateField.TotalSize);
+            }
+        }
+
+        private static bool Degisti(double a, double b) { return Math.Abs(a - b) > 1e-9; }
+
+        private void AcilislariBelirle(DateTime tr)
+        {
+            if (!_puanlandi)
+            {
+                _puanlandi = true;
+                if (!_tabanAlindi || !_acilisToplandi)
+                {
+                    // gun icinde yeniden baslatildi: hazirlik dosyasi varsa bugun islem gunudur; bugunku pozisyonlar izlenir
+                    _piyasaAcik = _hazirlikVar;
+                    Olay("Acilis seansi izlenemedi (robot 09:50'de calismiyordu): bugun yeni giris ve D+1 karari yok"
+                         + (_piyasaAcik ? "; bugun acilmis pozisyonlarin kuyrugu ve 18:00 karari izlenecek." : "."));
+                    return;
+                }
+                int eslesen = 0;
+                foreach (var s in _liste)
+                {
+                    var h = HisseAl(s);
+                    if (h.TabanVar && h.AuctionToplam > 0 && h.AuctionSon > 0 && (Degisti(h.AuctionToplam, h.TabanToplam) || Degisti(h.AuctionSon, h.TabanSon)))
+                    {
+                        h.Acilis = h.AuctionSon; h.AcilisVar = true; h.AcilisSeansindaIslem = true; eslesen++;
+                    }
+                }
+                foreach (var s in Endeksler)
+                {
+                    var h = HisseAl(s);
+                    if (h.AuctionSon > 0 && Degisti(h.AuctionSon, h.TabanSon)) _endeksAcilis[s] = h.AuctionSon;
+                }
+                if (eslesen < 30)
+                {
+                    if (!_piyasaKapaliLog) Olay("Acilis seansinda yalniz " + eslesen + " hisse eslesti: piyasa kapali (tatil?) ya da veri yok. Bugun islem yok.");
+                    _piyasaKapaliLog = true;
+                    return;
+                }
+                _piyasaAcik = true;
+                foreach (var h in _hisse.Values.Where(z => z.AcilisVar).ToList()) AcilisSonrasi(h, tr);
+                PuanGenel();
+                return;
+            }
+            if (!_piyasaAcik || _tik % 4 != 0) return;
+            // acilis seansinda islem gormeyenler: ilk surekli islem acilis sayilir (Yahoo da oyle)
+            foreach (var s in _liste)
+            {
+                var h = HisseAl(s);
+                if (h.AcilisVar || !h.TabanVar) continue;
+                double top = Veri(s, SymbolUpdateField.TotalSize), son = Veri(s, SymbolUpdateField.Last);
+                if (top > 0 && son > 0 && Degisti(top, h.TabanToplam))
+                {
+                    h.Acilis = son; h.AcilisVar = true;
+                    AcilisSonrasi(h, tr);
+                    PuanHisse(h);
+                }
+            }
+        }
+
+        // Acilisi belli olan hisse: tavan/baz ve acik pozisyonlarin D+1/D+2 islemleri
+        private void AcilisSonrasi(Hisse h, DateTime tr)
+        {
+            h.Tavan = Veri(h.Sembol, SymbolUpdateField.LimitUp);
+            Hazir hz;
+            _hazir.TryGetValue(h.Sembol, out hz);
+            h.H = hz;
+            double baz = _fBazVar ? Veri(h.Sembol, _fBaz) : 0;
+            if (baz <= 0 && hz != null) baz = hz.Baz;
+            if (baz <= 0 && _fPCloseVar) baz = Veri(h.Sembol, _fPClose);
+            h.Baz = baz;
+            if (h.Tavan <= 0 && hz != null) h.Tavan = hz.Tavan;
+            if (h.Tavan > 0) h.TavandaActi = h.Acilis >= h.Tavan - 0.5 * Adim(h.Tavan);
+            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi").ToList())
+            {
+                bool bayat = p.DurumTarihi != _gun && (p.Durum == "kuyrukta" || p.Durum == "acik" || p.Durum == "10:30 satilacak"
+                             || p.Durum == "D+1 tavanda acti" || p.Durum == "kapanista satilacak");
+                if (bayat)
+                    Kapat(p, tr, h.Acilis, "robot onceki gun seans sonunda calismiyordu -> acilista satildi (aksam kontrol edilecek)");
+                else if (p.Durum == "D+2 acilista sat")
+                    Kapat(p, tr, h.Acilis, "D+1 tavanda acip kapandi -> D+2 acilis");
+                else if (p.Durum == "D+1 bekliyor")
+                {
+                    if (h.TavandaActi) { DurumYap(p, "D+1 tavanda acti"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda acti: tutuluyor"); }
+                    else if (p.AdvTL >= LikiditeMilyonTL * 1e6) { DurumYap(p, "10:30 satilacak"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda acmadi, likit: 10:30'da satilacak"); }
+                    else Kapat(p, tr, h.Acilis, "D+1 acilis seansi (az likit)");
+                }
+            }
+            PozisyonlariYaz();
+        }
+
+        // 10:00: acilisa bagli piyasa geneli ozellikler ve acilis seansinda islem goren hisselerin puani
+        private void PuanGenel()
+        {
+            if (!_hazirlikVar) { Olay("Puan yok: hazirlik dosyasi yuklenmedi. Bugun yeni giris yok."); return; }
+            int tavandaAcan = 0;
+            foreach (var hz in _hazir.Values)
+            {
+                Hisse h;
+                if (_hisse.TryGetValue(hz.Sembol, out h) && h.AcilisSeansindaIslem && h.TavandaActi) tavandaAcan++;
+            }
+            _mAcilisTavan = _hazir.Count > 0 ? (double)tavandaAcan / _hazir.Count : double.NaN;
+            _xu100Acilis = _endeksAcilis.ContainsKey("XU100") && _xu100Onceki > 0 ? Math.Log(_endeksAcilis["XU100"] / _xu100Onceki) : double.NaN;
+            _xutumAcilis = _endeksAcilis.ContainsKey("XUTUM") && _xutumOnceki > 0 ? Math.Log(_endeksAcilis["XUTUM"] / _xutumOnceki) : double.NaN;
+            _puanSatir.Append("sembol;baz;tavan;acilis;acilis_yuzde;tavanda_acti;acilis_seansi;puan_degme;puan_yak1;kuyruk_aday;erken_aday\n");
+            foreach (var h in _hisse.Values.Where(z => z.AcilisVar).ToList()) PuanHisse(h);
+            PuanYaz();
+            Olay("Puanlandi: tavanda acan " + tavandaAcan + "/" + _hazir.Count + ", XU100 acilis "
+                 + (double.IsNaN(_xu100Acilis) ? "yok" : F(Math.Round(_xu100Acilis * 100, 2)) + "%") + ", XUTUM "
+                 + (double.IsNaN(_xutumAcilis) ? "yok" : F(Math.Round(_xutumAcilis * 100, 2)) + "%")
+                 + ". Aday: " + string.Join(" ", _hisse.Values.Where(z => z.Aday).Select(z => z.Sembol + (z.Erken ? "(E" + F(Math.Round(z.PuanYak1, 2)) + ")" : "")
+                 + (z.Kuyruk ? "(K" + F(Math.Round(z.PuanDegme, 2)) + ")" : ""))));
+        }
+
+        private void PuanHisse(Hisse h)
+        {
+            if (!_hazirlikVar || h.Puanlandi || h.H == null || h.Baz <= 0 || h.Tavan <= 0 || !h.AcilisVar) return;
+            if (_puanSatir.Length == 0) return;   // genel ozellikler henuz hesaplanmadi
+            h.Puanlandi = true;
+            var hz = h.H;
+            var x = (double[])hz.X.Clone();
+            Ata(x, "acilis", Math.Log(h.Acilis / h.Baz));
+            Ata(x, "acilis_mesafe", Math.Log(h.Tavan / h.Acilis));
+            Ata(x, "m_acilis_tavan", _mAcilisTavan);
+            Ata(x, "m_xu100_acilis", _xu100Acilis);
+            Ata(x, "m_xutum_acilis", _xutumAcilis);
+            if (Math.Abs(h.Baz - hz.Baz) > 1e-6) Ata(x, "fiyat", Math.Log(h.Baz));
+            if (hz.OncekiKapanis > 0 && h.Baz < hz.OncekiKapanis * 0.9995) Ata(x, "temettu_gunu", 1);
+            h.PuanDegme = Tahmin(_mDegme, x);
+            h.PuanYak1 = Tahmin(_mYak1, x);
+            double acg = h.Acilis / h.Baz - 1;
+            bool temel = !h.TavandaActi && acg > MinAcilisBinde / 1000.0;
+            h.Kuyruk = temel && h.PuanDegme >= PuanKuyrukYuzde / 100.0;
+            h.Erken = temel && h.PuanYak1 >= PuanErkenYuzde / 100.0;
+            h.Aday = h.Kuyruk || h.Erken;
+            _puanSatir.Append(h.Sembol).Append(';').Append(F(h.Baz)).Append(';').Append(F(h.Tavan)).Append(';').Append(F(h.Acilis))
+                .Append(';').Append(F(Math.Round(acg * 100, 3))).Append(';').Append(h.TavandaActi ? 1 : 0).Append(';').Append(h.AcilisSeansindaIslem ? 1 : 0)
+                .Append(';').Append(F(Math.Round(h.PuanDegme, 4))).Append(';').Append(F(Math.Round(h.PuanYak1, 4)))
+                .Append(';').Append(h.Kuyruk ? 1 : 0).Append(';').Append(h.Erken ? 1 : 0).Append('\n');
+            if (!h.AcilisSeansindaIslem)
+            {
+                PuanYaz();
+                if (h.Aday) Olay("Gec acilan aday: " + h.Sembol + " puan_degme " + F(Math.Round(h.PuanDegme, 3)) + ", puan_yak1 " + F(Math.Round(h.PuanYak1, 3)));
+            }
+        }
+
+        private void Ata(double[] x, string ad, double v)
+        {
+            int i = _ozellik.IndexOf(ad);
+            if (i >= 0) x[i] = v;
+        }
+
+        private void PuanYaz()
+        {
+            try { File.WriteAllText(Path.Combine(GunKlasoru(), "puanlar.csv"), _puanSatir.ToString(), new UTF8Encoding(false)); }
+            catch (Exception e) { Olay("puanlar.csv yazma hata: " + e.Message); }
+        }
+
+        // ------------------------------------------------------------------ seans ici
+
+        private void SeansIci(DateTime tr)
+        {
+            var izle = new HashSet<string>();
+            foreach (var h in _hisse.Values) if (h.Aday && h.AcilisVar) izle.Add(h.Sembol);
+            foreach (var p in _poz) if (p.Durum != "kapandi") izle.Add(p.Sembol);
+            foreach (var s in izle)
+            {
+                var h = HisseAl(s);
+                if (h.Tavan <= 0) { h.Tavan = Veri(s, SymbolUpdateField.LimitUp); if (h.Tavan <= 0) continue; }
+                DefterOku(h);
+                if (!h.DefterOk) continue;   // derinlik okunamadi: kilit/dolum karari verme
+                KuyrukIlerlet(h, tr);
+                if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
+                else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < new TimeSpan(17, 30, 0)) SinyalBak(h, tr);
+                h.OncekiKilit = h.Kilit; h.OncekiAlisTavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9; h.OncekiAlisLot = h.AlisLot;
+            }
+        }
+
+        private void DefterOku(Hisse h)
+        {
+            h.DefterOk = false;
+            MarketDepth d = null;
+            try { d = GetMarketDepth(h.Sembol); } catch { }
+            if (d == null) return;
+            // Veri akisi derinlik listelerini ayni anda degistirebiliyor: once kopyala, kopyayi gez
+            var alislar = Kopya(d.BidRows);
+            var satislar = Kopya(d.AskRows);
+            if (alislar == null || alislar.Length == 0 || alislar[0] == null) return;
+            double son = Veri(h.Sembol, SymbolUpdateField.Last);
+            double alisF = (double)alislar[0].Price, alisL = (double)alislar[0].Size, duvar = 0;
+            bool satisBos = true;
+            if (satislar != null)
+            {
+                foreach (var r in satislar)
+                {
+                    if (r == null || (r.Price == 0 && r.Size == 0)) continue;
+                    satisBos = false;
+                    double p = (double)r.Price;
+                    if (p <= h.Tavan + 1e-9) duvar += p * (double)r.Size;
+                }
+            }
+            if (alisF <= 0 && satisBos) return;   // bos defter (seans arasi/durdurma): bu turu atla
+            h.DefterOk = true;
+            h.Son = son; h.AlisFiyat = alisF; h.AlisLot = alisL; h.Duvar = duvar;
+            h.Kilit = satisBos && alisF >= h.Tavan - 1e-9;
+            if (son > 0)
+            {
+                var simdi = TrSimdi();
+                h.Gecmis.Add(new FiyatAn { T = simdi, P = son });
+                var sinir = simdi.AddSeconds(-(ErkenSaniye + 15));
+                int k = 0;
+                while (k < h.Gecmis.Count && h.Gecmis[k].T < sinir) k++;
+                if (k > 0) h.Gecmis.RemoveRange(0, k);
+            }
+        }
+
+        private void SinyalBak(Hisse h, DateTime tr)
+        {
+            if (h.Kuyruk && h.Kilit)
+            {
+                h.Bekleyen = 2;
+                return;
+            }
+            if (!h.Erken || h.Kilit || h.Son <= 0) return;
+            double once = double.NaN;
+            var esik = tr.AddSeconds(-ErkenSaniye);
+            foreach (var a in h.Gecmis) { if (a.T <= esik) once = a.P; else break; }
+            if (double.IsNaN(once)) return;
+            double uz = (h.Tavan - h.Son) / h.Tavan * 1000, hiz = (h.Son - once) / h.Tavan * 1000;
+            if (uz > ErkenUzaklikBinde || hiz < ErkenHizBinde || h.Duvar > DuvarMaksBinTL * 1000.0) return;
+            double emirTL = Math.Floor(PozisyonTL / h.Tavan) * h.Tavan;
+            if (DuvarMinKat > 0 && h.Duvar < DuvarMinKat * emirTL)
+            {
+                if (!h.UyumLog)
+                    Olay(h.Sembol + " erken sinyal uyum kurali yuzunden atlandi: duvar " + TL(h.Duvar) + " < " + DuvarMinKat + " x emir " + TL(emirTL)
+                         + " (emrimiz tavani tek basina kilitleyebilirdi). Sonraki sinyaller beklenecek.");
+                h.UyumLog = true;
+                return;
+            }
+            h.Bekleyen = 1; h.SinyalUz = uz / 10; h.SinyalHiz = hiz / 10; h.SinyalDuvar = h.Duvar;
+        }
+
+        // Sinyalden bir tur (~0,5 sn) sonra sanal emri o anki defterle isler (simulatordeki gecikme)
+        private void BekleyeniUygula(Hisse h, DateTime tr)
+        {
+            int tur = h.Bekleyen;
+            h.Bekleyen = 0;
+            int lot = (int)Math.Floor(PozisyonTL / h.Tavan);
+            if (lot <= 0) return;
+            int acik = _poz.Count(p => p.Durum != "kapandi");
+            if (_gunlukGiris >= GunlukMaks) { Olay(h.Sembol + " sinyal: gunluk " + GunlukMaks + " giris siniri doldu, girilmedi"); h.BugunGirdi = true; return; }
+            if (acik >= AcikMaks) { Olay(h.Sembol + " sinyal: ayni anda " + AcikMaks + " acik siniri doldu, girilmedi"); h.BugunGirdi = true; return; }
+            var p2 = new Poz
+            {
+                Id = _gun + "-" + (_gunlukGiris + 1).ToString("00"), Tarih = _gun, Bacak = tur == 1 ? "erken" : "kuyruk",
+                Sembol = h.Sembol, GirisSaat = tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture), Lot = lot, Tavan = h.Tavan,
+                AdvTL = h.H != null ? h.H.AdvTL : double.NaN, Durum = "kuyrukta", DurumTarihi = _gun, Not = ""
+            };
+            bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9;
+            if (tur == 1)
+            {
+                // satis kademelerini tavana kadar supur
+                double kalan = lot, tutar = 0;
+                MarketDepth d = null;
+                try { d = GetMarketDepth(h.Sembol); } catch { }
+                var satislar = d != null ? Kopya(d.AskRows) : null;
+                if (satislar != null)
+                    foreach (var r in satislar)
+                    {
+                        if (r == null || (r.Price == 0 && r.Size == 0)) continue;
+                        double pr = (double)r.Price;
+                        if (pr > h.Tavan + 1e-9 || kalan <= 0) break;
+                        double al = Math.Min(kalan, (double)r.Size);
+                        tutar += al * pr; kalan -= al;
+                    }
+                p2.Dolan = lot - (int)kalan; p2.Tutar = tutar; p2.EmirKalan = (int)kalan;
+                p2.Kilitledik = kalan > 0 && p2.Dolan > 0;
+                p2.Onumuzde = tavanda ? h.AlisLot : 0;
+                p2.Not = "uz %" + F(Math.Round(h.SinyalUz, 2)) + " hiz %" + F(Math.Round(h.SinyalHiz, 2)) + " duvar " + TL(h.SinyalDuvar)
+                         + (p2.Kilitledik ? " | emrimiz duvarin tamamini aldi (gercekte girilmezdi)" : "");
+                SanalEmirYaz(p2, "ALIS", "erken: " + p2.Dolan + " lot supuruldu, ort " + F(Math.Round(p2.Dolan > 0 ? tutar / p2.Dolan : 0, 4))
+                     + (kalan > 0 ? ", " + (int)kalan + " lot kuyrukta (onde " + (int)p2.Onumuzde + ")" : ""), p2.Dolan > 0 ? tutar / p2.Dolan : h.Tavan, p2.Dolan);
+            }
+            else
+            {
+                p2.EmirKalan = lot; p2.Onumuzde = tavanda ? h.AlisLot : 0;
+                SanalEmirYaz(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
+            }
+            DurumYap(p2, p2.EmirKalan > 0 ? "kuyrukta" : "acik");
+            _poz.Add(p2);
+            _gunlukGiris++;
+            h.BugunGirdi = true;
+            PozisyonlariYaz();
+        }
+
+        // Bekleyen kuyruk emirleri: kilitliyken gecen adet once ondekileri eritir; iptaller orantili;
+        // en iyi alis tavanin altina inerse kalan emir dolmus sayilir.
+        private void KuyrukIlerlet(Hisse h, DateTime tr)
+        {
+            double top = Veri(h.Sembol, SymbolUpdateField.TotalSize);
+            double dv = h.OncekiToplam >= 0 && top >= h.OncekiToplam ? top - h.OncekiToplam : 0;
+            h.OncekiToplam = top;
+            bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9 && h.AlisFiyat > 0;
+            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Tarih == _gun && x.EmirKalan > 0 && x.Durum != "kapandi").ToList())
+            {
+                if (!tavanda)
+                {
+                    int al0 = p.EmirKalan;
+                    p.Dolan += al0; p.Tutar += al0 * p.Tavan; p.EmirKalan = 0;
+                    DurumYap(p, "acik");
+                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu", p.Tavan, al0);
+                    PozisyonlariYaz();
+                    continue;
+                }
+                double satici = h.OncekiKilit ? dv : 0;
+                if (satici > 0)
+                {
+                    double tuk = Math.Min(p.Onumuzde, satici);
+                    p.Onumuzde -= tuk;
+                    double kalan = satici - tuk;
+                    int al = (int)Math.Min(p.EmirKalan, Math.Floor(kalan));
+                    if (al > 0)
+                    {
+                        p.Dolan += al; p.Tutar += al * p.Tavan; p.EmirKalan -= al;
+                        if (p.EmirKalan == 0) DurumYap(p, "acik");
+                        SanalEmirYaz(p, "DOLUM", "kuyruktan " + al + " lot doldu", p.Tavan, al);
+                        PozisyonlariYaz();
+                    }
+                }
+                if (h.OncekiAlisTavanda && h.OncekiAlisLot > 0)
+                {
+                    double iptal = h.OncekiAlisLot - h.AlisLot - satici;
+                    if (iptal > 0) p.Onumuzde = Math.Max(0, p.Onumuzde - iptal * Math.Min(1.0, p.Onumuzde / h.OncekiAlisLot));
+                }
+            }
+        }
+
+        private void Satis1030(DateTime tr)
+        {
+            _satis1030Islendi = true;
+            foreach (var p in _poz.Where(x => x.Durum == "10:30 satilacak").ToList())
+            {
+                double son = Veri(p.Sembol, SymbolUpdateField.Last);
+                if (son > 0) Kapat(p, tr, son, "D+1 10:30 satis (likit)");
+                else Olay(p.Sembol + " 10:30 fiyati okunamadi; aksam Yahoo ile degerlenecek");
+            }
+            PozisyonlariYaz();
+        }
+
+        // 18:00 surekli seans sonu: kilit durumuna gore geceye kalma / kapanista satis
+        private void SeansSonu(DateTime tr)
+        {
+            _seansSonuIslendi = true;
+            foreach (var p in _poz.Where(x => x.Durum != "kapandi").ToList())
+            {
+                Hisse h;
+                bool biliniyor = _hisse.TryGetValue(p.Sembol, out h) && h.DefterOk;
+                bool kilitli = biliniyor && h.Kilit;
+                if (p.Tarih == _gun && (p.Durum == "kuyrukta" || p.Durum == "acik"))
+                {
+                    if (p.EmirKalan > 0)
+                    {
+                        SanalEmirYaz(p, "IPTAL", "seans sonu: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan);
+                        p.EmirKalan = 0;
+                    }
+                    if (p.Dolan == 0) { DurumYap(p, "kapandi"); p.CikisNeden = "dolmadi"; p.CikisTarih = _gun; continue; }
+                    if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); }
+                    else DurumYap(p, "kapanista satilacak");
+                    if (!biliniyor) p.Not = (p.Not ?? "") + " | 18:00 derinligi okunamadi";
+                }
+                else if (p.Durum == "D+1 tavanda acti" && p.DurumTarihi == _gun)
+                {
+                    if (kilitli) { DurumYap(p, "D+2 acilista sat"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda kapandi: D+2 acilista satilacak"); }
+                    else DurumYap(p, "kapanista satilacak");
+                }
+                else if (p.Durum == "10:30 satilacak")
+                    DurumYap(p, "kapanista satilacak");
+                else if (p.Durum == "D+2 acilista sat" && p.DurumTarihi != _gun)
+                {
+                    DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisNeden = "D+2 acilisi kacirildi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek";
+                }
+                else if (p.Durum == "D+1 bekliyor" && p.Tarih != _gun)
+                {
+                    // bugun acilis islenemedi (robot gec basladi): karar aksama birakilir
+                    DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisNeden = "D+1 karari verilemedi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek";
+                }
+            }
+            PozisyonlariYaz();
+        }
+
+        // Kapanis seansi fiyati (18:08). Matriks 18:00 sonrasi alanlari degistirebildigi icin aksam Yahoo kapanisiyla da kontrol edilir.
+        private void KapanisOku(DateTime tr)
+        {
+            _kapanisOkundu = true;
+            foreach (var p in _poz.Where(x => x.Durum == "kapanista satilacak").ToList())
+            {
+                double son = Veri(p.Sembol, SymbolUpdateField.Last);
+                string neden = p.Tarih == _gun ? "tavanda kapanmadi -> kapanis seansi" : "D+1 tavanda acti, bozuldu -> kapanis seansi";
+                Kapat(p, tr, son > 0 ? son : double.NaN, neden);
+            }
+            PozisyonlariYaz();
+            int acik = _poz.Count(p => p.Durum != "kapandi");
+            Olay("Gun sonu: bugun " + _gunlukGiris + " sanal giris, geceye kalan/acik " + acik + ".");
+        }
+
+        private void DurumYap(Poz p, string durum)
+        {
+            p.Durum = durum; p.DurumTarihi = _gun;
+        }
+
+        private void Kapat(Poz p, DateTime tr, double fiyat, string neden)
+        {
+            DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisSaat = tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            p.CikisFiyat = fiyat; p.CikisNeden = neden;
+            SanalEmirYaz(p, "SATIS", neden, fiyat, p.Dolan);
+        }
+
+        // ------------------------------------------------------------------ kayit
+
+        private void SanalEmirYaz(Poz p, string tur, string aciklama, double fiyat, int lot)
+        {
+            string yol = Path.Combine(GunKlasoru(), "sanal_emirler.csv");
+            var sat = new StringBuilder();
+            sat.Append(TrSimdi().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(';').Append(p.Id).Append(';')
+               .Append(p.Bacak).Append(';').Append(p.Sembol).Append(';').Append(tur).Append(';').Append(lot).Append(';')
+               .Append(double.IsNaN(fiyat) ? "" : F(Math.Round(fiyat, 4))).Append(';').Append(F(p.Tavan)).Append(';')
+               .Append(aciklama.Replace(';', ',')).Append('\n');
+            lock (_kilit)
+            {
+                try
+                {
+                    bool yeni = !File.Exists(yol);
+                    File.AppendAllText(yol, (yeni ? "zaman;id;bacak;sembol;tur;lot;fiyat;tavan;aciklama\n" : "") + sat.ToString(), new UTF8Encoding(false));
+                }
+                catch (Exception e) { Olay("sanal_emirler yazma hata: " + e.Message); }
+            }
+            Olay("SANAL " + tur + " " + p.Sembol + " (" + p.Bacak + "): " + aciklama);
+        }
+
+        private string PozYolu() { return Path.Combine(KlasorYolu, "robot", "pozisyonlar.csv"); }
+
+        private const string PozBaslik = "id;tarih;bacak;sembol;giris_saat;lot;dolan;tutar;tavan;adv_tl;durum;durum_tarihi;cikis_tarih;cikis_saat;cikis_fiyat;cikis_neden;not";
+
+        private void PozisyonlariYaz()
+        {
+            var sb = new StringBuilder(PozBaslik + "\n");
+            foreach (var p in _poz)
+            {
+                // kapanan pozisyonlar 10 gun tutulur (aksam karsilastirmasi icin), sonra dosyadan duser
+                sb.Append(p.Id).Append(';').Append(p.Tarih).Append(';').Append(p.Bacak).Append(';').Append(p.Sembol).Append(';')
+                  .Append(p.GirisSaat).Append(';').Append(p.Lot).Append(';').Append(p.Dolan).Append(';').Append(F(Math.Round(p.Tutar, 2))).Append(';')
+                  .Append(F(p.Tavan)).Append(';').Append(double.IsNaN(p.AdvTL) ? "" : F(Math.Round(p.AdvTL))).Append(';').Append(p.Durum).Append(';')
+                  .Append(p.DurumTarihi ?? "").Append(';').Append(p.CikisTarih ?? "").Append(';').Append(p.CikisSaat ?? "").Append(';')
+                  .Append(double.IsNaN(p.CikisFiyat) ? "" : F(Math.Round(p.CikisFiyat, 4))).Append(';').Append((p.CikisNeden ?? "").Replace(';', ','))
+                  .Append(';').Append((p.Not ?? "").Replace(';', ',')).Append('\n');
+            }
+            lock (_kilit)
+            {
+                try
+                {
+                    string gecici = PozYolu() + ".tmp";
+                    File.WriteAllText(gecici, sb.ToString(), new UTF8Encoding(false));
+                    if (File.Exists(PozYolu())) File.Delete(PozYolu());
+                    File.Move(gecici, PozYolu());
+                }
+                catch (Exception e) { Olay("pozisyonlar.csv yazma hata: " + e.Message); }
+            }
+        }
+
+        private void PozisyonlariOku()
+        {
+            _poz.Clear();
+            if (!File.Exists(PozYolu())) return;
+            try
+            {
+                var bugun = DateTime.ParseExact(_gun, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                foreach (var sat in File.ReadAllLines(PozYolu()).Skip(1))
+                {
+                    var c = sat.Split(';');
+                    if (c.Length < 17) continue;
+                    var p = new Poz
+                    {
+                        Id = c[0], Tarih = c[1], Bacak = c[2], Sembol = c[3], GirisSaat = c[4],
+                        Lot = int.Parse(c[5], CultureInfo.InvariantCulture), Dolan = int.Parse(c[6], CultureInfo.InvariantCulture),
+                        Tutar = Sayi(c[7]), Tavan = Sayi(c[8]), AdvTL = Sayi(c[9]), Durum = c[10], DurumTarihi = c[11], CikisTarih = c[12],
+                        CikisSaat = c[13], CikisFiyat = Sayi(c[14]), CikisNeden = c[15], Not = c[16]
+                    };
+                    // kapanan pozisyonlar 10 gun tutulur (aksam karsilastirmasi icin), sonra dosyadan duser
+                    DateTime ct;
+                    if (p.Durum == "kapandi" && DateTime.TryParseExact(p.CikisTarih ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out ct)
+                        && (bugun - ct).TotalDays > 10) continue;
+                    _poz.Add(p);
+                }
+                _gunlukGiris = _poz.Count(p => p.Tarih == _gun);
+            }
+            catch (Exception e) { Olay("pozisyonlar.csv okuma hata: " + e.Message); }
+        }
+
+        private void Nabiz(DateTime tr)
+        {
+            int dk = tr.Minute;
+            if (dk == _nabizDk || dk % 10 != 0) return;
+            _nabizDk = dk;
+            var t = tr.TimeOfDay;
+            if (t < new TimeSpan(9, 50, 0) || t > new TimeSpan(18, 20, 0)) return;
+            Olay("Nabiz: aday " + _hisse.Values.Count(h => h.Aday) + ", bugun giris " + _gunlukGiris + ", acik " + _poz.Count(p => p.Durum != "kapandi")
+                 + ", hazirlik " + (_hazirlikVar ? "var" : "YOK"));
+        }
+
+        // ------------------------------------------------------------------ yardimcilar
+
+        private double Veri(string s, SymbolUpdateField alan)
+        {
+            try { return (double)GetMarketData(s, alan); } catch { return 0; }
+        }
+
+        private static double Adim(double p)
+        {
+            if (p < 20) return 0.01; if (p < 50) return 0.02; if (p < 100) return 0.05; if (p < 250) return 0.10;
+            if (p < 500) return 0.25; if (p < 1000) return 0.50; if (p < 2500) return 1.00; return 2.50;
+        }
+
+        // Liste anlik kopyasi; es zamanli degisimde birkac kez dener, olmazsa null
+        private static T[] Kopya<T>(IEnumerable<T> kaynak)
+        {
+            if (kaynak == null) return null;
+            for (int i = 0; i < 5; i++)
+            {
+                try { return kaynak.ToArray(); }
+                catch (InvalidOperationException) { }
+                catch (ArgumentException) { }
+                catch (IndexOutOfRangeException) { }
+            }
+            return null;
+        }
+
+        private static double Sayi(string s)
+        {
+            double v;
+            if (string.IsNullOrWhiteSpace(s)) return double.NaN;
+            return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN;
+        }
+
+        private static string F(double v) { return v.ToString("R", CultureInfo.InvariantCulture); }
+
+        private static string TL(double v) { return Math.Round(v).ToString("N0", CultureInfo.GetCultureInfo("tr-TR")) + " TL"; }
+
+        private void Olay(string m)
+        {
+            try
+            {
+                string kl = string.IsNullOrEmpty(_gun) ? Path.Combine(KlasorYolu, "robot") : GunKlasoru();
+                Directory.CreateDirectory(kl);
+                lock (_kilit) { File.AppendAllText(Path.Combine(kl, "olaylar.txt"), TrSimdi().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + m + "\r\n", new UTF8Encoding(false)); }
+            }
+            catch { }
+        }
+    }
+}
