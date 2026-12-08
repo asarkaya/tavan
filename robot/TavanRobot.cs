@@ -95,7 +95,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.1";
+        private const string Surum = "TavanRobot v1.2";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -603,13 +603,17 @@ namespace Matriks.Lean.Algotrader
             h.DefterOk = false;
             MarketDepth d = null;
             try { d = GetMarketDepth(h.Sembol); } catch { }
-            if (d == null || d.BidRows == null || d.BidRows.Count == 0 || d.BidRows[0] == null) return;
+            if (d == null) return;
+            // Veri akisi derinlik listelerini ayni anda degistirebiliyor: once kopyala, kopyayi gez
+            var alislar = Kopya(d.BidRows);
+            var satislar = Kopya(d.AskRows);
+            if (alislar == null || alislar.Length == 0 || alislar[0] == null) return;
             double son = Veri(h.Sembol, SymbolUpdateField.Last);
-            double alisF = (double)d.BidRows[0].Price, alisL = (double)d.BidRows[0].Size, duvar = 0;
+            double alisF = (double)alislar[0].Price, alisL = (double)alislar[0].Size, duvar = 0;
             bool satisBos = true;
-            if (d.AskRows != null)
+            if (satislar != null)
             {
-                foreach (var r in d.AskRows)
+                foreach (var r in satislar)
                 {
                     if (r == null || (r.Price == 0 && r.Size == 0)) continue;
                     satisBos = false;
@@ -681,8 +685,9 @@ namespace Matriks.Lean.Algotrader
                 double kalan = lot, tutar = 0;
                 MarketDepth d = null;
                 try { d = GetMarketDepth(h.Sembol); } catch { }
-                if (d != null && d.AskRows != null)
-                    foreach (var r in d.AskRows)
+                var satislar = d != null ? Kopya(d.AskRows) : null;
+                if (satislar != null)
+                    foreach (var r in satislar)
                     {
                         if (r == null || (r.Price == 0 && r.Size == 0)) continue;
                         double pr = (double)r.Price;
@@ -935,6 +940,20 @@ namespace Matriks.Lean.Algotrader
         {
             if (p < 20) return 0.01; if (p < 50) return 0.02; if (p < 100) return 0.05; if (p < 250) return 0.10;
             if (p < 500) return 0.25; if (p < 1000) return 0.50; if (p < 2500) return 1.00; return 2.50;
+        }
+
+        // Liste anlik kopyasi; es zamanli degisimde birkac kez dener, olmazsa null
+        private static T[] Kopya<T>(IEnumerable<T> kaynak)
+        {
+            if (kaynak == null) return null;
+            for (int i = 0; i < 5; i++)
+            {
+                try { return kaynak.ToArray(); }
+                catch (InvalidOperationException) { }
+                catch (ArgumentException) { }
+                catch (IndexOutOfRangeException) { }
+            }
+            return null;
         }
 
         private static double Sayi(string s)
