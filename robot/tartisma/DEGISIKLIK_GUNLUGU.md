@@ -319,3 +319,39 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Yeni parametre:** Yok. **Yeni satırlar:** `UYARI veri akisi donuk olabilir`, `veri akisi geri geldi`, `GOLGE VeriDonuk`,
   `UYARI X derinligi 2 dk bos`, `GOLGE CaprazDefter`, `UYARI 18:00 karari derinlik verisi olmadan verildi`; `golge.csv`
   kuralı `VERI_DONUK`.
+
+### v1.25 (2026-12-10) — K2.6: tek örnek kilidi, parametre satırı, aralık kontrolü
+- **Senaryo:** S2.13 (çift çalışma, yanlış parametre); Savunucunun a1, a2 önerileri.
+- **Ne değişti:**
+  - **Örnek kilidi** `C:\TavanData\robot\calisiyor.lock`, içerik `ornek;pid;makine;baslangic;son_nabiz`
+    (`Guid.NewGuid().ToString("N")`, `System.Diagnostics.Process.GetCurrentProcess().Id`, `Environment.MachineName`).
+    İlk `OnTimer` turunda `GunKontrol`'den önce bakılır. Dosya yoksa, bizimse ya da `son_nabiz` 120 sn'den eskiyse kilit
+    yazılır. Başka örneğin taze kilidi varsa örnek **pasif**: `GunKontrol` ve bütün adımlar atlanır, hiçbir pozisyon ya da
+    gün dosyasına yazılmaz, dakikada bir `robot\olaylar.txt`'ye ve `Debug`'a `IKINCI ORNEK: pasif (calisan ornek ..., son
+    nabiz ...)`. Pasif örnek 30 sn'de bir yeniden bakar, kilit 120 sn'den eskiyse devralır ("kilit devralindi") ve gün
+    dosyalarını yeniden okur. Aktif örnek `son_nabiz`'i 30 sn'de bir günceller (seans dışında ve hafta sonu da).
+  - **`OnStopped`:** pasif örnek `PozisyonlariYaz` çağırmaz; aktif örnek yazar ve kilidi yalnız kendisine aitse siler.
+  - **Parametre satırı:** `OnInit`'te bütün parametreler tek satırda `_initMesaj`'a (gün klasörüne de gider). Kodda
+    varsayılan tablosu (`ParametreKontrol`); farklı her değer için `UYARI parametre varsayilandan farkli: X=… (varsayilan …)`
+    hem `Olay` hem `Debug` ile; gün klasörüne de yazılır.
+  - **Aralık kontrolü:** `PozisyonTL` 1.000-100.000, `GunlukMaks` 0-12, `AcikMaks` 0-20, `PuanKuyrukYuzde` 50-99,
+    `PuanErkenYuzde` 40-99, `FelaketStopYuzde` 0-30, mod parametreleri (`RiskModu`, `KapanisTavanKontrol`,
+    `AyniHisseAcikkenGiris`, `ErimeCikisModu`, `IptalModu`; sonraki sürümlerde eklenenler de) 0-1. Dışındaysa
+    `_paramHata`: `BekleyeniUygula` DUR gibi `sinyal: parametre hatasi (X=…), girilmedi`; başlangıçta `Debug` ile büyük
+    uyarı. Çıkışlar etkilenmez.
+  - **Hazırlık yok uyarısı** ekrana da (`Debug`, dosya yolu ile).
+- **Hakem tasarımından farklar / ekler:** (1) Kilit dosyası her bakışta kısa süreli `FileShare.None` ile açılıp aynı
+  açılışta okunup yazılır; iki örnek aynı anda başlasa bile kontrol + yazma tek adım olduğu için "yaz, sonra geri oku"
+  adımı gerekmedi. (2) Kilit dosyası 20 denemede (~10 sn) açılamazsa (izin/disk sorunu) robot kilitsiz devam eder ve
+  uyarır (robotun hiç çalışmaması daha kötü). (3) Aktif örnek nabız yazarken kilidin başka örneğe geçtiğini görürse (kendi
+  nabzı 120 sn eskimişken devralınmış) pasife geçer, iki örnek aynı anda yazmaz. (4) `OnStopped`, pozisyonlar daha hiç
+  okunmamışsa (`_gun` boş: ilk turdan önce durdurma) `pozisyonlar.csv`'yi boş listeyle ezmez. Bu v1.19'da da var olan
+  gizli bir veri kaybı yoluydu. (5) `Debug` timer'dan `EkranaYaz` sarmalayıcısıyla (try) çağrılır; Matriks'te timer'dan
+  `Debug` daha önce kullanılmamıştı.
+- **Bilinen bedel:** Matriks çöküp 2 dk içinde yeniden açılırsa yeni örnek en fazla 2 dk pasif bekler (09:48-09:52
+  arasında olursa `TabanAl` kaçabilir; izi olaylarda görünür).
+- **Hakem önerisi (elle test):** aynı strateji iki kez başlatılır; ikinci örneğin `IKINCI ORNEK` yazdığı ve
+  `pozisyonlar.csv`'ye yazmadığı görülür.
+- **Kategori:** sağlamlık.
+- **Davranış değişikliği:** Normal günde yok (tek örnek, geçerli parametreler). Yeni dosya: `robot\calisiyor.lock`.
+- **Yeni parametre:** Yok.

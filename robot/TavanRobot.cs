@@ -172,7 +172,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.24";
+        private const string Surum = "TavanRobot v1.25";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -327,6 +327,13 @@ namespace Matriks.Lean.Algotrader
         private DateTime _akisSonDegisim = DateTime.MinValue;
         private bool _veriDonuk;
         private int _caprazDefter;
+        // v1.25 (K2.6): tek ornek kilidi ve parametre kontrolu
+        private string _ornek = "", _makine = "", _baslangic = "", _kilitSahip = "", _kilitSonNabiz = "";
+        private int _pid, _kilitHata;
+        private bool _pasif, _kilitBizde, _paramHata;
+        private string _paramHataMetin = "";
+        private DateTime _sonKilitBakis = DateTime.MinValue, _sonPasifLog = DateTime.MinValue;
+        private readonly List<string> _initUyari = new List<string>();
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -348,13 +355,21 @@ namespace Matriks.Lean.Algotrader
             _fBazVar = Enum.TryParse("BazFiyat", true, out _fBaz);
             _fPCloseVar = Enum.TryParse("PClose", true, out _fPClose);
             _fTabanVar = Enum.TryParse("LimitDown", true, out _fTaban);
+            _ornek = Guid.NewGuid().ToString("N");   // v1.25
+            try { _pid = System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { _pid = 0; }
+            try { _makine = Environment.MachineName; } catch (Exception) { _makine = "?"; }
+            _baslangic = TrSimdi().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             _initMesaj = Surum + " basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + " / " + _liste.Count
                  + ". BazFiyat alani " + (_fBazVar ? "var" : "yok") + ", PClose " + (_fPCloseVar ? "var" : "yok") + ", LimitDown " + (_fTabanVar ? "var" : "yok")
-                 + ". EMIR GONDERMEZ (sanal).";
+                 + ". EMIR GONDERMEZ (sanal). Ornek " + _ornek + ", pid " + _pid + ", " + _makine + ".";
+            ParametreKontrol();   // v1.25 (K2.6)
             Olay(_initMesaj);
+            foreach (var u in _initUyari) { Olay(u); Debug(u); }
+            if (_paramHata) Debug("!!! PARAMETRE HATASI: " + _paramHataMetin + " -> yeni sanal giris yapilmayacak. Parametreleri duzeltip yeniden baslatin. !!!");
             SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
             Debug(Surum + " basladi (sanal emir, gercek emir yok). Klasor: " + KlasorYolu);
+            Debug("Tek ornek kilidi: " + Path.Combine(KlasorYolu, "robot", "calisiyor.lock") + " (ikinci ornek pasif kalir).");
         }
 
         public override void OnTimer()
@@ -365,6 +380,10 @@ namespace Matriks.Lean.Algotrader
             try
             {
                 var tr = TrSimdi();
+                // v1.25 (K2.6): tek ornek kilidi GunKontrol'den once; pasif ornek hicbir adimi calistirmaz, pozisyon/gun dosyasina yazmaz
+                bool aktif = true;
+                try { aktif = OrnekKilidi(tr); } catch (Exception e) { Olay("Ornek kilidi hata: " + e.Message); }
+                if (!aktif) return;
                 GunKontrol(tr);
                 _tik++;
                 var t = tr.TimeOfDay;
@@ -411,11 +430,197 @@ namespace Matriks.Lean.Algotrader
                 if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) == 0) { aldim = true; break; }
                 System.Threading.Thread.Sleep(50);
             }
-            try { lock (_kilit) { PozisyonlariYaz(); } }
+            // v1.25 (K2.6): pasif (ikinci) ornek ya da pozisyonlari henuz okumamis ornek dosyayi ezmez
+            bool yaz = !_pasif && _kilitBizde && !string.IsNullOrEmpty(_gun);
+            try { if (yaz) { lock (_kilit) { PozisyonlariYaz(); } } }
             catch (Exception e) { Olay("OnStopped yazma hata: " + e.Message); }
             finally { if (aldim) System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
-            if (!aldim) Olay("UYARI: OnStopped suren turu 5 sn bekledi, yine de yazdi.");
-            Olay("Durduruldu. Acik pozisyonlar dosyada; yeniden baslatinca kaldigi yerden devam eder.");
+            if (!aldim) Olay("UYARI: OnStopped suren turu 5 sn bekledi, yine de " + (yaz ? "yazdi." : "devam etti."));
+            if (_kilitBizde && !_pasif) KilitBirak();
+            if (yaz) Olay("Durduruldu. Acik pozisyonlar dosyada; yeniden baslatinca kaldigi yerden devam eder.");
+            else Olay("Durduruldu (" + (_pasif ? "pasif ikinci ornek" : "pozisyonlar henuz okunmamisti") + "): pozisyon dosyalari yazilmadi.");
+        }
+
+        // ------------------------------------------------------------------ tek ornek kilidi ve parametre kontrolu (v1.25, K2.6)
+
+        private string KilitYolu() { return Path.Combine(KlasorYolu, "robot", "calisiyor.lock"); }
+
+        // OnTimer'dan (Matriks Debug'i timer'da kullanilmamisti): ekran yazisi hicbir zaman turu bozmasin
+        private void EkranaYaz(string m)
+        {
+            try { Debug(m); } catch (Exception) { }
+        }
+
+        // C:\TavanData\robot\calisiyor.lock: "ornek;pid;makine;baslangic;son_nabiz". Dosya kisa sureli FileShare.None ile acilip
+        // okunur ve ayni acilista yazilir (iki ornek ayni anda baslasa da kontrol + yazma tek adim). Donus: 1 = kilit bizde
+        // (yazildi), 2 = baska ornegin taze kilidi (son nabiz <= 120 sn), 0 = dosya acilamadi (mesgul / hata).
+        private int KilitDene(DateTime tr, out string sahip, out string sonNabiz)
+        {
+            sahip = ""; sonNabiz = "";
+            try
+            {
+                using (var fs = new FileStream(KilitYolu(), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                {
+                    string icerik = "";
+                    if (fs.Length > 0 && fs.Length < 4096)
+                    {
+                        var buf = new byte[(int)fs.Length];
+                        int n = 0;
+                        while (n < buf.Length)
+                        {
+                            int k = fs.Read(buf, n, buf.Length - n);
+                            if (k <= 0) break;
+                            n += k;
+                        }
+                        icerik = Encoding.UTF8.GetString(buf, 0, n).Trim();
+                    }
+                    var c = icerik.Split(';');
+                    if (c.Length >= 5 && c[0] != _ornek)
+                    {
+                        sahip = c[0] + " (pid " + c[1] + ", " + c[2] + ", baslangic " + c[3] + ")";
+                        sonNabiz = c[4].Trim();
+                        DateTime sn;
+                        if (DateTime.TryParseExact(sonNabiz, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out sn)
+                            && (tr - sn).TotalSeconds <= 120 && (sn - tr).TotalSeconds <= 120)
+                            return 2;
+                    }
+                    var yaz = Encoding.UTF8.GetBytes(_ornek + ";" + _pid + ";" + _makine + ";" + _baslangic + ";"
+                                                     + tr.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "\r\n");
+                    fs.SetLength(0);
+                    fs.Seek(0, SeekOrigin.Begin);
+                    fs.Write(yaz, 0, yaz.Length);
+                    fs.Flush(true);
+                    return 1;
+                }
+            }
+            catch (Exception) { return 0; }
+        }
+
+        // Ilk turda (GunKontrol'den once) ve sonra 30 sn'de bir. Aktif ornek son_nabiz'i gunceller (seans disinda ve hafta sonu da).
+        // Pasif ornek GunKontrol'u ve butun adimlari atlar; dakikada bir "IKINCI ORNEK" yazar; kilit 120 sn'den eskiyse devralir.
+        private bool OrnekKilidi(DateTime tr)
+        {
+            string sahip, sonNabiz;
+            if (_kilitBizde)
+            {
+                if ((tr - _sonKilitBakis).TotalSeconds < 30) return true;
+                _sonKilitBakis = tr;
+                int r0 = KilitDene(tr, out sahip, out sonNabiz);
+                if (r0 != 2) return true;   // 1: nabiz yazildi; 0: dosya mesgul, 30 sn sonra yeniden
+                // baska bir ornek kilidi (bizim nabzimiz 120 sn eskimisken) aldi: ikimiz birden yazmayalim
+                _kilitBizde = false; _pasif = true; _kilitSahip = sahip; _kilitSonNabiz = sonNabiz;
+                string m0 = "IKINCI ORNEK: kilit baska ornege gecti (" + sahip + ", son nabiz " + sonNabiz + "); bu ornek pasif, dosyalara yazmayacak.";
+                Olay(m0); EkranaYaz(m0);
+                _gun = "";   // pasifken olaylar robot\olaylar.txt'ye; devralirsa gun dosyalari yeniden okunur
+                _sonPasifLog = tr;
+                return false;
+            }
+            if (_pasif && (tr - _sonKilitBakis).TotalSeconds < 30) { PasifLog(tr); return false; }
+            _sonKilitBakis = tr;
+            int r = KilitDene(tr, out sahip, out sonNabiz);
+            if (r == 1)
+            {
+                bool devir = _pasif;
+                _kilitBizde = true; _pasif = false; _kilitHata = 0;
+                if (devir || sahip.Length > 0)
+                {
+                    string m1 = "Ornek kilidi: kilit devralindi (onceki " + (sahip.Length > 0 ? sahip + ", son nabiz " + sonNabiz : "ornek") + " 120 sn'den eski).";
+                    Olay(m1); EkranaYaz(m1);
+                }
+                if (devir) _gun = "";   // gun dosyalari (pozisyonlar) yeniden okunsun
+                return true;
+            }
+            if (r == 2)
+            {
+                if (!_pasif) _sonPasifLog = DateTime.MinValue;
+                _pasif = true; _kilitSahip = sahip; _kilitSonNabiz = sonNabiz;
+                PasifLog(tr);
+                return false;
+            }
+            // dosya acilamadi: ilk 20 denemede (~10 sn) bekle; surerse kilitsiz devam (robot hic calismamaktan iyidir), uyar
+            _kilitHata++;
+            if (_pasif) { PasifLog(tr); return false; }
+            if (_kilitHata < 20) { _sonKilitBakis = DateTime.MinValue; return false; }
+            _kilitBizde = true;
+            string m2 = "UYARI ornek kilidi dosyasi acilamiyor (" + KilitYolu() + "): tek ornek kontrolu olmadan devam ediliyor; 30 sn'de bir yeniden denenecek.";
+            Olay(m2); EkranaYaz(m2);
+            return true;
+        }
+
+        private void PasifLog(DateTime tr)
+        {
+            if (_sonPasifLog != DateTime.MinValue && (tr - _sonPasifLog).TotalSeconds < 60) return;
+            _sonPasifLog = tr;
+            string m = "IKINCI ORNEK: pasif (calisan ornek " + _kilitSahip + ", son nabiz " + _kilitSonNabiz + "); bu ornek hicbir pozisyon ya da gun dosyasina yazmiyor.";
+            Olay(m); EkranaYaz(m);
+        }
+
+        // OnStopped: kilit yalniz bize aitse silinir
+        private void KilitBirak()
+        {
+            try
+            {
+                bool bizim = false;
+                using (var fs = new FileStream(KilitYolu(), FileMode.Open, FileAccess.Read, FileShare.None))
+                using (var sr = new StreamReader(fs, Encoding.UTF8))
+                {
+                    string l = sr.ReadLine();
+                    bizim = l != null && l.Split(';')[0] == _ornek;
+                }
+                if (bizim) File.Delete(KilitYolu());
+                _kilitBizde = false;
+            }
+            catch (Exception e) { Olay("Ornek kilidi birakma hata: " + e.Message); }
+        }
+
+        // Parametre satiri (gun klasorune de gider), varsayilandan farkli degerler icin UYARI, aralik disi degerde _paramHata
+        // (yeni giris DUR dosyasi gibi durur; cikislar etkilenmez). min > max: aralik kontrolu yok.
+        // Not: yeni eklenen her [Parameter] bu listeye de eklenmeli (varsayilan tablosu).
+        private void ParametreKontrol()
+        {
+            var sb = new StringBuilder("Parametreler:");
+            sb.Append(" KlasorYolu=").Append(KlasorYolu);
+            if (KlasorYolu != "C:\\TavanData") _initUyari.Add("UYARI parametre varsayilandan farkli: KlasorYolu=" + KlasorYolu + " (varsayilan C:\\TavanData)");
+            ParamEkle(sb, "PozisyonTL", PozisyonTL, 50000, 1000, 100000);
+            ParamEkle(sb, "GunlukMaks", GunlukMaks, 8, 0, 12);
+            ParamEkle(sb, "AcikMaks", AcikMaks, 12, 0, 20);
+            ParamEkle(sb, "PuanKuyrukYuzde", PuanKuyrukYuzde, 75, 50, 99);
+            ParamEkle(sb, "PuanErkenYuzde", PuanErkenYuzde, 60, 40, 99);
+            ParamEkle(sb, "MinAcilisBinde", MinAcilisBinde, 20, 1, 0);
+            ParamEkle(sb, "ErkenUzaklikBinde", ErkenUzaklikBinde, 10, 1, 0);
+            ParamEkle(sb, "ErkenHizBinde", ErkenHizBinde, 3, 1, 0);
+            ParamEkle(sb, "ErkenSaniye", ErkenSaniye, 30, 1, 0);
+            ParamEkle(sb, "ErkenAcilisSaniye", ErkenAcilisSaniye, 30, 1, 0);
+            ParamEkle(sb, "DuvarMaksBinTL", DuvarMaksBinTL, 5000, 1, 0);
+            ParamEkle(sb, "DuvarMinKat", DuvarMinKat, 2, 1, 0);
+            ParamEkle(sb, "LikiditeMilyonTL", LikiditeMilyonTL, 30, 1, 0);
+            ParamEkle(sb, "OnayTur", OnayTur, 1, 1, 0);
+            ParamEkle(sb, "RiskModu", RiskModu, 0, 0, 1);
+            ParamEkle(sb, "FelaketStopYuzde", FelaketStopYuzde, 7, 0, 30);
+            ParamEkle(sb, "GunlukZararLimitTL", GunlukZararLimitTL, 6000, 1, 0);
+            ParamEkle(sb, "ToplamMaruziyetMaksTL", ToplamMaruziyetMaksTL, 300000, 1, 0);
+            ParamEkle(sb, "GeceMaruziyetMaksTL", GeceMaruziyetMaksTL, 300000, 1, 0);
+            ParamEkle(sb, "KapanisTavanKontrol", KapanisTavanKontrol, 0, 0, 1);
+            ParamEkle(sb, "AyniHisseAcikkenGiris", AyniHisseAcikkenGiris, 1, 0, 1);
+            ParamEkle(sb, "ErimeCikisModu", ErimeCikisModu, 0, 0, 1);
+            ParamEkle(sb, "ErimeBaskiYuzde", ErimeBaskiYuzde, 30, 1, 0);
+            ParamEkle(sb, "ErimeYuzde", ErimeYuzde, 30, 1, 0);
+            ParamEkle(sb, "IptalModu", IptalModu, 0, 0, 1);
+            ParamEkle(sb, "IptalBitisSn", IptalBitisSn, 10, 1, 0);
+            sb.Append(" Symbol=").Append(Symbol);
+            _initMesaj += " " + sb.ToString() + ".";
+            if (_paramHata) _initUyari.Add("UYARI PARAMETRE HATASI (" + _paramHataMetin + "): bugun yeni giris yapilmayacak (cikislar surer).");
+        }
+
+        private void ParamEkle(StringBuilder sb, string ad, int deger, int varsayilan, int min, int max)
+        {
+            sb.Append(' ').Append(ad).Append('=').Append(deger);
+            if (deger != varsayilan) _initUyari.Add("UYARI parametre varsayilandan farkli: " + ad + "=" + deger + " (varsayilan " + varsayilan + ")");
+            if (min <= max && (deger < min || deger > max))
+            {
+                _paramHata = true;
+                _paramHataMetin += (_paramHataMetin.Length > 0 ? ", " : "") + ad + "=" + deger + " (aralik " + min + "-" + max + ")";
+            }
         }
 
         // ------------------------------------------------------------------ gun ve dosyalar
@@ -445,6 +650,7 @@ namespace Matriks.Lean.Algotrader
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
             if (_initMesaj.Length > 0) { Olay("Baslangic: " + _initMesaj); _initMesaj = ""; }   // v1.15: acilis teshisi gun klasorunde de
+            foreach (var u in _initUyari) Olay(u);   // v1.25: parametre uyarilari gun klasorunde de (her gun)
             // v1.18: 09:50-09:54 arasinda baslatilan robot tabani yine alir (TabanAl 09:54'e kadar), uyari 09:54'ten sonra
             if (tr.TimeOfDay >= new TimeSpan(9, 54, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
                 Olay("UYARI: robot 09:54'ten sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
@@ -487,6 +693,7 @@ namespace Matriks.Lean.Algotrader
                 {
                     _hazirlikYokLog = true;
                     Olay("Hazirlik dosyalari yok (" + _gun + "): 10:00'a kadar dakikada bir bakilacak; gelmezse bugun yeni giris olmaz.");
+                    EkranaYaz("UYARI hazirlik dosyalari yok: " + hz + " (KlasorYolu dogru mu?). Gelmezse bugun yeni giris olmaz.");   // v1.25
                 }
                 return;
             }
@@ -1103,6 +1310,7 @@ namespace Matriks.Lean.Algotrader
                 Olay(h.Sembol + " sinyal: DUR dosyasi var, girilmedi"); h.BugunGirdi = true; return;
             }
             if (_zararDur) { Olay(h.Sembol + " sinyal: gunluk zarar siniri asildi, girilmedi"); h.BugunGirdi = true; return; }
+            if (_paramHata) { Olay(h.Sembol + " sinyal: parametre hatasi (" + _paramHataMetin + "), girilmedi"); h.BugunGirdi = true; return; }   // v1.25
             var eldeki = _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && x.Tarih != _gun).ToList();
             if (eldeki.Count > 0)
             {

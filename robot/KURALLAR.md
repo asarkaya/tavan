@@ -81,6 +81,10 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
   `robot.py` ve `canli/kumulatif.py` bunu kullanıyor; canlı robot maliyet hesaplamaz (yalnız fiyat ve lot yazar).
   `strateji.py` (PR #2 dalı) hâlâ %0,05: bu değere çekilmeli (robot dışı açık konu).
 - **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa robot yeni sanal giriş yapmaz (açık pozisyonların takibi sürer).
+- **Parametre aralığı ve tek örnek (TavanRobot v1.25, oturum 02 K2.6):** `PozisyonTL` 1.000-100.000, `GunlukMaks` 0-12,
+  `AcikMaks` 0-20, `PuanKuyrukYuzde` 50-99, `PuanErkenYuzde` 40-99, `FelaketStopYuzde` 0-30, mod parametreleri 0-1 dışındaysa
+  yeni giriş yapılmaz (DUR gibi). Aynı anda ikinci robot örneği çalışırsa (`robot\calisiyor.lock`) ikincisi pasif kalır,
+  hiçbir dosyaya yazmaz.
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)
 
