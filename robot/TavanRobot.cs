@@ -141,7 +141,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.9";
+        private const string Surum = "TavanRobot v1.10";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -228,6 +228,7 @@ namespace Matriks.Lean.Algotrader
             public int Lot, Dolan, EmirKalan; public double Tutar, Tavan, AdvTL, Onumuzde, CikisFiyat = double.NaN;
             public bool Kilitledik;
             public bool GolgeStop;   // v1.7: felaket stopu golge kaydi yapildi (dosyaya yazilmaz)
+            public int EmirKalanK; public double OnumuzdeK, IptalToplam;   // v1.10: kotumser kuyruk modeli (golge), iyimser modelde iptalle dusulen
         }
 
         // ------------------------------------------------------------------ durum
@@ -935,6 +936,7 @@ namespace Matriks.Lean.Algotrader
                 p2.EmirKalan = lot; p2.Onumuzde = tavanda ? h.AlisLot : 0;
                 SanalEmirYaz(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
             }
+            p2.EmirKalanK = p2.EmirKalan; p2.OnumuzdeK = p2.Onumuzde;   // v1.10
             GirisDefterYaz(h, p2.Id, p2.Bacak, "UYGULA", tur == 1 ? h.SinyalOnce : double.NaN, tur == 1 ? h.SinyalOnceT : DateTime.MinValue);
             DurumYap(p2, p2.EmirKalan > 0 ? "kuyrukta" : "acik");
             _poz.Add(p2);
@@ -945,13 +947,15 @@ namespace Matriks.Lean.Algotrader
 
         // Bekleyen kuyruk emirleri: kilitliyken gecen adet once ondekileri eritir; iptaller orantili;
         // en iyi alis tavanin altina inerse kalan emir dolmus sayilir.
+        // v1.10: paralel kotumser model (golge): iptaller once arkamizdaki lotlardan dusulur. Sonuc yalniz loglanir ve
+        // kuyruk_durumu.csv'de tutulur; pozisyon/dolum iyimser (simulatorle ayni) modelden gelir.
         private void KuyrukIlerlet(Hisse h, DateTime tr)
         {
             double top = Veri(h.Sembol, SymbolUpdateField.TotalSize);
             double dv = h.OncekiToplam >= 0 && top >= h.OncekiToplam ? top - h.OncekiToplam : 0;
             h.OncekiToplam = top;
             bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9 && h.AlisFiyat > 0;
-            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Tarih == _gun && x.EmirKalan > 0 && x.Durum != "kapandi").ToList())
+            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Tarih == _gun && (x.EmirKalan > 0 || x.EmirKalanK > 0) && x.Durum != "kapandi").ToList())
             {
                 if (double.IsNaN(p.Onumuzde) && tavanda)
                 {
@@ -959,21 +963,25 @@ namespace Matriks.Lean.Algotrader
                     p.Onumuzde = h.AlisLot;
                     Olay(p.Sembol + " (" + p.Id + ") kuyruk sirasi bilinmiyordu (yeniden baslatma): kuyrugun sonuna konuldu, onde " + (long)p.Onumuzde + " lot");
                 }
+                if (double.IsNaN(p.OnumuzdeK) && tavanda) p.OnumuzdeK = h.AlisLot;
                 if (!tavanda)
                 {
                     if (h.BozukSayac < OnayTur) continue;   // v1.3: bozulma OnayTur ardisik goruntuyle onaylanir
+                    p.EmirKalanK = 0;                       // kilit bozulunca iki modelde de kalan emir dolar
+                    if (p.EmirKalan <= 0) continue;
                     if (h.BozukSayac == 1) h.GolgeBozuk = true;
                     int al0 = p.EmirKalan;
                     p.Dolan += al0; p.Tutar += al0 * p.Tavan; p.EmirKalan = 0;
                     DurumYap(p, "acik");
-                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu", p.Tavan, al0);
+                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu (onde kalan " + (long)Math.Max(0, Sifir(p.Onumuzde)) + ", en iyi alis " + F(h.AlisFiyat) + ")", p.Tavan, al0);
                     PozisyonlariYaz();
                     continue;
                 }
-                if (double.IsNaN(p.Onumuzde)) continue;
+                if (double.IsNaN(p.Onumuzde) || double.IsNaN(p.OnumuzdeK)) continue;
                 double satici = h.OncekiKilit ? dv : 0;
-                if (satici > 0)
+                if (satici > 0 && p.EmirKalan > 0)
                 {
+                    double ondeOnce = p.Onumuzde;
                     double tuk = Math.Min(p.Onumuzde, satici);
                     p.Onumuzde -= tuk;
                     double kalan = satici - tuk;
@@ -982,17 +990,43 @@ namespace Matriks.Lean.Algotrader
                     {
                         p.Dolan += al; p.Tutar += al * p.Tavan; p.EmirKalan -= al;
                         if (p.EmirKalan == 0) DurumYap(p, "acik");
-                        SanalEmirYaz(p, "DOLUM", "kuyruktan " + al + " lot doldu", p.Tavan, al);
+                        // v1.10: dolum denetlenebilsin diye kuyruk muhasebesi
+                        SanalEmirYaz(p, "DOLUM", "kuyruktan " + al + " lot doldu (onde_once " + (long)ondeOnce + ", islem " + (long)satici
+                                     + ", onde_sonra " + (long)p.Onumuzde + ", iptalle dusulen toplam " + (long)p.IptalToplam + ", kotumser modelde kalan " + p.EmirKalanK + ")", p.Tavan, al);
                         PozisyonlariYaz();
                     }
                 }
+                else if (satici > 0) p.Onumuzde = Math.Max(0, p.Onumuzde - satici);
+                if (satici > 0 && p.EmirKalanK > 0)
+                {
+                    double tukK = Math.Min(p.OnumuzdeK, satici);
+                    p.OnumuzdeK -= tukK;
+                    int alK = (int)Math.Min(p.EmirKalanK, Math.Floor(satici - tukK));
+                    if (alK > 0)
+                    {
+                        p.EmirKalanK -= alK;
+                        Olay("GOLGE KotumserDolum: " + p.Sembol + " (" + p.Id + ") kotumser modelde " + alK + " lot doldu, kalan " + p.EmirKalanK
+                             + " (iyimser modelde kalan " + p.EmirKalan + ")");
+                    }
+                }
+                else if (satici > 0) p.OnumuzdeK = Math.Max(0, p.OnumuzdeK - satici);
                 if (h.OncekiAlisTavanda && h.OncekiAlisLot > 0)
                 {
                     double iptal = h.OncekiAlisLot - h.AlisLot - satici;
-                    if (iptal > 0) p.Onumuzde = Math.Max(0, p.Onumuzde - iptal * Math.Min(1.0, p.Onumuzde / h.OncekiAlisLot));
+                    if (iptal > 0)
+                    {
+                        double dus = iptal * Math.Min(1.0, p.Onumuzde / h.OncekiAlisLot);
+                        p.IptalToplam += Math.Min(p.Onumuzde, dus);
+                        p.Onumuzde = Math.Max(0, p.Onumuzde - dus);
+                        // kotumser: iptaller once arkamizdaki lotlardan
+                        double arkadaki = Math.Max(0, h.OncekiAlisLot - p.OnumuzdeK);
+                        p.OnumuzdeK = Math.Max(0, p.OnumuzdeK - Math.Max(0, iptal - arkadaki));
+                    }
                 }
             }
         }
+
+        private static double Sifir(double v) { return double.IsNaN(v) ? 0 : v; }
 
         private void Satis1030(DateTime tr)
         {
@@ -1031,6 +1065,10 @@ namespace Matriks.Lean.Algotrader
                         SanalEmirYaz(p, "IPTAL", "seans sonu: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan);
                         p.EmirKalan = 0;
                     }
+                    if (p.Bacak == "kuyruk" || p.Lot != p.Dolan || p.EmirKalanK > 0)
+                        Olay("Kuyruk modeli " + p.Sembol + " (" + p.Id + "): iyimser dolan " + p.Dolan + "/" + p.Lot + ", GOLGE kotumser dolan " + (p.Lot - p.EmirKalanK)
+                             + "/" + p.Lot);
+                    p.EmirKalanK = 0;
                     if (p.Dolan == 0) { DurumYap(p, "kapandi"); p.CikisNeden = "dolmadi"; p.CikisTarih = _gun; continue; }
                     if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); }
                     else DurumYap(p, "kapanista satilacak");
@@ -1157,7 +1195,7 @@ namespace Matriks.Lean.Algotrader
         // v1.4: pozisyonlar.csv'de olmayan kuyruk durumu ayri dosyada (pozisyonlar.csv bicimi degismez)
         private string KuyrukYolu() { return Path.Combine(KlasorYolu, "robot", "kuyruk_durumu.csv"); }
 
-        private const string KuyrukBaslik = "id;emir_kalan;onumuzde;kilitledik";
+        private const string KuyrukBaslik = "id;emir_kalan;onumuzde;kilitledik;emir_kalan_k;onumuzde_k;iptal_toplam";   // son 3 sutun v1.10
 
         // Gecici dosyaya yazip yerine koyar
         private void DosyaYaz(string yol, string icerik)
@@ -1175,7 +1213,8 @@ namespace Matriks.Lean.Algotrader
             {
                 if (p.Durum == "kapandi") continue;
                 kd.Append(p.Id).Append(';').Append(p.EmirKalan).Append(';').Append(double.IsNaN(p.Onumuzde) ? "" : F(Math.Round(p.Onumuzde)))
-                  .Append(';').Append(p.Kilitledik ? 1 : 0).Append('\n');
+                  .Append(';').Append(p.Kilitledik ? 1 : 0).Append(';').Append(p.EmirKalanK).Append(';')
+                  .Append(double.IsNaN(p.OnumuzdeK) ? "" : F(Math.Round(p.OnumuzdeK))).Append(';').Append(F(Math.Round(p.IptalToplam))).Append('\n');
             }
             var sb = new StringBuilder(PozBaslik + "\n");
             foreach (var p in _poz)
@@ -1244,18 +1283,24 @@ namespace Matriks.Lean.Algotrader
             catch (Exception e) { Olay("kuyruk_durumu.csv okuma hata: " + e.Message); }
             foreach (var p in _poz)
             {
-                if (p.Durum != "kuyrukta" || p.Tarih != _gun) continue;
+                if ((p.Durum != "kuyrukta" && p.Durum != "acik") || p.Tarih != _gun) continue;
                 string[] c;
-                int ek;
+                int ek, ekk;
                 if (d.TryGetValue(p.Id, out c) && int.TryParse(c[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out ek))
                 {
                     p.EmirKalan = ek; p.Onumuzde = Sayi(c[2]); p.Kilitledik = c[3] == "1";
+                    // v1.10 sutunlari (yoksa kotumser model iyimserden baslar)
+                    p.EmirKalanK = c.Length >= 7 && int.TryParse(c[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out ekk) ? ekk : p.EmirKalan;
+                    p.OnumuzdeK = c.Length >= 7 ? Sayi(c[5]) : p.Onumuzde;
+                    p.IptalToplam = c.Length >= 7 && !double.IsNaN(Sayi(c[6])) ? Sayi(c[6]) : 0;
+                    if (p.Durum == "acik" && p.EmirKalanK <= 0) continue;
                     Olay(p.Sembol + " (" + p.Id + ") kuyruk durumu geri yuklendi: kalan " + p.EmirKalan + " lot, onde "
                          + (double.IsNaN(p.Onumuzde) ? "bilinmiyor" : ((long)p.Onumuzde).ToString(CultureInfo.InvariantCulture)) + " (kapali kalinan surede dolum sayilmadi)");
                 }
-                else
+                else if (p.Durum == "kuyrukta")
                 {
                     p.EmirKalan = Math.Max(0, p.Lot - p.Dolan); p.Onumuzde = double.NaN;
+                    p.EmirKalanK = p.EmirKalan; p.OnumuzdeK = double.NaN;
                     Olay(p.Sembol + " (" + p.Id + ") kuyruk durumu dosyada yok: kalan " + p.EmirKalan + " lot sayildi, kuyruk sirasi ilk kilitli turda belirlenecek");
                 }
             }

@@ -85,3 +85,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** 8 ve 9 Ara KTLEV 10:30'da satılıp aynı gün daha pahalıya yeniden alındı; 8 Ara BIGEN'de iki pozisyon aynı anda açıktı. KURALLAR bu durumu ne yasaklıyor ne tanımlıyordu.
 - **Kategori:** gölge parametre + KURALLAR uyumu (belgeleme).
 - **Davranış değişikliği:** Yok.
+
+### v1.10 (2026-12-10) — E1.8: kuyruk dolumu denetlenebilir, kötümser model gölgede
+- **Ne değişti:**
+  - DOLUM açıklamasına kuyruk muhasebesi eklendi: `onde_once`, `islem` (iki tur arası TotalSize farkı), `onde_sonra`, `iptalle dusulen toplam` (iyimser modelin iptal varsayımıyla önümüzden düştüğü lot), `kotumser modelde kalan`. Kilit bozulma dolumunda önde kalan lot ve en iyi alış yazılır. (`sanal_emirler.csv` sütunları aynı; yalnız serbest metin `aciklama`.)
+  - **Gölge kötümser model:** iptaller önce arkamızdaki lotlardan düşülür; dolumlar "GOLGE KotumserDolum" satırıyla loglanır, 18:00'de "Kuyruk modeli: iyimser dolan X/lot, GOLGE kötümser dolan Y/lot" satırı yazılır. Pozisyon ve dolum yine iyimser (akşam simülatörüyle aynı) modelden gelir.
+  - `kuyruk_durumu.csv` sonuna üç sütun eklendi: `emir_kalan_k;onumuzde_k;iptal_toplam` (v1.4 dosyası; eski 4 sütunlu dosya okunabilir).
+- **Neden:** 8 Ara KTLEV'de 10,97 milyon lot öndeyken 22 sn'de dolum; orantılı iptal varsayımı doğrulanamıyordu ve DOLUM satırı bunu denetlemeye yetmiyordu. Modeli değiştirmek simülatörden ayrışmak demek (strateji/ölçüm kararı), bu yüzden kötümser model yalnız gölgede.
+- **Kategori:** loglama + gölge model.
+- **Davranış değişikliği:** Yok.
