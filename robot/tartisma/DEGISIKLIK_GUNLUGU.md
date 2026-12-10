@@ -181,3 +181,42 @@ Ali, oturum 01 `RAPOR.md`'deki "Ali'nin karar vermesi gereken konular" tablosund
   - Değişmeyenler (hakem önerisiyle): `OnayTur = 1`, `KapanisTavanKontrol = 0`, `AyniHisseAcikkenGiris = 1` (2 hafta gölge satırları izlenecek), `RiskModu = 0` (önce stop ızgarası), `DuvarMinKat = 2`, 10:15 geç açılış kesimi.
 - **Kategori:** strateji kararı (Ali) + KURALLAR uyumu.
 - **Davranış değişikliği:** Var: açılışın ilk 30 saniyesindeki erken girişler yapılmaz (7 Ara UFUK gibi). Diğer her şey v1.18 ile aynı.
+
+## Oturum 02 (2026-12-10/11, tartisma/oturum_02/)
+
+Girdi: `senaryolar.md` (Eleştirmen, S2.1-S2.19), `savunma.md`, `kararlar.md` (Hakem; uygulama paketi K2.1-K2.10).
+Ortak kural: mod parametrelerinin hepsi varsayılan 0; normal günde alım-satım kararları v1.19 ile aynı. Yeni bilgi
+`<gün>\golge.csv`, `olaylar.txt` ve yeni dosyalara yazılır; `pozisyonlar.csv`, `sanal_emirler.csv`, `puanlar.csv`,
+`kuyruk_durumu.csv` sütunları ve hazırlık biçimi değişmedi (yalnız açıklama/neden/not metinleri uzayabilir).
+Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istisnası kilit, dolum ya da giriş kararını atlatmaz.
+
+### v1.20 (2026-12-10) — K2.1: kuyruk izi altyapısı ve erime izleme
+- **Senaryo:** S2.1 (Eleştirmenin 1. sorusu), S2.2, S2.7; Savunucunun a8, a9 önerileri.
+- **Ne değişti:**
+  - Yeni iç sınıflar `KuyrukAn` (zaman, tavandaki alış lotu, toplam adet) ve `GolgeKayit` (pozisyon başına gölge kural
+    kaydı; K2.2, K2.3, K2.10 kullanır). `Hisse`'ye kilit dönemi alanları (`KIz` ≤ 35 sn iz, `KilitAktif`, `KilitBas`,
+    `KilitBitis`, `KilitSure`, `ZirveLot`, `SonIslemZaman`, `IzSatir`...), `Poz`'a `OndeGiris` ve `Golge` listesi. Hepsi
+    yalnız bellekte.
+  - Yeni `KuyrukIzi` (`SeansIci`'de `KuyrukIlerlet`'ten hemen sonra, kendi `try`'ında): kilit dönemini, zirveyi, izi ve
+    `SonIslemZaman`'ı (TotalSize arttığı tutarlı tur) günceller. `KuyrukIlerlet` bu turun adet artışını `h.SonDv`'ye
+    yazar (yalnız atama, dolum aritmetiği aynı).
+  - Yeni `KuyrukOlcu`: ortak metrikler (`satis_pencere`, `pencere_sn`, `baski`, `erime`, `hiz5`, `bitis_sn`); `yetisir`
+    için kod sabiti `YetismeMs = 1500`.
+  - `olaylar.txt` IZ satırları (yalnız hissede dolmuş ya da bekleyen emri olan açık pozisyon varken, hisse başına günde
+    en fazla 12, aşılınca bir kez "IZ siniri"): `IZ Kuyruk %50: ...` (kilit dönemi başına bir kez), `IZ Kuyruk bitti: ...`,
+    `IZ Kilit yeniden: ...` (bitişten sonraki 60 sn içinde).
+  - Kilit bozulurken DOLUM açıklamasına (`sanal_emirler.csv`, yalnız metin): `giris onde O` (yeniden başlatmadan sonra
+    `?`), `iptalle dusulen toplam I`, `giristen N sn`, `kilit suresi N sn`.
+  - `GOLGE FelaketStop` satırına `, en iyi alista L lot (pozisyon D lot)`.
+  - `GolgeYaz` ve `golge.csv` başlığı (kararlar.md'deki 25 sütun). Bu sürüm dosyaya henüz yazmaz.
+- **Hakem tasarımından küçük fark:** Kilit dönemi `!h.OncekiKilit` yerine `KilitAktif` bayrağıyla izlenir ve "kuyruk
+  bitti" yalnız en iyi alış tavanın altına inince sayılır (hakemin metnindeki tanım). Kilitli görünmeyen ama alışı
+  tavanda kalan tek tur (yırtık/toplama görüntüsü) dönemi bitirip `KilitBas`'ı sıfırlamasın diye. Normal akışta aynı.
+- **Tanım uyumu (`strateji.py`, PR #2 dalı `kayit/strateji.py`):** `erime` aynı (kilit içi zirveye göre). `baski`:
+  simülatör son 30 sn'deki tavan fiyatlı, satıcı yönlü (BidAsk=2) işlem adedini kullanır ve pencereyi kilit başıyla
+  sınırlamaz; robotta işlem yönü yok, kilitliyken bütün işlemler tavandan ve satıcı yönlü olduğu için pencere kilit
+  başından kesilir (kilitten önceki tavan satışları sayılmaz). Fark yalnız kilidin ilk 30 sn'sinde; K2.2 tetiği zaten
+  `pencere_sn ≥ 10` ister. Simülatörde `pencere_sn` koşulu yok.
+- **Kategori:** loglama / izleme.
+- **Davranış değişikliği:** Yok. Yalnız yeni log satırları ve açıklama metni. Bellek: izlenen hisse başına ≤ ~70 kayıt.
+- **Yeni parametre:** Yok (kod sabiti `YetismeMs = 1500`).

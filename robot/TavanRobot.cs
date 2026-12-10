@@ -23,7 +23,9 @@
 //    (FelaketStopYuzde, GunlukZararLimitTL, ToplamMaruziyetMaksTL, GeceMaruziyetMaksTL), KapanisTavanKontrol,
 //    AyniHisseAcikkenGiris. Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
 //  - C:\TavanData\robot\DUR dosyasi varsa yeni sanal giris yok; robot\yarim_gunler.txt yarim gun seans bitisini verir.
-// Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv, giris_defter.csv (v1.5) ve
+//  - Oturum 02 (v1.20+): acik pozisyonlu hissede kuyruk izi ("IZ ..." satirlari: %50 erime, kuyruk bitti, kilit yeniden);
+//    golge kurallarin tetik/sonuc satirlari <tarih>\golge.csv'de (id ile pozisyonlar.csv'ye baglanir; robot\golge_degerlendir.py).
+// Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv, giris_defter.csv (v1.5), golge.csv (v1.20) ve
 // robot\pozisyonlar.csv, robot\kuyruk_durumu.csv (v1.4).
 // Kurulum: IQ Algo'da "TavanRobot" adli yeni strateji acin, editorun TAMAMINI bu dosyayla degistirin,
 // derleyin; Symbol = THYAO, diger alanlar varsayilan. TavanKayit ile birlikte calisir.
@@ -148,7 +150,11 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.19";
+        private const string Surum = "TavanRobot v1.20";
+
+        // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
+        // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
+        private const double YetismeMs = 1500;
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -208,6 +214,17 @@ namespace Matriks.Lean.Algotrader
 
         private class FiyatAn { public DateTime T; public double P; }
 
+        // v1.20 (K2.1): kilitli turlarda tavandaki alis lotu ve toplam islem adedi (kuyruk izi; yalniz bellekte)
+        private class KuyrukAn { public DateTime T; public double Lot, Top; }
+
+        // v1.20 (K2.1): pozisyon basina golge kural kaydi (yalniz bellekte; gun asiri sonuc id ile robot disinda birlestirilir)
+        private class GolgeKayit
+        {
+            public string Kural; public DateTime Zaman; public double Fiyat = double.NaN; public int Lot, Kalan;
+            public bool Yetisir = true; public double KuyrukSonra, BozulmaSonra;
+            public bool AraYazildi;
+        }
+
         private class Hisse
         {
             public string Sembol;
@@ -228,6 +245,13 @@ namespace Matriks.Lean.Algotrader
             public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
             public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
             public bool GolgeKilit, GolgeBozuk;          // OnayTur golge kontrolu (bir sonraki goruntude bakilir)
+            // v1.20 (K2.1) kuyruk izi: kilit donemi (KilitBas kilit bozulunca korunur, bir sonraki kilitte yenilenir)
+            public List<KuyrukAn> KIz = new List<KuyrukAn>();
+            public bool KilitAktif, Iz50Log, IzSinirLog;
+            public DateTime KilitBas = DateTime.MinValue, KilitBitis = DateTime.MinValue;
+            public double ZirveLot, KilitSure = double.NaN, SonDv;
+            public int IzSatir;
+            public DateTime SonIslemZaman = DateTime.MinValue;   // TotalSize'in son arttigi tutarli tur
         }
 
         private class Poz
@@ -237,6 +261,8 @@ namespace Matriks.Lean.Algotrader
             public bool Kilitledik;
             public bool GolgeStop;   // v1.7: felaket stopu golge kaydi yapildi (dosyaya yazilmaz)
             public int EmirKalanK; public double OnumuzdeK, IptalToplam;   // v1.10: kotumser kuyruk modeli (golge), iyimser modelde iptalle dusulen
+            public double OndeGiris = double.NaN;                          // v1.20: giris anindaki onde lot (dosyaya yazilmaz)
+            public List<GolgeKayit> Golge = new List<GolgeKayit>();        // v1.20: golge kural kayitlari (dosyaya yazilmaz)
         }
 
         // ------------------------------------------------------------------ durum
@@ -793,6 +819,8 @@ namespace Matriks.Lean.Algotrader
                     if (!h.DefterOk) continue;   // derinlik okunamadi: kilit/dolum karari verme
                     GolgeOnayBak(h);
                     KuyrukIlerlet(h, tr);
+                    // v1.20: kuyruk izi ve golge kurallar yalniz kayit yazar; istisnalari asagidaki karar adimlarini atlatmasin
+                    try { KuyrukIzi(h, tr); } catch (Exception e) { IstisnaYaz("KuyrukIzi " + s, e); }
                     FelaketStopBak(h, tr);
                     if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
                     else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < _surekliBitis.Subtract(new TimeSpan(0, 30, 0))) SinyalBak(h, tr);
@@ -877,7 +905,8 @@ namespace Matriks.Lean.Algotrader
                 else if (!p.GolgeStop)
                 {
                     p.GolgeStop = true;
-                    Olay("GOLGE FelaketStop: " + m + "; RiskModu=1 olsaydi " + F(fiyat) + "'den satilirdi.");
+                    Olay("GOLGE FelaketStop: " + m + "; RiskModu=1 olsaydi " + F(fiyat) + "'den satilirdi, en iyi alista " + (long)h.AlisLot
+                         + " lot (pozisyon " + p.Dolan + " lot).");
                 }
             }
         }
@@ -1068,6 +1097,7 @@ namespace Matriks.Lean.Algotrader
                 SanalEmirYaz(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
             }
             p2.EmirKalanK = p2.EmirKalan; p2.OnumuzdeK = p2.Onumuzde;   // v1.10
+            p2.OndeGiris = p2.Onumuzde;                                  // v1.20: bozulma DOLUM aciklamasi icin
             GirisDefterYaz(h, p2.Id, p2.Bacak, "UYGULA", tur == 1 ? h.SinyalOnce : double.NaN, tur == 1 ? h.SinyalOnceT : DateTime.MinValue);
             DurumYap(p2, p2.EmirKalan > 0 ? "kuyrukta" : "acik");
             _poz.Add(p2);
@@ -1085,6 +1115,7 @@ namespace Matriks.Lean.Algotrader
             double top = Veri(h.Sembol, SymbolUpdateField.TotalSize);
             double dv = h.OncekiToplam >= 0 && top >= h.OncekiToplam ? top - h.OncekiToplam : 0;
             h.OncekiToplam = top;
+            h.SonDv = dv;   // v1.20: kuyruk izi icin (yalniz kayit)
             bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9 && h.AlisFiyat > 0;
             foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Tarih == _gun && (x.EmirKalan > 0 || x.EmirKalanK > 0) && x.Durum != "kapandi").ToList())
             {
@@ -1104,7 +1135,8 @@ namespace Matriks.Lean.Algotrader
                     int al0 = p.EmirKalan;
                     p.Dolan += al0; p.Tutar += al0 * p.Tavan; p.EmirKalan = 0;
                     DurumYap(p, "acik");
-                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu (onde kalan " + (long)Math.Max(0, Sifir(p.Onumuzde)) + ", en iyi alis " + F(h.AlisFiyat) + ")", p.Tavan, al0);
+                    SanalEmirYaz(p, "DOLUM", "kilit bozulurken kalan " + al0 + " lot doldu (onde kalan " + (long)Math.Max(0, Sifir(p.Onumuzde)) + ", en iyi alis " + F(h.AlisFiyat)
+                                 + BozulmaEk(p, h, tr) + ")", p.Tavan, al0);
                     PozisyonlariYaz();
                     continue;
                 }
@@ -1158,6 +1190,166 @@ namespace Matriks.Lean.Algotrader
         }
 
         private static double Sifir(double v) { return double.IsNaN(v) ? 0 : v; }
+
+        // ------------------------------------------------------------------ kuyruk izi ve golge kurallar (v1.20+, oturum 02)
+
+        // v1.20 (K2.1): kilit donemi, zirve kuyruk, 35 sn'lik kuyruk izi ve IZ satirlari. KuyrukIlerlet'ten sonra, yalniz tutarli
+        // turda cagrilir. Kilit donemi kilitle baslar, en iyi alis tavanin altina inince biter; kilitli gorunmeyen ama alisi
+        // tavanda kalan tur (yirtik/toplama goruntusu) donemi bitirmez. KilitBas bozulmada korunur, bir sonraki kilitte yenilenir.
+        private void KuyrukIzi(Hisse h, DateTime tr)
+        {
+            if (h.SonDv > 0) h.SonIslemZaman = tr;
+            bool alisTavanda = h.AlisFiyat > 0 && Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9;
+            if (h.Kilit && !h.KilitAktif)
+            {
+                if (h.KilitBitis != DateTime.MinValue && (tr - h.KilitBitis).TotalSeconds < 60 && IzPozVar(h))
+                    IzYaz(h, "Kilit yeniden: " + h.Sembol + " (bitisten " + F(Math.Round((tr - h.KilitBitis).TotalSeconds, 1)) + " sn sonra), kuyruk " + (long)h.AlisLot);
+                h.KilitAktif = true; h.KilitBas = tr; h.ZirveLot = h.AlisLot; h.KIz.Clear(); h.Iz50Log = false;
+            }
+            if (h.KilitAktif && h.Kilit)
+            {
+                if (h.AlisLot > h.ZirveLot) h.ZirveLot = h.AlisLot;
+                h.KIz.Add(new KuyrukAn { T = tr, Lot = h.AlisLot, Top = h.OncekiToplam });
+                var sinir = tr.AddSeconds(-35);
+                int k = 0;
+                while (k < h.KIz.Count && h.KIz[k].T < sinir) k++;
+                if (k > 0) h.KIz.RemoveRange(0, k);
+                if (!h.Iz50Log && h.ZirveLot > 0 && h.AlisLot <= 0.5 * h.ZirveLot && IzPozVar(h))
+                {
+                    h.Iz50Log = true;
+                    double sp, pen, bas, eri, hz, bit;
+                    bool ok = KuyrukOlcu(h, out sp, out pen, out bas, out eri, out hz, out bit);
+                    IzYaz(h, "Kuyruk %50: " + h.Sembol + " zirve " + (long)h.ZirveLot + " -> " + (long)h.AlisLot + " (kilit "
+                          + h.KilitBas.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "'den beri, " + F(Math.Round((tr - h.KilitBas).TotalMinutes, 1)) + " dk), "
+                          + (ok ? Fb(pen, 0) + " sn satis " + Fb(sp, 0) + " (baski " + Fb(bas, 2) + "), hiz " + Fb(hz, 1) + " lot/sn, bitis ~" + Fb(bit, 0) + " sn" : "olcu yok")
+                          + "; pozisyon " + PozOzet(h));
+                }
+            }
+            else if (h.KilitAktif && !alisTavanda)
+            {
+                h.KilitAktif = false;
+                h.KilitSure = (tr - h.KilitBas).TotalSeconds;
+                h.KilitBitis = tr;
+                if (IzPozVar(h))
+                    IzYaz(h, "Kuyruk bitti: " + h.Sembol + " " + tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + ", kilit suresi " + F(Math.Round(h.KilitSure / 60.0, 2))
+                          + " dk, zirve " + (long)h.ZirveLot + ", son kilitli kuyruk " + (h.KIz.Count > 0 ? (long)h.KIz[h.KIz.Count - 1].Lot : 0L)
+                          + ", simdi en iyi alis " + F(h.AlisFiyat) + " (lot " + (long)h.AlisLot + "), son " + F(h.Son) + "; pozisyon " + PozOzet(h));
+            }
+        }
+
+        // v1.20 (K2.1): ortak metrikler (kararlar.md "Ortak metrik tanimlari"). Yalniz kilit doneminde, iz en az 2 kayitsa.
+        // satisP: son 30 sn'de (kilit daha kisaysa kilit basindan beri) TotalSize artisi (kilitliyken her islem tavandan, satici
+        // yonlu); baski = satisP / kuyruk; erime = 1 - kuyruk / zirve; hiz5: son ~5 sn'de kuyrugun net azalma hizi (lot/sn,
+        // islem + iptal - yeni alis; negatifse kuyruk buyuyor); bitis = kuyruk / hiz5 (hiz5 > 0 ise): butun tavan kuyrugunun bitisi.
+        private bool KuyrukOlcu(Hisse h, out double satisP, out double pencere, out double baski, out double erime, out double hiz5, out double bitis)
+        {
+            satisP = pencere = baski = erime = hiz5 = bitis = double.NaN;
+            if (h.KIz.Count < 2) return false;
+            var son = h.KIz[h.KIz.Count - 1];
+            KuyrukAn ilk = null, bes = null;
+            foreach (var a in h.KIz)
+            {
+                if (ilk == null && a.T >= son.T.AddSeconds(-30)) ilk = a;
+                if (a.T <= son.T.AddSeconds(-5)) bes = a;
+            }
+            if (ilk == null) ilk = son;
+            if (bes == null) bes = h.KIz[0];
+            pencere = (son.T - ilk.T).TotalSeconds;
+            satisP = ilk.Top > 0 && son.Top > 0 ? Math.Max(0, son.Top - ilk.Top) : double.NaN;
+            double kuyruk = son.Lot;
+            baski = kuyruk > 0 && !double.IsNaN(satisP) ? satisP / kuyruk : double.NaN;
+            erime = h.ZirveLot > 0 ? 1 - kuyruk / h.ZirveLot : double.NaN;
+            double dt = (son.T - bes.T).TotalSeconds;
+            hiz5 = dt >= 1 ? (bes.Lot - son.Lot) / dt : double.NaN;
+            bitis = hiz5 > 0 ? kuyruk / hiz5 : double.NaN;
+            return true;
+        }
+
+        private static bool YetisirMi(double bitis) { return double.IsNaN(bitis) || bitis >= YetismeMs / 1000.0; }
+
+        // IZ satirlari yalniz bu hissede dolmus ya da bekleyen emri olan acik pozisyon varken yazilir
+        private bool IzPozVar(Hisse h)
+        {
+            return _poz.Any(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && (x.Dolan > 0 || x.EmirKalan > 0));
+        }
+
+        private string PozOzet(Hisse h)
+        {
+            return string.Join(" ", _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && (x.Dolan > 0 || x.EmirKalan > 0))
+                                        .Select(x => x.Id + "(" + x.Dolan + "/" + x.EmirKalan + ")").ToArray());
+        }
+
+        // Hisse basina gunde en fazla 12 IZ satiri
+        private void IzYaz(Hisse h, string m)
+        {
+            if (h.IzSatir >= 12)
+            {
+                if (!h.IzSinirLog) { h.IzSinirLog = true; Olay("IZ siniri: " + h.Sembol + " icin bugun 12 IZ satiri yazildi, baskasi yazilmayacak."); }
+                return;
+            }
+            h.IzSatir++;
+            Olay("IZ " + m);
+        }
+
+        // v1.20 (K2.1): kilit bozulurken DOLUM aciklamasina ek: giris anindaki onde lot, iptalle dusulen, giristen ve kilitten gecen sure
+        private string BozulmaEk(Poz p, Hisse h, DateTime tr)
+        {
+            try
+            {
+                TimeSpan gs;
+                string giristen = p.Tarih == _gun && TimeSpan.TryParse(p.GirisSaat ?? "", CultureInfo.InvariantCulture, out gs)
+                    ? F(Math.Round((tr.TimeOfDay - gs).TotalSeconds)) : "?";
+                return ", giris onde " + (double.IsNaN(p.OndeGiris) ? "?" : ((long)p.OndeGiris).ToString(CultureInfo.InvariantCulture))
+                       + ", iptalle dusulen toplam " + (long)p.IptalToplam + ", giristen " + giristen + " sn, kilit suresi "
+                       + (h.KilitBas != DateTime.MinValue ? F(Math.Round((tr - h.KilitBas).TotalSeconds)) : "?") + " sn";
+            }
+            catch (Exception) { return ""; }
+        }
+
+        private const string GolgeBaslik = "zaman;id;sembol;kural;olay;durum;dolan;emir_kalan;tavan;golge_fiyat;golge_lot;alis_lot;zirve_lot;kilit_sn;"
+                                           + "satis_pencere;pencere_sn;baski;erime;hiz5;bitis_sn;yetisir;son;gercek_fiyat;fark_tl;aciklama";
+
+        // v1.20 (K2.1): <gun>\golge.csv yazicisi (yeni dosya; yalniz olay aninda yazilir). p ya da h null olabilir; bos alan bos yazilir.
+        // Metrik sutunlari KuyrukOlcu'dan (hisse kilit donemindeyse). golgeLot < 0 bos yazilir. tavan: bugunku tavan (yoksa pozisyonun).
+        private void GolgeYaz(Poz p, Hisse h, string kural, string olay, double golgeFiyat, int golgeLot, double gercekFiyat, double farkTL, string aciklama)
+        {
+            var simdi = TrSimdi();
+            double sp = double.NaN, pen = double.NaN, bas = double.NaN, eri = double.NaN, hz = double.NaN, bit = double.NaN, ksn = double.NaN;
+            bool olcu = false;
+            if (h != null)
+            {
+                if (h.KilitAktif) { olcu = KuyrukOlcu(h, out sp, out pen, out bas, out eri, out hz, out bit); ksn = (simdi - h.KilitBas).TotalSeconds; }
+                else if (!double.IsNaN(h.KilitSure)) ksn = h.KilitSure;
+            }
+            double tavan = h != null && h.Tavan > 0 ? h.Tavan : (p != null ? p.Tavan : double.NaN);
+            var sb = new StringBuilder();
+            sb.Append(simdi.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(';')
+              .Append(p != null ? p.Id : "").Append(';').Append(p != null ? p.Sembol : (h != null ? h.Sembol : "")).Append(';')
+              .Append(kural).Append(';').Append(olay).Append(';')
+              .Append(p != null ? p.Durum : "").Append(';')
+              .Append(p != null ? p.Dolan.ToString(CultureInfo.InvariantCulture) : "").Append(';')
+              .Append(p != null ? p.EmirKalan.ToString(CultureInfo.InvariantCulture) : "").Append(';')
+              .Append(Fb(tavan, 4)).Append(';').Append(Fb(golgeFiyat, 4)).Append(';')
+              .Append(golgeLot >= 0 ? golgeLot.ToString(CultureInfo.InvariantCulture) : "").Append(';')
+              .Append(h != null && h.DefterOk ? F(h.AlisLot) : "").Append(';').Append(h != null && h.ZirveLot > 0 ? F(h.ZirveLot) : "").Append(';')
+              .Append(Fb(ksn, 1)).Append(';').Append(Fb(sp, 0)).Append(';').Append(Fb(pen, 1)).Append(';').Append(Fb(bas, 4)).Append(';')
+              .Append(Fb(eri, 4)).Append(';').Append(Fb(hz, 2)).Append(';').Append(Fb(bit, 1)).Append(';')
+              .Append(olcu ? (YetisirMi(bit) ? "1" : "0") : "").Append(';')
+              .Append(h != null && h.Son > 0 ? F(h.Son) : "").Append(';').Append(Fb(gercekFiyat, 4)).Append(';').Append(Fb(farkTL, 2)).Append(';')
+              .Append((aciklama ?? "").Replace(';', ',').Replace('\n', ' ')).Append('\n');
+            string yol = Path.Combine(GunKlasoru(), "golge.csv");
+            lock (_kilit)
+            {
+                try
+                {
+                    bool yeni = !File.Exists(yol);
+                    File.AppendAllText(yol, (yeni ? GolgeBaslik + "\n" : "") + sb.ToString(), new UTF8Encoding(false));
+                }
+                catch (Exception e) { Olay("golge.csv yazma hata: " + e.Message); }
+            }
+        }
+
+        private static string Fb(double v, int ondalik) { return double.IsNaN(v) || double.IsInfinity(v) ? "" : F(Math.Round(v, ondalik)); }
 
         private void Satis1030(DateTime tr)
         {
