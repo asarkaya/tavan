@@ -133,3 +133,8 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
   zirve ≥ 2 × dolan) ise "tavandan satılırdı" (min(dolan, kuyruk) lot). Tahmini kuyruk bitişi 1,5 sn'den kısaysa
   "yarış kaybedilebilir" diye ayrı gruplanır. §6'daki "erime, baskı çıkışları eklenmedi" kararı geçerli; gölge yalnız
   canlı veriyle yeniden ölçer.
+- **Kalan kuyruk emri iptali (`IptalModu`, v1.22, K2.3):** bugünkü kuyruk emrinin kalanı, bütün tavan kuyruğunun tahmini
+  bitişi (kuyruk / son 5 sn net azalma hızı) ≤ 10 sn (`IptalBitisSn`) ya da baskı ≥ 0,30 olunca "iptal edilirdi".
+  Sonra kuyruktan ve bozulmada dolan lot sayılır; aynı gün çıkışta `fark_tl = (çıkış − tavan) × (iptal olsaydı
+  alınmayacak lot)`, negatif = iptal zararı önlerdi. Bozulmada kalan emrin tavandan dolması borsa kuralına uygundur
+  (kararlar.md §1); kural yalnız korumayı ölçer.

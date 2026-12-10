@@ -246,3 +246,28 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Yeni parametreler:** `ErimeCikisModu = 0`, `ErimeBaskiYuzde = 30`, `ErimeYuzde = 30`.
 - **Yeni satırlar:** `GOLGE ErimeCikis`, `GOLGE ErimeCikis sonuc`; `golge.csv` kuralları `ERIME_BASKI`, `ERIME_ERIME`
   (olay TETIK, ARA, SONUC_1800, SONUC). KURALLAR.md'ye §8 (gölge kurallar) eklendi.
+
+### v1.22 (2026-12-10) — K2.3: gölge kalan kuyruk emri iptali (Ali'nin 2. örneği)
+- **Senaryo:** S2.2 (kısmi dolum + çözülme; EGEPO 9 Ara), S2.7 ile ilgili.
+- **Ne değişti:**
+  - Yeni `KuyrukIptalGolge` (`ErimeCikisBak`'tan sonra, kendi `try`'ında). Kapsam: bugünkü `EmirKalan > 0` emirler,
+    hisse kilitli. Kurallar: `IPTAL_BITIS` (`hiz5 > 0`, `bitis_sn ≤ IptalBitisSn`, `pencere_sn ≥ 3`) ve `IPTAL_BASKI`
+    (K2.2'deki baskı koşulu, aynı `ErimeBaskiYuzde`). **Hakem düzeltmesi uygulandı:** bitiş `Onumuzde / hız` değil,
+    bütün tavan kuyruğunun `kuyruk / hiz5` süresi.
+  - Mod 0: `GOLGE KuyrukIptal: X (id) kural BITIS, kalan K lot (dolan D), onde O, kuyruk A, hiz H lot/sn, kuyruk bitisi ~N
+    sn, baski b, yetisir evet/hayir; IptalModu=1 olsaydi kalan K lot iptal edilirdi.` + `golge.csv` TETIK
+    (`golge_lot = K`, `golge_fiyat = tavan`).
+  - `KuyrukIlerlet`'e iki kanca (yalnız sayaç; dolum aritmetiği aynı): kuyruktan dolumda `KuyrukSonra += al`, bozulmada
+    `BozulmaSonra += al0` ve `GOLGE KuyrukIptal sonuc: X (id) bozulmada dolan al0 lot iptal olsaydi dolmazdi (tetikten N sn
+    sonra, kural ...)`.
+  - 18:00 (`SeansSonu`, IPTAL satırından önce): SONUC_1800 "tetikte kalan K; sonra kuyruktan a, bozulmada b doldu,
+    dolmayan c; 18:00 kilitli/degil" + olaylar özet satırı. Aynı gün `Kapat`: SONUC (`golge_lot = a + b`,
+    `fark_tl = (gercek_fiyat − tavan) × (a + b)`; negatif = iptal zararı önlerdi, pozitif = kârı kaçırırdı).
+  - Mod 1 (Ali açarsa): yalnız `yetisir = 1` ise `IPTAL` sanal emri, `EmirKalan = EmirKalanK = 0`; `Dolan == 0` ise durum
+    `kapandi`, `cikis_neden = "iptal (kuyruk bitisi)"` (baskı kuralında "iptal (kuyruk baskisi)"), değilse `acik`. Yarış
+    kaybedilecekse "iptal yetismezdi". Günlük giriş sayısı geri alınmaz.
+- **Yorum:** "Emir başına bir kez" iki kural için ayrı ayrı uygulandı (K2.2 gibi), iki tetik ayrı değerlendirilebilsin.
+- **Kategori:** gölge parametre.
+- **Davranış değişikliği:** Yok (mod 0). İyimser/kötümser dolum sonuçları aynı (kancalar yalnız gölge sayacını artırır).
+- **Yeni parametreler:** `IptalModu = 0`, `IptalBitisSn = 10`.
+- **Yeni satırlar:** `GOLGE KuyrukIptal`, `GOLGE KuyrukIptal sonuc`; `golge.csv` kuralları `IPTAL_BITIS`, `IPTAL_BASKI`.
