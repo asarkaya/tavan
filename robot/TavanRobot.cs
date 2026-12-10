@@ -103,7 +103,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.3";
+        private const string Surum = "TavanRobot v1.4";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -203,6 +203,8 @@ namespace Matriks.Lean.Algotrader
         private readonly Dictionary<string, double> _endeksAcilis = new Dictionary<string, double>();
         private bool _hazirlikVar, _puanlandi, _seansSonuIslendi, _kapanisOkundu, _satis1030Islendi, _hazirlikYokLog;
         private bool _tabanAlindi, _acilisToplandi, _piyasaAcik, _piyasaKapaliLog;
+        private bool _gecBaslatma;            // v1.4: acilis seansi izlenemedi (gun ici yeniden baslatma)
+        private string _egitimSonu = "";      // v1.4: hazirlik egitim sonu = onceki islem gunu (D+1 bayatlik kontrolu)
         private double _mAcilisTavan = double.NaN, _xu100Acilis = double.NaN, _xutumAcilis = double.NaN;
         private readonly StringBuilder _puanSatir = new StringBuilder();
         private int _gunlukGiris, _tik, _nabizDk = -1;
@@ -249,10 +251,17 @@ namespace Matriks.Lean.Algotrader
                 var t = tr.TimeOfDay;
                 Nabiz(tr);
                 if (tr.DayOfWeek == System.DayOfWeek.Saturday || tr.DayOfWeek == System.DayOfWeek.Sunday) return;
-                if (!_hazirlikVar && t < new TimeSpan(10, 0, 0) && (tr - _sonHazirlikDeneme).TotalSeconds > 60) HazirlikYukle(tr);
+                // v1.4: hazirlik saatten bagimsiz yuklenir (gun ici yeniden baslatmada da islem gunu ve egitim sonu bilinsin)
+                if (!_hazirlikVar && (tr - _sonHazirlikDeneme).TotalSeconds > 60) HazirlikYukle(tr);
                 if (t >= new TimeSpan(9, 50, 0) && t < new TimeSpan(9, 54, 0) && !_tabanAlindi) TabanAl();
                 if (t >= new TimeSpan(9, 55, 30) && t < new TimeSpan(10, 0, 0) && _tik % 2 == 0) AcilisSeansiTopla();
-                if (t >= new TimeSpan(10, 0, 0) && t < new TimeSpan(10, 15, 0)) AcilislariBelirle(tr);
+                // v1.4: 10:15'ten sonra baslatilan robot da acilis dalina girer (gec baslatma: pozisyonlar izlenir)
+                if (t >= new TimeSpan(10, 0, 0) && (t < new TimeSpan(10, 15, 0) || !_puanlandi)) AcilislariBelirle(tr);
+                if (_gecBaslatma && !_piyasaAcik && _hazirlikVar)
+                {
+                    _piyasaAcik = true;
+                    Olay("Gec baslatma: hazirlik yuklendi, bugun islem gunu sayildi; acik pozisyonlar izleniyor.");
+                }
                 if (!_piyasaAcik) return;
                 if (t >= new TimeSpan(10, 0, 0) && t < new TimeSpan(18, 0, 0)) SeansIci(tr);
                 if (t >= new TimeSpan(10, 30, 0) && !_satis1030Islendi) Satis1030(tr);
@@ -283,14 +292,16 @@ namespace Matriks.Lean.Algotrader
             Directory.CreateDirectory(GunKlasoru());
             _hisse.Clear(); _hazir.Clear(); _endeksAcilis.Clear(); _puanSatir.Clear();
             _hazirlikVar = _puanlandi = _seansSonuIslendi = _kapanisOkundu = _satis1030Islendi = _hazirlikYokLog = false;
-            _tabanAlindi = _acilisToplandi = _piyasaAcik = _piyasaKapaliLog = false;
+            _tabanAlindi = _acilisToplandi = _piyasaAcik = _piyasaKapaliLog = _gecBaslatma = false;
+            _egitimSonu = "";
             _mAcilisTavan = _xu100Acilis = _xutumAcilis = double.NaN;
             _gunlukGiris = 0;
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
             if (tr.TimeOfDay > new TimeSpan(9, 50, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
-                Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok, pozisyonlar aksam Yahoo ile degerlenecek.");
+                Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
+                     + " kuyruktaki emirler, 10:30 satislari ve 18:00 karari izlenecek, D+1 bekleyenler 18:00'de 'karar verilemedi' diye kapanir.");
         }
 
         private void HazirlikYukle(DateTime tr)
@@ -317,6 +328,7 @@ namespace Matriks.Lean.Algotrader
                     if (k > 0) bilgi[sat.Substring(0, k)] = sat.Substring(k + 1);
                 }
                 _ozellik = bilgi["ozellikler"].Split(',').ToList();
+                _egitimSonu = bilgi.ContainsKey("egitim_sonu") ? bilgi["egitim_sonu"].Trim() : "";
                 _xu100Onceki = Sayi(bilgi.ContainsKey("xu100_onceki_kapanis") ? bilgi["xu100_onceki_kapanis"] : "");
                 _xutumOnceki = Sayi(bilgi.ContainsKey("xutum_onceki_kapanis") ? bilgi["xutum_onceki_kapanis"] : "");
                 _mDegme = ModelOku(md);
@@ -445,10 +457,12 @@ namespace Matriks.Lean.Algotrader
                 _puanlandi = true;
                 if (!_tabanAlindi || !_acilisToplandi)
                 {
-                    // gun icinde yeniden baslatildi: hazirlik dosyasi varsa bugun islem gunudur; bugunku pozisyonlar izlenir
+                    // gun icinde yeniden baslatildi: hazirlik dosyasi varsa bugun islem gunudur; acik pozisyonlar izlenir
+                    // (kuyruk, 10:30 satisi, 18:00 ve kapanis). Hazirlik sonradan yuklenirse OnTimer piyasayi acik sayar.
+                    _gecBaslatma = true;
                     _piyasaAcik = _hazirlikVar;
-                    Olay("Acilis seansi izlenemedi (robot 09:50'de calismiyordu): bugun yeni giris ve D+1 karari yok"
-                         + (_piyasaAcik ? "; bugun acilmis pozisyonlarin kuyrugu ve 18:00 karari izlenecek." : "."));
+                    Olay("Acilis seansi izlenemedi (robot 09:50-10:00 arasinda calismiyordu): bugun yeni giris ve D+1 karari yok"
+                         + (_piyasaAcik ? "; kuyruktaki emirler, 10:30 satislari ve 18:00 karari izlenecek." : "; hazirlik yuklenince pozisyonlar izlenecek."));
                     return;
                 }
                 int eslesen = 0;
@@ -512,7 +526,11 @@ namespace Matriks.Lean.Algotrader
                 if (bayat)
                     Kapat(p, tr, h.Acilis, "robot onceki gun seans sonunda calismiyordu -> acilista satildi (aksam kontrol edilecek)");
                 else if (p.Durum == "D+2 acilista sat")
-                    Kapat(p, tr, h.Acilis, "D+1 tavanda acip kapandi -> D+2 acilis");
+                    Kapat(p, tr, h.Acilis, OncekiGunMu(p.DurumTarihi) ? "D+1 tavanda acip kapandi -> D+2 acilis"
+                          : "D+2 acilisi kacirildi (robot " + p.DurumTarihi + " sonrasi islem gununde calismiyordu) -> bugun acilista satildi (aksam kontrol edilecek)");
+                else if (p.Durum == "D+1 bekliyor" && !OncekiGunMu(p.DurumTarihi))
+                    // v1.4: D+1 gunu robot calismadiysa bugun D+2'dir; D+1 karari gibi islenmez
+                    Kapat(p, tr, h.Acilis, "D+1 gunu kacirildi (robot " + p.DurumTarihi + " sonrasi islem gununde calismiyordu) -> bugun acilista satildi (aksam kontrol edilecek)");
                 else if (p.Durum == "D+1 bekliyor")
                 {
                     if (h.TavandaActi) { DurumYap(p, "D+1 tavanda acti"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda acti: tutuluyor"); }
@@ -521,6 +539,12 @@ namespace Matriks.Lean.Algotrader
                 }
             }
             PozisyonlariYaz();
+        }
+
+        // v1.4: durum tarihi onceki islem gunu mu (hazirlik egitim sonu). Egitim sonu bilinmiyorsa eski davranis: evet.
+        private bool OncekiGunMu(string durumTarihi)
+        {
+            return string.IsNullOrEmpty(_egitimSonu) || durumTarihi == _egitimSonu;
         }
 
         // 10:00: acilisa bagli piyasa geneli ozellikler ve acilis seansinda islem goren hisselerin puani
@@ -775,6 +799,12 @@ namespace Matriks.Lean.Algotrader
             bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9 && h.AlisFiyat > 0;
             foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Tarih == _gun && x.EmirKalan > 0 && x.Durum != "kapandi").ToList())
             {
+                if (double.IsNaN(p.Onumuzde) && tavanda)
+                {
+                    // v1.4: yeniden baslatmada kuyruk sirasi bilinmiyordu: o anki kuyrugun sonuna konur (iyimser olmayan secim)
+                    p.Onumuzde = h.AlisLot;
+                    Olay(p.Sembol + " (" + p.Id + ") kuyruk sirasi bilinmiyordu (yeniden baslatma): kuyrugun sonuna konuldu, onde " + (long)p.Onumuzde + " lot");
+                }
                 if (!tavanda)
                 {
                     if (h.BozukSayac < OnayTur) continue;   // v1.3: bozulma OnayTur ardisik goruntuyle onaylanir
@@ -786,6 +816,7 @@ namespace Matriks.Lean.Algotrader
                     PozisyonlariYaz();
                     continue;
                 }
+                if (double.IsNaN(p.Onumuzde)) continue;
                 double satici = h.OncekiKilit ? dv : 0;
                 if (satici > 0)
                 {
@@ -815,7 +846,8 @@ namespace Matriks.Lean.Algotrader
             foreach (var p in _poz.Where(x => x.Durum == "10:30 satilacak").ToList())
             {
                 double son = Veri(p.Sembol, SymbolUpdateField.Last);
-                if (son > 0) Kapat(p, tr, son, "D+1 10:30 satis (likit)");
+                bool gec = tr.TimeOfDay > new TimeSpan(10, 31, 0);
+                if (son > 0) Kapat(p, tr, son, "D+1 10:30 satis (likit)" + (gec ? " | GEC: robot 10:30'da calismiyordu, " + tr.ToString("HH:mm", CultureInfo.InvariantCulture) + " fiyati" : ""));
                 else Olay(p.Sembol + " 10:30 fiyati okunamadi; aksam Yahoo ile degerlenecek");
             }
             PozisyonlariYaz();
@@ -915,8 +947,29 @@ namespace Matriks.Lean.Algotrader
 
         private const string PozBaslik = "id;tarih;bacak;sembol;giris_saat;lot;dolan;tutar;tavan;adv_tl;durum;durum_tarihi;cikis_tarih;cikis_saat;cikis_fiyat;cikis_neden;not";
 
+        // v1.4: pozisyonlar.csv'de olmayan kuyruk durumu ayri dosyada (pozisyonlar.csv bicimi degismez)
+        private string KuyrukYolu() { return Path.Combine(KlasorYolu, "robot", "kuyruk_durumu.csv"); }
+
+        private const string KuyrukBaslik = "id;emir_kalan;onumuzde;kilitledik";
+
+        // Gecici dosyaya yazip yerine koyar
+        private void DosyaYaz(string yol, string icerik)
+        {
+            string gecici = yol + ".tmp";
+            File.WriteAllText(gecici, icerik, new UTF8Encoding(false));
+            if (File.Exists(yol)) File.Delete(yol);
+            File.Move(gecici, yol);
+        }
+
         private void PozisyonlariYaz()
         {
+            var kd = new StringBuilder(KuyrukBaslik + "\n");
+            foreach (var p in _poz)
+            {
+                if (p.Durum == "kapandi") continue;
+                kd.Append(p.Id).Append(';').Append(p.EmirKalan).Append(';').Append(double.IsNaN(p.Onumuzde) ? "" : F(Math.Round(p.Onumuzde)))
+                  .Append(';').Append(p.Kilitledik ? 1 : 0).Append('\n');
+            }
             var sb = new StringBuilder(PozBaslik + "\n");
             foreach (var p in _poz)
             {
@@ -930,14 +983,10 @@ namespace Matriks.Lean.Algotrader
             }
             lock (_kilit)
             {
-                try
-                {
-                    string gecici = PozYolu() + ".tmp";
-                    File.WriteAllText(gecici, sb.ToString(), new UTF8Encoding(false));
-                    if (File.Exists(PozYolu())) File.Delete(PozYolu());
-                    File.Move(gecici, PozYolu());
-                }
+                try { DosyaYaz(PozYolu(), sb.ToString()); }
                 catch (Exception e) { Olay("pozisyonlar.csv yazma hata: " + e.Message); }
+                try { DosyaYaz(KuyrukYolu(), kd.ToString()); }
+                catch (Exception e) { Olay("kuyruk_durumu.csv yazma hata: " + e.Message); }
             }
         }
 
@@ -968,6 +1017,41 @@ namespace Matriks.Lean.Algotrader
                 _gunlukGiris = _poz.Count(p => p.Tarih == _gun);
             }
             catch (Exception e) { Olay("pozisyonlar.csv okuma hata: " + e.Message); }
+            KuyrukDurumuOku();
+        }
+
+        // v1.4: bugunku kuyruktaki emirlerin kalan lotu, ondeki lot ve kilitledik bayragi. Dosya yoksa (eski surum) kalan lot
+        // lot - dolan alinir, kuyruk sirasi bilinmez (ilk kilitli turda kuyrugun sonuna konur).
+        private void KuyrukDurumuOku()
+        {
+            var d = new Dictionary<string, string[]>();
+            try
+            {
+                if (File.Exists(KuyrukYolu()))
+                    foreach (var sat in File.ReadAllLines(KuyrukYolu()).Skip(1))
+                    {
+                        var c = sat.Split(';');
+                        if (c.Length >= 4) d[c[0]] = c;
+                    }
+            }
+            catch (Exception e) { Olay("kuyruk_durumu.csv okuma hata: " + e.Message); }
+            foreach (var p in _poz)
+            {
+                if (p.Durum != "kuyrukta" || p.Tarih != _gun) continue;
+                string[] c;
+                int ek;
+                if (d.TryGetValue(p.Id, out c) && int.TryParse(c[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out ek))
+                {
+                    p.EmirKalan = ek; p.Onumuzde = Sayi(c[2]); p.Kilitledik = c[3] == "1";
+                    Olay(p.Sembol + " (" + p.Id + ") kuyruk durumu geri yuklendi: kalan " + p.EmirKalan + " lot, onde "
+                         + (double.IsNaN(p.Onumuzde) ? "bilinmiyor" : ((long)p.Onumuzde).ToString(CultureInfo.InvariantCulture)) + " (kapali kalinan surede dolum sayilmadi)");
+                }
+                else
+                {
+                    p.EmirKalan = Math.Max(0, p.Lot - p.Dolan); p.Onumuzde = double.NaN;
+                    Olay(p.Sembol + " (" + p.Id + ") kuyruk durumu dosyada yok: kalan " + p.EmirKalan + " lot sayildi, kuyruk sirasi ilk kilitli turda belirlenecek");
+                }
+            }
         }
 
         private void Nabiz(DateTime tr)

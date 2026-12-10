@@ -26,3 +26,14 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** v1.2'de kopya alınamayınca defter sessizce kilitli sayılabiliyordu (sahte kuyruk girişi, sahte dolum); `List<T>.ToArray()` sürüm kontrolü yapmadığı için yırtık kopya iz bırakmıyordu.
 - **Kategori:** hata düzeltme + sağlamlık + loglama; `OnayTur` gölge parametre.
 - **Davranış değişikliği:** Yalnız hatalı okumalarda (önceden yanlış karar üretiyordu). Tutarlı defterde sonuç aynı.
+
+### v1.4 (2026-12-10) — E1.2: gün içi yeniden başlatma (kuyruk durumu kalıcı, geç başlatmada pozisyonlar izleniyor)
+- **Ne değişti:**
+  - Yeni dosya `C:\TavanData\robot\kuyruk_durumu.csv` (`id;emir_kalan;onumuzde;kilitledik`, açık pozisyonlar). `pozisyonlar.csv` biçimi **değişmedi**. Başlangıçta bugünkü "kuyrukta" pozisyonların kalan lotu ve sırası buradan geri yüklenir. Dosya yoksa (eski sürüm) kalan lot = `lot − dolan`, kuyruk sırası ilk kilitli turda "kuyruğun sonu" olarak belirlenir ve loglanır.
+  - Hazırlık saatten bağımsız yükleniyor (önce yalnız 10:00'dan önce).
+  - 10:15'ten sonra başlatılan robot da "geç başlatma" dalına giriyor: `_piyasaAcik` hazırlık varsa açılıyor; kuyruk, 10:30 satışı, 18:00 kararı ve kapanış okuması çalışıyor (önce o gün hiçbiri çalışmıyordu). Hazırlık sonradan gelirse o anda açılır.
+  - D+1/D+2 bayatlık kontrolü: hazırlıktaki `egitim_sonu` (= önceki işlem günü) ile "D+1 bekliyor" pozisyonun durum tarihi karşılaştırılıyor. Robot D+1 günü hiç çalışmadıysa ertesi açılış D+1 kararı gibi işlenmiyor, "D+1 günü kaçırıldı → açılışta satıldı" diye kapanıyor. "D+2 açılışta sat" için de neden metni doğru yazılıyor.
+  - 10:30'dan sonra başlatılınca yapılan 10:30 satışı "GEC" notuyla yazılıyor.
+- **Neden:** Kuyruk durumu dosyada olmadığı için yeniden başlatmada kuyruk emri bir daha dolmuyordu; 10:00 sonrası başlatmada robot o gün tamamen pasifti ve D+1 pozisyonu ertesi gün D+2 açılışında D+1 gibi değerlendirilebiliyordu.
+- **Kategori:** hata düzeltme + kalıcılık. Dosya biçimi: yalnız yeni dosya eklendi.
+- **Davranış değişikliği:** Kesintisiz çalışılan günlerde yok. Yeniden başlatmada pozisyon takibi artık sürüyor. Geç başlatmada açılış fiyatı bilinmediği için D+1 kararı yine verilmiyor (18:00'de "karar verilemedi").
