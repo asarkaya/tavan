@@ -159,3 +159,13 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Doğrulama notu:** Eleştirmenin "acilis_seansi=0 olan satır 0" tespiti 7 Ara için doğru, 8 Ara'da 4, 9 Ara'da 3 hissede geç açılış dalı çalışmış. Açılışı baza eşit 212/162/185 hisse doğrulandı.
 - **Kategori:** KURALLAR uyumu (Python tanımı) + loglama + gölge.
 - **Davranış değişikliği:** Yok.
+
+### v1.18 (2026-12-10) — Hakem denetimi düzeltmeleri (oturum 01 RAPOR.md)
+- **Ne değişti:**
+  - `OncekiGunMu` (v1.4 D+1 bayatlık kontrolü): "D+1 günü kaçırıldı" kararı yalnız hazırlıktaki `egitim_sonu` pozisyonun durum tarihinden **sonraysa** verilir. Önceden ikisi eşit değilse (ör. akşam verisi bir gün eksik geldi ve `egitim_sonu` = D−2 oldu) robot çalışmaya devam ettiği halde bütün "D+1 bekliyor" pozisyonlar açılışta "kaçırıldı" diye satılırdı. `egitim_sonu` durum tarihinden önceyse eski (v1.3) davranış: normal D+1 kararı.
+  - `AcilisSonrasi`: açık pozisyonu olmayan hisse için `PozisyonlariYaz` çağrılmıyor. v1.4/v1.16 ile her çağrı iki dosya (`pozisyonlar.csv`, `kuyruk_durumu.csv`) + `File.Replace` + `.bak` yazıyordu; 10:00:00 turunda ~600 hisse için ~1.200 dosya değişimi oluyor ve ilk tur uzuyordu. İçerik değişmediği için sonuç aynı.
+  - `GunKontrol` uyarısı: "açılış seansı izlenemedi" uyarısı 09:50 yerine 09:54'ten sonra başlatmada yazılır (09:50-09:54 arasında başlayan robot tabanı yine alır ve açılışı izler; uyarı yanlıştı).
+  - KURALLAR §1: `m_acilis_tavan` için "Python tanımıyla aynı" ifadesi düzeltildi (robot 10:00'da işlemsiz tavan açılışlarını göremez; fark küçük).
+- **Neden:** Hakem denetimi (oturum 01 `RAPOR.md`): v1.4'te veri eksikliğine karşı kırılgan karşılaştırma, v1.16 ile artan 10:00 dosya yükü, yanlış uyarı metni, KURALLAR'da fazla iddialı ifade.
+- **Kategori:** hata düzeltme + sağlamlık + KURALLAR belgeleme.
+- **Davranış değişikliği:** Normal günde yok. Yalnız akşam verisi eksik geldiğinde D+1 pozisyonları yanlışlıkla satılmaz.

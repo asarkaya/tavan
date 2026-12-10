@@ -146,7 +146,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.17";
+        private const string Surum = "TavanRobot v1.18";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -383,8 +383,9 @@ namespace Matriks.Lean.Algotrader
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
             if (_initMesaj.Length > 0) { Olay("Baslangic: " + _initMesaj); _initMesaj = ""; }   // v1.15: acilis teshisi gun klasorunde de
-            if (tr.TimeOfDay > new TimeSpan(9, 50, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
-                Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
+            // v1.18: 09:50-09:54 arasinda baslatilan robot tabani yine alir (TabanAl 09:54'e kadar), uyari 09:54'ten sonra
+            if (tr.TimeOfDay >= new TimeSpan(9, 54, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
+                Olay("UYARI: robot 09:54'ten sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
                      + " kuyruktaki emirler, 10:30 satislari ve 18:00 karari izlenecek, D+1 bekleyenler 18:00'de 'karar verilemedi' diye kapanir.");
         }
 
@@ -618,7 +619,9 @@ namespace Matriks.Lean.Algotrader
         private void AcilisSonrasi(Hisse h, DateTime tr)
         {
             TavanBazBelirle(h);
-            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi").ToList())
+            var acikPoz = _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi").ToList();
+            if (acikPoz.Count == 0) return;   // v1.18: pozisyonu olmayan hisse icin dosya yazma (10:00'da ~600 x 2 dosya degisimi)
+            foreach (var p in acikPoz)
             {
                 bool bayat = p.DurumTarihi != _gun && (p.Durum == "kuyrukta" || p.Durum == "acik" || p.Durum == "10:30 satilacak"
                              || p.Durum == "D+1 tavanda acti" || p.Durum == "kapanista satilacak");
@@ -677,9 +680,11 @@ namespace Matriks.Lean.Algotrader
         }
 
         // v1.4: durum tarihi onceki islem gunu mu (hazirlik egitim sonu). Egitim sonu bilinmiyorsa eski davranis: evet.
+        // v1.18: yalniz egitim sonu durum tarihinden SONRAYSA (arada robotun calismadigi bir islem gunu var) "hayir".
+        // Egitim sonu durum tarihinden onceyse aksam verisi eksik demektir (robot kacirmadi): eski davranis, evet.
         private bool OncekiGunMu(string durumTarihi)
         {
-            return string.IsNullOrEmpty(_egitimSonu) || durumTarihi == _egitimSonu;
+            return string.IsNullOrEmpty(_egitimSonu) || string.CompareOrdinal(durumTarihi ?? "", _egitimSonu) >= 0;
         }
 
         // 10:00: acilisa bagli piyasa geneli ozellikler ve acilis seansinda islem goren hisselerin puani
