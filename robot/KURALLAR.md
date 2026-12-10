@@ -138,3 +138,6 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
   Sonra kuyruktan ve bozulmada dolan lot sayılır; aynı gün çıkışta `fark_tl = (çıkış − tavan) × (iptal olsaydı
   alınmayacak lot)`, negatif = iptal zararı önlerdi. Bozulmada kalan emrin tavandan dolması borsa kuralına uygundur
   (kararlar.md §1); kural yalnız korumayı ölçer.
+- **Satılabilirlik etiketi (v1.23, K2.4; kural değil):** D+1 satışı tabanda açılış, 10:30'da alış yok / yetersiz, kapanışta
+  eşleşme yok ya da bayat son fiyatla yazılan sanal satışlar `GOLGE`/`SATILAMAZ` diye işaretlenir; sanal kâr raporunda
+  bunlar "üst sınır" sayılır.

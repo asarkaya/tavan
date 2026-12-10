@@ -271,3 +271,26 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Davranış değişikliği:** Yok (mod 0). İyimser/kötümser dolum sonuçları aynı (kancalar yalnız gölge sayacını artırır).
 - **Yeni parametreler:** `IptalModu = 0`, `IptalBitisSn = 10`.
 - **Yeni satırlar:** `GOLGE KuyrukIptal`, `GOLGE KuyrukIptal sonuc`; `golge.csv` kuralları `IPTAL_BITIS`, `IPTAL_BASKI`.
+
+### v1.23 (2026-12-10) — K2.4: satılabilirlik ve çıkış fiyatı kaynağı etiketleri
+- **Senaryo:** S2.3 (gece haber, D+1 taban kilidi; G3), S2.9 (pay bazında durdurma, bayat son fiyat), S2.11 (kapanışta
+  eşleşme yok); Savunucunun a6, a7 önerileri.
+- **Ne değişti** (yalnız metin; fiyat ve karar aynı):
+  - `OnInit`: `LimitDown` alanı yalnız `Enum.TryParse` ile alınır (başlangıç satırında "LimitDown var/yok"). Yeni
+    `TabanFiyat`: önce bu alan; yoksa ya da 0 ise `baz × 0,9` fiyat adımına yukarı yuvarlanır (yaklaşık, etikette `taban~`).
+  - `AcilisSonrasi` az likit D+1 satışı: açılış ≤ taban + 0,5 adım ise neden metnine
+    `" | GOLGE satilamayabilirdi: acilis taban fiyatinda (taban kilidi?)"`.
+  - `Satis1030` (defter aynı turda taze): `" | GOLGE satilamazdi: alis yok"` (defter tutarlı ve en iyi alış yok) ya da
+    `" | GOLGE kismen: en iyi alista L lot"` (alış lotu < dolan), son fiyat tabandaysa `" | taban"`.
+  - `SeansSonu` 18:00'de açık pozisyonu olan hissenin `TotalSize`'ı `h.Toplam1800`'e yazılır. `KapanisOku` 18:08:30'da
+    değişmemişse `" | GOLGE kapanista eslesme yok"`, kapanış fiyatı tabandaysa `" | taban"`.
+  - `CikisFiyati` kaynağı `Last` iken: bugün hiç işlem yoksa (`TotalSize` hâlâ 09:50 değerinde) `last_bugun_islem_yok`;
+    `TotalSize` son görülen değerinde ve son işlem (`SonIslemZaman`, v1.20) 10 dk'dan eskiyse `last_bayat HH:mm`. Mevcut
+    kural (kaynak "last" değilse neden metnine yazılır) sayesinde metne girer. Robot son işlemi hiç görmediyse (yeniden
+    başlatma) "bayat" denmez (yanlış etiket olmasın).
+  - Her etiketli satış (yukarıdakiler ve `last_...` kaynaklı kapanışlar) için `golge.csv` `SATILAMAZ` satırı
+    (`gercek_fiyat` = sanal satış fiyatı, açıklama = etiket) ve `GOLGE Satilamaz: X (id) L lot F'den satildi sayildi ama:
+    ... (sanal kar ust sinir)`.
+- **Kategori:** etiket / sanal dürüstlük.
+- **Davranış değişikliği:** Yok. Yalnız `sanal_emirler.csv` açıklaması ve `pozisyonlar.csv` `cikis_neden` metni uzayabilir.
+- **Yeni parametre:** Yok. **Yeni satırlar:** `GOLGE Satilamaz`; `golge.csv` kuralı `SATILAMAZ`.

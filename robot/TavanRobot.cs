@@ -172,7 +172,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.22";
+        private const string Surum = "TavanRobot v1.23";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -274,6 +274,7 @@ namespace Matriks.Lean.Algotrader
             public double ZirveLot, KilitSure = double.NaN, SonDv;
             public int IzSatir;
             public DateTime SonIslemZaman = DateTime.MinValue;   // TotalSize'in son arttigi tutarli tur
+            public double Toplam1800 = double.NaN;                // v1.23: 18:00'de toplam adet (acik pozisyonlu hisse)
         }
 
         private class Poz
@@ -317,6 +318,7 @@ namespace Matriks.Lean.Algotrader
         private string _initMesaj = "";                                                      // v1.15: gun klasorune de yazilir
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
+        private SymbolUpdateField _fTaban; private bool _fTabanVar;   // v1.23: LimitDown (yalniz Enum.TryParse ile)
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -337,8 +339,9 @@ namespace Matriks.Lean.Algotrader
             }
             _fBazVar = Enum.TryParse("BazFiyat", true, out _fBaz);
             _fPCloseVar = Enum.TryParse("PClose", true, out _fPClose);
+            _fTabanVar = Enum.TryParse("LimitDown", true, out _fTaban);
             _initMesaj = Surum + " basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + " / " + _liste.Count
-                 + ". BazFiyat alani " + (_fBazVar ? "var" : "yok") + ", PClose " + (_fPCloseVar ? "var" : "yok")
+                 + ". BazFiyat alani " + (_fBazVar ? "var" : "yok") + ", PClose " + (_fPCloseVar ? "var" : "yok") + ", LimitDown " + (_fTabanVar ? "var" : "yok")
                  + ". EMIR GONDERMEZ (sanal).";
             Olay(_initMesaj);
             SetTimerIntervalMS(500);
@@ -687,7 +690,12 @@ namespace Matriks.Lean.Algotrader
                 {
                     if (h.TavandaActi) { DurumYap(p, "D+1 tavanda acti"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda acti: tutuluyor"); }
                     else if (p.AdvTL >= LikiditeMilyonTL * 1e6) { DurumYap(p, "10:30 satilacak"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda acmadi, likit: 10:30'da satilacak"); }
-                    else Kapat(p, tr, h.Acilis, "D+1 acilis seansi (az likit)");
+                    else
+                    {
+                        string ek = AcilisTabanEk(h);   // v1.23 (K2.4): yalniz metin
+                        Kapat(p, tr, h.Acilis, "D+1 acilis seansi (az likit)" + ek);
+                        if (ek.Length > 0) SatilamazKaydet(p, h.Acilis, ek);
+                    }
                 }
             }
             PozisyonlariYaz();
@@ -1582,7 +1590,12 @@ namespace Matriks.Lean.Algotrader
                         Olay("GOLGE 1030: " + p.Sembol + " (" + p.Tarih + ") 10:30'da satiliyor ama " + (hb.Aday ? "bugun de aday" : "") + (hb.Aday && hb.DefterOk && hb.Kilit ? " ve " : "")
                              + (hb.DefterOk && hb.Kilit ? "su an tavanda kilitli" : "") + " (D+1 satis kurali bunu dikkate almiyor).");
                     bool gec = tr.TimeOfDay > new TimeSpan(10, 31, 0);
-                    if (son > 0) Kapat(p, tr, son, "D+1 10:30 satis (likit)" + (gec ? " | GEC: robot 10:30'da calismiyordu, " + tr.ToString("HH:mm", CultureInfo.InvariantCulture) + " fiyati" : ""));
+                    if (son > 0)
+                    {
+                        string ek = Satis1030Ek(p, hb, son);   // v1.23 (K2.4): yalniz metin
+                        Kapat(p, tr, son, "D+1 10:30 satis (likit)" + (gec ? " | GEC: robot 10:30'da calismiyordu, " + tr.ToString("HH:mm", CultureInfo.InvariantCulture) + " fiyati" : "") + ek);
+                        if (ek.Length > 0) SatilamazKaydet(p, son, ek);
+                    }
                     else Olay(p.Sembol + " 10:30 fiyati okunamadi; aksam Yahoo ile degerlenecek");
                 }
                 catch (Exception e) { IstisnaYaz("Satis1030 " + p.Sembol, e); }
@@ -1605,6 +1618,7 @@ namespace Matriks.Lean.Algotrader
                     bool sonTurOk = hisseVar && h.DefterOk;
                     bool biliniyor = hisseVar && (h.DefterOk || (h.SonGecerliZaman != DateTime.MinValue && (tr - h.SonGecerliZaman).TotalSeconds <= 60));
                     bool kilitli = biliniyor && h.Kilit;
+                    if (hisseVar && double.IsNaN(h.Toplam1800)) h.Toplam1800 = Veri(p.Sembol, SymbolUpdateField.TotalSize);   // v1.23
                     try { GolgeSeansSonu(p, hisseVar ? h : null, biliniyor, kilitli); } catch (Exception e) { IstisnaYaz("GolgeSeansSonu " + p.Sembol, e); }   // v1.21
                     if (p.Tarih == _gun && (p.Durum == "kuyrukta" || p.Durum == "acik"))
                     {
@@ -1642,6 +1656,7 @@ namespace Matriks.Lean.Algotrader
                         string kyn;
                         double fy = CikisFiyati(p.Sembol, out kyn);
                         Kapat(p, tr, fy, "D+2 acilisi kacirildi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek | fiyat_kaynak=18:00 " + kyn);
+                        if (kyn.StartsWith("last_", StringComparison.Ordinal)) SatilamazKaydet(p, fy, kyn);   // v1.23
                     }
                     else if (p.Durum == "D+1 bekliyor" && p.Tarih != _gun)
                     {
@@ -1649,6 +1664,7 @@ namespace Matriks.Lean.Algotrader
                         string kyn;
                         double fy = CikisFiyati(p.Sembol, out kyn);
                         Kapat(p, tr, fy, "D+1 karari verilemedi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek | fiyat_kaynak=18:00 " + kyn);
+                        if (kyn.StartsWith("last_", StringComparison.Ordinal)) SatilamazKaydet(p, fy, kyn);   // v1.23
                     }
                 }
                 catch (Exception e) { IstisnaYaz("SeansSonu " + p.Sembol, e); }
@@ -1672,7 +1688,9 @@ namespace Matriks.Lean.Algotrader
                     string kyn;
                     double son = CikisFiyati(p.Sembol, out kyn);
                     string neden = p.Tarih == _gun ? "tavanda kapanmadi -> kapanis seansi" : "D+1 tavanda acti, bozuldu -> kapanis seansi";
-                    Kapat(p, tr, son, neden + (kyn == "last" ? "" : " | fiyat_kaynak=" + kyn + ", aksam Yahoo ile duzeltilmeli"));
+                    string ek = KapanisEk(p.Sembol, son);   // v1.23 (K2.4): yalniz metin
+                    Kapat(p, tr, son, neden + (kyn == "last" ? "" : " | fiyat_kaynak=" + kyn + ", aksam Yahoo ile duzeltilmeli") + ek);
+                    if (ek.Length > 0 || kyn.StartsWith("last_", StringComparison.Ordinal)) SatilamazKaydet(p, son, ek + (kyn.StartsWith("last_", StringComparison.Ordinal) ? " | " + kyn : ""));
                 }
                 catch (Exception e) { IstisnaYaz("KapanisOku " + p.Sembol, e); }
             }
@@ -1703,7 +1721,12 @@ namespace Matriks.Lean.Algotrader
         private double CikisFiyati(string sembol, out string kaynak)
         {
             double son = Veri(sembol, SymbolUpdateField.Last);
-            if (son > 0) { kaynak = "last"; return son; }
+            if (son > 0)
+            {
+                // v1.23 (K2.4): bayat son fiyat etiketi (fiyat ayni; KapanisOku ve SeansSonu kaynagi neden metnine yazar)
+                try { kaynak = LastKaynak(sembol); } catch (Exception) { kaynak = "last"; }
+                return son;
+            }
             Hisse h;
             if (_hisse.TryGetValue(sembol, out h) && h.Son > 0 && h.SonGecerliZaman != DateTime.MinValue)
             {
@@ -1712,6 +1735,105 @@ namespace Matriks.Lean.Algotrader
             }
             kaynak = "yok";
             return double.NaN;
+        }
+
+        // ------------------------------------------------------------------ satilabilirlik etiketleri (v1.23, K2.4)
+
+        // Taban fiyati: Matriks LimitDown alani (yalniz Enum.TryParse ile; yoksa ya da 0 ise) baz x 0,9 fiyat adimina yukari
+        // yuvarlanir (yaklasik; etikette "taban~").
+        private double TabanFiyat(Hisse h, out bool yaklasik)
+        {
+            yaklasik = false;
+            if (h == null) return double.NaN;
+            if (_fTabanVar) { double v = Veri(h.Sembol, _fTaban); if (v > 0) return v; }
+            double baz = h.Baz > 0 ? h.Baz : (h.H != null ? h.H.Baz : 0);
+            if (baz <= 0) return double.NaN;
+            yaklasik = true;
+            double t = baz * 0.9, ad = Adim(t);
+            return Math.Ceiling(t / ad - 1e-9) * ad;
+        }
+
+        private bool TabandaMi(double fiyat, Hisse h, out string etiket)
+        {
+            etiket = "";
+            bool yk;
+            double tb = TabanFiyat(h, out yk);
+            if (!(fiyat > 0) || double.IsNaN(tb) || fiyat > tb + 0.5 * Adim(tb)) return false;
+            etiket = yk ? "taban~" : "taban";
+            return true;
+        }
+
+        // AcilisSonrasi az likit D+1 satisi: acilis tabandaysa
+        private string AcilisTabanEk(Hisse h)
+        {
+            try
+            {
+                string et;
+                if (TabandaMi(h.Acilis, h, out et)) return " | GOLGE satilamayabilirdi: acilis " + et + " fiyatinda (taban kilidi?)";
+            }
+            catch (Exception) { }
+            return "";
+        }
+
+        // Satis1030: bu turda SeansIci once calistigi icin defter taze
+        private string Satis1030Ek(Poz p, Hisse hb, double son)
+        {
+            try
+            {
+                if (hb == null) return "";
+                string ek = "";
+                if (hb.DefterOk && hb.AlisFiyat <= 0) ek += " | GOLGE satilamazdi: alis yok";
+                else if (hb.DefterOk && hb.AlisLot < p.Dolan) ek += " | GOLGE kismen: en iyi alista " + (long)hb.AlisLot + " lot";
+                string et;
+                if (TabandaMi(son, hb, out et)) ek += " | " + et;
+                return ek;
+            }
+            catch (Exception) { return ""; }
+        }
+
+        // KapanisOku: 18:00'den beri toplam adet degismediyse kapanis seansinda eslesme yok
+        private string KapanisEk(string sembol, double son)
+        {
+            try
+            {
+                Hisse hb;
+                if (!_hisse.TryGetValue(sembol, out hb)) return "";
+                string ek = "";
+                double top = Veri(sembol, SymbolUpdateField.TotalSize);
+                if (!double.IsNaN(hb.Toplam1800) && hb.Toplam1800 > 0 && top > 0 && !Degisti(top, hb.Toplam1800)) ek += " | GOLGE kapanista eslesme yok";
+                string et;
+                if (TabandaMi(son, hb, out et)) ek += " | " + et;
+                return ek;
+            }
+            catch (Exception) { return ""; }
+        }
+
+        // CikisFiyati kaynagi Last iken bayatlik: bugun hic islem yok (TotalSize hala 09:50 degerinde) ya da TotalSize son gorulen
+        // degerinde ve son islem 10 dk'dan eski
+        private string LastKaynak(string sembol)
+        {
+            Hisse h;
+            if (!_hisse.TryGetValue(sembol, out h)) return "last";
+            double top = Veri(sembol, SymbolUpdateField.TotalSize);
+            if (top <= 0) return "last";
+            if (h.TabanVar && !double.IsNaN(h.TabanToplam) && !Degisti(top, h.TabanToplam)) return "last_bugun_islem_yok";
+            if (h.OncekiToplam > 0 && !Degisti(top, h.OncekiToplam) && h.SonIslemZaman != DateTime.MinValue && (TrSimdi() - h.SonIslemZaman).TotalMinutes > 10)
+                return "last_bayat " + h.SonIslemZaman.ToString("HH:mm", CultureInfo.InvariantCulture);
+            return "last";
+        }
+
+        // Etiketli satis: golge.csv SATILAMAZ satiri ve olaylar.txt'de GOLGE satiri (kar raporu bu satislari "ust sinir" diye ayirabilir)
+        private void SatilamazKaydet(Poz p, double fiyat, string etiket)
+        {
+            try
+            {
+                Hisse h;
+                _hisse.TryGetValue(p.Sembol, out h);
+                string et = etiket.Trim().TrimStart('|').Trim();
+                GolgeYaz(p, h, "SATILAMAZ", "TETIK", double.NaN, -1, fiyat, double.NaN, et);
+                Olay("GOLGE Satilamaz: " + p.Sembol + " (" + p.Id + ") " + p.Dolan + " lot " + Fb(fiyat, 4) + "'den satildi sayildi ama: " + et + " (sanal kar ust sinir)");
+            }
+            catch (Exception e) { IstisnaYaz("SatilamazKaydet", e); }
         }
 
         private void DurumYap(Poz p, string durum)
