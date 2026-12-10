@@ -1,4 +1,5 @@
-// TavanRobot v1: Matriks IQ AlgoTrader icin SANAL emirli canli tavan robotu. EMIR GONDERMEZ.
+// TavanRobot: Matriks IQ AlgoTrader icin SANAL emirli canli tavan robotu. EMIR GONDERMEZ.
+// Surum: asagidaki Surum sabiti; surum gecmisi robot/tartisma/DEGISIKLIK_GUNLUGU.md.
 // Kurallar: robot/KURALLAR.md (asarkaya/tavan). Kod icinde emir gonderen hicbir cagri yoktur.
 //
 // Her islem gunu:
@@ -10,6 +11,7 @@
 //  - Erken giris: tavana <= %1, son 30 sn'de >= %0,3 yukselis, tavana kadar satis duvari <= 5 milyon TL ve
 //    (uyum kurali) duvar >= 2 x emir tutari. Sanal emir satis kademelerini supurur, kalani kuyruga girer.
 //  - Kuyruk girisi: ilk kilitte (satis tarafi bos, en iyi alis tavanda) tavandan kuyrugun sonuna.
+//    Derinlik kopyasi alinamaz ya da tutarsizsa (v1.3) o tur "defter okunamadi" sayilir; kilit/dolum karari verilmez.
 //  - Kuyruk dolumu: kilitliyken gecen islem adedi once ondeki lotu eritir; iptaller orantili; kilit
 //    bozulursa kalan emir dolmus sayilir (aksam simulatoruyle ayni mantik).
 //  - Cikis: 18:00'de kilitli degilse kapanis seansinda; kilitliyse geceye kalir. D+1 tavanda acarsa tut
@@ -89,13 +91,19 @@ namespace Matriks.Lean.Algotrader
         [Parameter(30)]
         public int LikiditeMilyonTL;
 
+        // v1.3: kilit (kuyruk girisi) ve kilit bozulmasi (kalan emrin dolmus sayilmasi) icin gereken ardisik tutarli
+        // derinlik goruntusu sayisi. 1 = v1.2 davranisi (tek goruntu yeter). 2 olursa tek turluk okuma hatasi karar uretmez.
+        // 1 iken "GOLGE OnayTur" satirlari 2 olsaydi neyin degisecegini olaylar.txt'ye yazar. (Ali'nin karari)
+        [Parameter(1)]
+        public int OnayTur;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.2";
+        private const string Surum = "TavanRobot v1.3";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -168,6 +176,9 @@ namespace Matriks.Lean.Algotrader
             public int Bekleyen;   // 0 yok, 1 erken (supur), 2 kuyruk
             public double SinyalUz, SinyalHiz, SinyalDuvar;
             public List<FiyatAn> Gecmis = new List<FiyatAn>();
+            public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
+            public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
+            public bool GolgeKilit, GolgeBozuk;          // OnayTur golge kontrolu (bir sonraki goruntude bakilir)
         }
 
         private class Poz
@@ -195,6 +206,7 @@ namespace Matriks.Lean.Algotrader
         private double _mAcilisTavan = double.NaN, _xu100Acilis = double.NaN, _xutumAcilis = double.NaN;
         private readonly StringBuilder _puanSatir = new StringBuilder();
         private int _gunlukGiris, _tik, _nabizDk = -1;
+        private int _kopyaHata, _defterHata, _supheliKilit;   // son nabizdan beri (v1.3)
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
 
@@ -591,10 +603,29 @@ namespace Matriks.Lean.Algotrader
                 if (h.Tavan <= 0) { h.Tavan = Veri(s, SymbolUpdateField.LimitUp); if (h.Tavan <= 0) continue; }
                 DefterOku(h);
                 if (!h.DefterOk) continue;   // derinlik okunamadi: kilit/dolum karari verme
+                GolgeOnayBak(h);
                 KuyrukIlerlet(h, tr);
                 if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
                 else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < new TimeSpan(17, 30, 0)) SinyalBak(h, tr);
                 h.OncekiKilit = h.Kilit; h.OncekiAlisTavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9; h.OncekiAlisLot = h.AlisLot;
+            }
+        }
+
+        // v1.3: OnayTur=1 iken tek goruntuyle verilen kararin bir sonraki tutarli goruntude dogrulanip dogrulanmadigi
+        private void GolgeOnayBak(Hisse h)
+        {
+            if (h.GolgeKilit)
+            {
+                h.GolgeKilit = false;
+                Olay("GOLGE OnayTur: " + h.Sembol + " kuyruk girisi tek kilit goruntusuyle yapildi; sonraki goruntude kilit "
+                     + (h.Kilit ? "devam ediyor" : "YOK (OnayTur=2 olsaydi o turda girilmezdi)"));
+            }
+            if (h.GolgeBozuk)
+            {
+                h.GolgeBozuk = false;
+                bool tavanda = h.AlisFiyat > 0 && Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9;
+                Olay("GOLGE OnayTur: " + h.Sembol + " kalan kuyruk emri tek bozulma goruntusuyle dolmus sayildi; sonraki goruntude en iyi alis "
+                     + (tavanda ? "YENIDEN TAVANDA (OnayTur=2 olsaydi o turda dolmus sayilmazdi)" : "tavanin altinda (bozulma teyitli)"));
             }
         }
 
@@ -604,27 +635,26 @@ namespace Matriks.Lean.Algotrader
             MarketDepth d = null;
             try { d = GetMarketDepth(h.Sembol); } catch { }
             if (d == null) return;
-            // Veri akisi derinlik listelerini ayni anda degistirebiliyor: once kopyala, kopyayi gez
+            // Veri akisi derinlik listelerini ayni anda degistirebiliyor: once kopyala, kopyayi gez.
+            // v1.3: kopya alinamazsa ya da tutarsizsa (null satir, sirasiz fiyat, fiyat <= 0) defter okunamadi sayilir;
+            // satis tarafi okunamadi diye defter kilitli sayilmaz.
             var alislar = Kopya(d.BidRows);
             var satislar = Kopya(d.AskRows);
-            if (alislar == null || alislar.Length == 0 || alislar[0] == null) return;
+            if (alislar == null || satislar == null) { _kopyaHata++; return; }
+            List<double> aF, aL, sF, sL;
+            if (!KademeDogrula(alislar, true, out aF, out aL) || !KademeDogrula(satislar, false, out sF, out sL)) { _defterHata++; return; }
+            if (aF.Count == 0 && sF.Count == 0) return;   // bos defter (seans arasi/durdurma): bu turu atla
             double son = Veri(h.Sembol, SymbolUpdateField.Last);
-            double alisF = (double)alislar[0].Price, alisL = (double)alislar[0].Size, duvar = 0;
-            bool satisBos = true;
-            if (satislar != null)
-            {
-                foreach (var r in satislar)
-                {
-                    if (r == null || (r.Price == 0 && r.Size == 0)) continue;
-                    satisBos = false;
-                    double p = (double)r.Price;
-                    if (p <= h.Tavan + 1e-9) duvar += p * (double)r.Size;
-                }
-            }
-            if (alisF <= 0 && satisBos) return;   // bos defter (seans arasi/durdurma): bu turu atla
+            double alisF = aF.Count > 0 ? aF[0] : 0, alisL = aF.Count > 0 ? aL[0] : 0, duvar = 0;
+            for (int i = 0; i < sF.Count; i++) if (sF[i] <= h.Tavan + 1e-9) duvar += sF[i] * sL[i];
+            bool satisBos = sF.Count == 0;
             h.DefterOk = true;
             h.Son = son; h.AlisFiyat = alisF; h.AlisLot = alisL; h.Duvar = duvar;
+            h.SatisF = sF; h.SatisL = sL;
             h.Kilit = satisBos && alisF >= h.Tavan - 1e-9;
+            if (h.Kilit && son > 0 && son < h.Tavan - 0.5 * Adim(h.Tavan)) _supheliKilit++;   // kilitli gorunuyor ama son islem tavanin altinda
+            h.KilitSayac = h.Kilit ? h.KilitSayac + 1 : 0;
+            h.BozukSayac = (alisF > 0 && Math.Abs(alisF - h.Tavan) < 1e-9) ? 0 : h.BozukSayac + 1;
             if (son > 0)
             {
                 var simdi = TrSimdi();
@@ -636,10 +666,33 @@ namespace Matriks.Lean.Algotrader
             }
         }
 
+        // v1.3: derinlik kopyasini dogrular ve fiyat/lotu satir basina bir kez okur. Null satir, fiyat <= 0, negatif lot ya da
+        // sira bozuklugu (alista artan, satista azalan fiyat) varsa goruntu yirtik sayilir. Bos (0/0) satirlar atlanir.
+        private static bool KademeDogrula(MarketDepthRow[] satirlar, bool alis, out List<double> fiyat, out List<double> lot)
+        {
+            fiyat = new List<double>(); lot = new List<double>();
+            foreach (var r in satirlar)
+            {
+                if (r == null) return false;
+                double p = (double)r.Price, z = (double)r.Size;
+                if (p == 0 && z == 0) continue;
+                if (p <= 0 || z < 0) return false;
+                if (fiyat.Count > 0)
+                {
+                    double onceki = fiyat[fiyat.Count - 1];
+                    if (alis ? p > onceki + 1e-9 : p < onceki - 1e-9) return false;
+                }
+                fiyat.Add(p); lot.Add(z);
+            }
+            return true;
+        }
+
         private void SinyalBak(Hisse h, DateTime tr)
         {
             if (h.Kuyruk && h.Kilit)
             {
+                if (h.KilitSayac < OnayTur) return;   // v1.3: kilit OnayTur ardisik goruntuyle onaylanir
+                if (h.KilitSayac == 1) h.GolgeKilit = true;
                 h.Bekleyen = 2;
                 return;
             }
@@ -682,17 +735,14 @@ namespace Matriks.Lean.Algotrader
             if (tur == 1)
             {
                 // satis kademelerini tavana kadar supur
+                // v1.3: bu turun dogrulanmis satis goruntusu kullanilir (yeniden okuma null donerse emrin hepsi kuyruga dusuyordu)
                 double kalan = lot, tutar = 0;
-                MarketDepth d = null;
-                try { d = GetMarketDepth(h.Sembol); } catch { }
-                var satislar = d != null ? Kopya(d.AskRows) : null;
-                if (satislar != null)
-                    foreach (var r in satislar)
+                if (h.SatisF != null)
+                    for (int i = 0; i < h.SatisF.Count; i++)
                     {
-                        if (r == null || (r.Price == 0 && r.Size == 0)) continue;
-                        double pr = (double)r.Price;
+                        double pr = h.SatisF[i];
                         if (pr > h.Tavan + 1e-9 || kalan <= 0) break;
-                        double al = Math.Min(kalan, (double)r.Size);
+                        double al = Math.Min(kalan, h.SatisL[i]);
                         tutar += al * pr; kalan -= al;
                     }
                 p2.Dolan = lot - (int)kalan; p2.Tutar = tutar; p2.EmirKalan = (int)kalan;
@@ -727,6 +777,8 @@ namespace Matriks.Lean.Algotrader
             {
                 if (!tavanda)
                 {
+                    if (h.BozukSayac < OnayTur) continue;   // v1.3: bozulma OnayTur ardisik goruntuyle onaylanir
+                    if (h.BozukSayac == 1) h.GolgeBozuk = true;
                     int al0 = p.EmirKalan;
                     p.Dolan += al0; p.Tutar += al0 * p.Tavan; p.EmirKalan = 0;
                     DurumYap(p, "acik");
@@ -926,7 +978,9 @@ namespace Matriks.Lean.Algotrader
             var t = tr.TimeOfDay;
             if (t < new TimeSpan(9, 50, 0) || t > new TimeSpan(18, 20, 0)) return;
             Olay("Nabiz: aday " + _hisse.Values.Count(h => h.Aday) + ", bugun giris " + _gunlukGiris + ", acik " + _poz.Count(p => p.Durum != "kapandi")
-                 + ", hazirlik " + (_hazirlikVar ? "var" : "YOK"));
+                 + ", hazirlik " + (_hazirlikVar ? "var" : "YOK") + ", kopya hatasi " + _kopyaHata + ", yirtik defter " + _defterHata
+                 + ", supheli kilit " + _supheliKilit);
+            _kopyaHata = _defterHata = _supheliKilit = 0;
         }
 
         // ------------------------------------------------------------------ yardimcilar
