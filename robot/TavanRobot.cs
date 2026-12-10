@@ -166,13 +166,23 @@ namespace Matriks.Lean.Algotrader
         [Parameter(10)]
         public int IptalBitisSn;
 
+        // v1.28 (K2.9, oturum 02): yalniz yeni giris freni (cikis yaptirmaz; RiskModu'ndan bagimsiz). 0 = golge ("GOLGE GirisFreni"
+        // + golge.csv, id ile), 1 = uygula. Nedenler: gunluk zarar (GunlukZararLimitTL), toplam maruziyet (ToplamMaruziyetMaksTL),
+        // XU100'un onceki kapanisa gore dususu (EndeksFrenBinde). Hakem: Faz 2'ye gecerken 1 yapilmasi onerilir. (Ali'nin karari)
+        [Parameter(0)]
+        public int GirisFreniModu;
+
+        // XU100 onceki kapanisa gore en az bu kadar (binde) dusmusse fren: 25 = -%2,5. 0 = endeks freni kapali.
+        [Parameter(25)]
+        public int EndeksFrenBinde;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.27";
+        private const string Surum = "TavanRobot v1.28";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -339,6 +349,7 @@ namespace Matriks.Lean.Algotrader
         // v1.27 (K2.8): hazirlik dogrulama sonuclari (golge hazirlik freni) ve tavan farki sayaci
         private int _hzEksik, _hzNan50, _tavanFarkSay;
         private string _hzEksikAd = "";
+        private string _frenNeden = ""; private bool _endeksFrenYokLog;   // v1.28 (K2.9): gunun geri kalaninda giris freni nedeni
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -612,6 +623,8 @@ namespace Matriks.Lean.Algotrader
             ParamEkle(sb, "ErimeYuzde", ErimeYuzde, 30, 1, 0);
             ParamEkle(sb, "IptalModu", IptalModu, 0, 0, 1);
             ParamEkle(sb, "IptalBitisSn", IptalBitisSn, 10, 1, 0);
+            ParamEkle(sb, "GirisFreniModu", GirisFreniModu, 0, 0, 1);
+            ParamEkle(sb, "EndeksFrenBinde", EndeksFrenBinde, 25, 1, 0);
             sb.Append(" Symbol=").Append(Symbol);
             _initMesaj += " " + sb.ToString() + ".";
             if (_paramHata) _initUyari.Add("UYARI PARAMETRE HATASI (" + _paramHataMetin + "): bugun yeni giris yapilmayacak (cikislar surer).");
@@ -651,6 +664,7 @@ namespace Matriks.Lean.Algotrader
             _bosDefterBas = DateTime.MinValue; _bosDefterLog = false;
             _akisXu = _akisThy = double.NaN; _akisSonDegisim = DateTime.MinValue; _veriDonuk = false; _donukToplamSn = 0;   // v1.24
             _hzEksik = _hzNan50 = _tavanFarkSay = 0; _hzEksikAd = "";   // v1.27
+            _frenNeden = ""; _endeksFrenYokLog = false;                 // v1.28
             SeansSaatiOku();
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
@@ -1171,6 +1185,7 @@ namespace Matriks.Lean.Algotrader
             else if (okunan > 0) _bosDefterBas = DateTime.MinValue;
             if (okunan > 0) { try { BosDefterBak(izle, tr); } catch (Exception e) { IstisnaYaz("BosDefterBak", e); } }   // v1.24
             if (_tik % 20 == 0) { try { GunlukZararBak(); } catch (Exception e) { IstisnaYaz("GunlukZararBak", e); } }
+            if (_tik % 20 == 0) { try { GirisFreniBak(); } catch (Exception e) { IstisnaYaz("GirisFreniBak", e); } }   // v1.28
         }
 
         // ------------------------------------------------------------------ risk (v1.7)
@@ -1213,6 +1228,34 @@ namespace Matriks.Lean.Algotrader
             _golgeZararLog = true;
             if (RiskModu == 1) { _zararDur = true; Olay("RISK: gunluk zarar " + TL(kz) + " <= -" + TL(GunlukZararLimitTL) + ": bugun yeni giris yok."); }
             else Olay("GOLGE GunlukZarar: gunluk zarar " + TL(kz) + " <= -" + TL(GunlukZararLimitTL) + "; RiskModu=1 olsaydi bugun bundan sonra yeni giris olmazdi.");
+        }
+
+        // v1.28 (K2.9): 20 turda bir. Gunluk zarar ya da XU100 dususu gunun geri kalaninda freni kurar (ilk tetikte bir satir).
+        private void GirisFreniBak()
+        {
+            if (_frenNeden.Length > 0) return;
+            string neden = "";
+            if (GunlukZararLimitTL > 0)
+            {
+                double kz = GunKZ();
+                if (kz <= -GunlukZararLimitTL) neden = "gunluk zarar " + TL(kz) + " <= -" + TL(GunlukZararLimitTL);
+            }
+            double xu = Veri("XU100", SymbolUpdateField.Last), deg = double.NaN;
+            if (xu > 0 && _xu100Onceki > 0) deg = xu / _xu100Onceki - 1;
+            if (EndeksFrenBinde > 0)
+            {
+                if (double.IsNaN(_xu100Onceki) || _xu100Onceki <= 0)
+                {
+                    if (!_endeksFrenYokLog) { _endeksFrenYokLog = true; Olay("Giris freni: endeks freni kullanilamiyor (hazirlikta xu100_onceki_kapanis yok)"); }
+                }
+                else if (!double.IsNaN(deg) && deg <= -EndeksFrenBinde / 1000.0)
+                    neden += (neden.Length > 0 ? ", " : "") + "XU100 %" + F(Math.Round(deg * 100, 2)) + " <= -%" + F(EndeksFrenBinde / 10.0);
+            }
+            if (neden.Length == 0) return;
+            _frenNeden = neden;
+            Olay((GirisFreniModu == 1 ? "RISK GirisFreni basladi: " : "GOLGE GirisFreni basladi: ") + "neden " + neden + ", XU100 "
+                 + (double.IsNaN(deg) ? "?" : "%" + F(Math.Round(deg * 100, 2)))
+                 + (GirisFreniModu == 1 ? "; bugun bundan sonra yeni giris yok." : "; GirisFreniModu=1 olsaydi bugun bundan sonra yeni giris olmazdi."));
         }
 
         private void FelaketStopBak(Hisse h, DateTime tr)
@@ -1405,6 +1448,12 @@ namespace Matriks.Lean.Algotrader
                 if (RiskModu == 1) { Olay(h.Sembol + " sinyal: toplam maruziyet " + TL(maruz) + " + " + TL(yeniTL) + " > " + TL(ToplamMaruziyetMaksTL) + ", girilmedi"); h.BugunGirdi = true; return; }
                 Olay("GOLGE Maruziyet: " + h.Sembol + " girisiyle toplam maruziyet " + TL(maruz + yeniTL) + " > " + TL(ToplamMaruziyetMaksTL) + "; RiskModu=1 olsaydi girilmezdi.");
             }
+            // v1.28 (K2.9): yalniz yeni giris freni. (i) gunluk zarar ve (iii) endeks GirisFreniBak'ta gunun geri kalani icin kurulur,
+            // (ii) maruziyet emir aninda. RiskModu=1 (i) ve (ii)'yi zaten yukarida uyguluyor (mevcut davranis).
+            string fren = _frenNeden;
+            if (ToplamMaruziyetMaksTL > 0 && maruz + yeniTL > ToplamMaruziyetMaksTL)
+                fren += (fren.Length > 0 ? ", " : "") + "maruziyet " + TL(maruz + yeniTL) + " > " + TL(ToplamMaruziyetMaksTL);
+            if (fren.Length > 0 && GirisFreniModu == 1) { Olay(h.Sembol + " sinyal: giris freni (" + fren + "), girilmedi"); h.BugunGirdi = true; return; }
             var p2 = new Poz
             {
                 Id = _gun + "-" + (_gunlukGiris + 1).ToString("00"), Tarih = _gun, Bacak = tur == 1 ? "erken" : "kuyruk",
@@ -1456,6 +1505,15 @@ namespace Matriks.Lean.Algotrader
                     GolgeYaz(p2, h, "VERI_DONUK", "TETIK", double.NaN, p2.Lot, double.NaN, double.NaN, "donuk veriyle giris");
                 }
                 catch (Exception e) { IstisnaYaz("GolgeVeriDonuk", e); }
+            }
+            if (fren.Length > 0)   // v1.28 (K2.9): mod 0, girildi; sonucu id ile birlestirilir
+            {
+                try
+                {
+                    Olay("GOLGE GirisFreni: " + h.Sembol + " (" + p2.Id + ") girildi; GirisFreniModu=1 olsaydi girilmezdi (" + fren + ")");
+                    GolgeYaz(p2, h, "GIRIS_FRENI", "TETIK", double.NaN, p2.Lot, double.NaN, double.NaN, fren);
+                }
+                catch (Exception e) { IstisnaYaz("GolgeGirisFreni", e); }
             }
             if (uyumGolge.Length > 0 || p2.Kilitledik)   // v1.27 (K2.8)
             {

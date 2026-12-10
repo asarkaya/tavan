@@ -409,3 +409,25 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Davranış değişikliği:** Yok.
 - **Yeni parametre:** Yok. **Yeni satırlar:** `Hazirlik kontrol`, `Puan dagilimi`, `GOLGE HazirlikKontrol`,
   `UYARI tavan farki`, `GOLGE UyumEmirAni`; `golge.csv` kuralları `HAZIRLIK`, `UYUM_EMIR_ANI`.
+
+### v1.28 (2026-12-10) — K2.9: yalnız yeni giriş freni (gölge)
+- **Senaryo:** S2.4 (sistemik şok; S2.3'ün gece birikimi de dolaylı).
+- **Ne değişti:**
+  - Yeni `GirisFreniBak` (`SeansIci` sonunda 20 turda bir, `GunlukZararBak` ile aynı yerde, kendi `try`'ında): (i) günlük
+    zarar `GunKZ() ≤ −GunlukZararLimitTL`, (iii) endeks `XU100 Last / xu100_onceki_kapanis − 1 ≤ −EndeksFrenBinde/1000`.
+    İlk tetikte `_frenNeden` günün geri kalanı için kurulur ve bir kez `GOLGE GirisFreni basladi: neden …, XU100 %x` yazılır.
+    Hazırlıkta önceki kapanış yoksa bir kez "endeks freni kullanilamiyor".
+  - `BekleyeniUygula`: (ii) maruziyet emir anında (`AcikMaruziyet() + lot × tavan > ToplamMaruziyetMaksTL`). Mod 1:
+    `X sinyal: giris freni (neden), girilmedi`, `BugunGirdi = true`. Mod 0: giriş yapılır, **pozisyon kimliğiyle**
+    `GOLGE GirisFreni: X (id) girildi; GirisFreniModu=1 olsaydi girilmezdi (neden)` + `golge.csv` `GIRIS_FRENI`. Mevcut
+    `GOLGE Maruziyet` ve `GOLGE GunlukZarar` satırları kaldı.
+  - Yeni parametreler K2.6 varsayılan tablosunda (`GirisFreniModu` 0-1 aralık kontrolü).
+- **Yorum (hakem metni "Mod 1 ise ya da RiskModu == 1 ise"):** `RiskModu = 1` (i) ve (ii)'yi zaten mevcut kodla
+  uyguluyor (`_zararDur`, maruziyet dalı); bu sürüm `RiskModu = 1`'e endeks frenini **eklemedi**, böylece `RiskModu`
+  davranışı v1.19 ile aynı kaldı ("mevcut davranış korunur"). Endeks freni yalnız `GirisFreniModu = 1` ile uygulanır.
+  `GirisFreniModu` çıkış yaptırmaz; felaket stopu `RiskModu`'nda ayrı.
+- **Kategori:** gölge parametre (Faz 2 öncesi açılması önerilir).
+- **Davranış değişikliği:** Yok (mod 0).
+- **Yeni parametreler:** `GirisFreniModu = 0`, `EndeksFrenBinde = 25` (−%2,5).
+- **Yeni satırlar:** `GOLGE GirisFreni basladi`, `GOLGE GirisFreni`, `Giris freni: endeks freni kullanilamiyor`;
+  `golge.csv` kuralı `GIRIS_FRENI`.

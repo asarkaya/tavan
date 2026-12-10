@@ -153,3 +153,6 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
 - **Hazırlık freni ve emir anı duvar kontrolü (v1.27, K2.8; yalnız gölge):** hazırlıkta eksik özellik, NaN oranı %50'yi
   aşan 2'den çok özellik ya da 35'ten çok aday varsa "bugün giriş olmazdı"; erken emir anında duvar uyum kuralının
   altına inmiş ya da fiyat tavana %1'den uzaklaşmışsa "gerçek emirde gönderilmezdi" (Faz 2 F8 kanıtı).
+- **Yalnız yeni giriş freni (`GirisFreniModu`, v1.28, K2.9):** günlük zarar 6.000 TL'yi aştıysa, toplam maruziyet
+  300.000 TL'yi aşacaksa ya da XU100 önceki kapanışa göre −%2,5'ten (`EndeksFrenBinde = 25`) kötüyse "girilmezdi".
+  Çıkış yaptırmaz; felaket stopundan (`RiskModu`) bağımsız. Hakem önerisi: Faz 2'ye geçerken açık.
