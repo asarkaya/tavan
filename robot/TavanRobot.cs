@@ -144,13 +144,26 @@ namespace Matriks.Lean.Algotrader
         [Parameter(1)]
         public int AyniHisseAcikkenGiris;
 
+        // v1.21 (K2.2, oturum 02): erime/baski cikisi. 0 = yalniz golge ("GOLGE ErimeCikis" + golge.csv), 1 = sanal satis (tavandan;
+        // yalniz yetisir ve kuyruk >= 2 x dolan iken). Acma olcutu kararlar.md bolum 4. (Ali'nin karari)
+        [Parameter(0)]
+        public int ErimeCikisModu;
+
+        // Baski esigi (yuzde): son 30 sn satis / tavandaki kuyruk >= 0,30 (pencere en az 10 sn). 0 = bu tetik kapali. K2.3 de kullanir.
+        [Parameter(30)]
+        public int ErimeBaskiYuzde;
+
+        // Kilit ici zirveden erime esigi (yuzde; zirve >= 2 x dolan). 0 = kapali. Hakem: mod 1 acilirsa 0 yapilsin (simulatorde zararli).
+        [Parameter(30)]
+        public int ErimeYuzde;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.20";
+        private const string Surum = "TavanRobot v1.21";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -821,6 +834,7 @@ namespace Matriks.Lean.Algotrader
                     KuyrukIlerlet(h, tr);
                     // v1.20: kuyruk izi ve golge kurallar yalniz kayit yazar; istisnalari asagidaki karar adimlarini atlatmasin
                     try { KuyrukIzi(h, tr); } catch (Exception e) { IstisnaYaz("KuyrukIzi " + s, e); }
+                    try { ErimeCikisBak(h, tr); } catch (Exception e) { IstisnaYaz("ErimeCikisBak " + s, e); }
                     FelaketStopBak(h, tr);
                     if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
                     else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < _surekliBitis.Subtract(new TimeSpan(0, 30, 0))) SinyalBak(h, tr);
@@ -1234,6 +1248,7 @@ namespace Matriks.Lean.Algotrader
                     IzYaz(h, "Kuyruk bitti: " + h.Sembol + " " + tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + ", kilit suresi " + F(Math.Round(h.KilitSure / 60.0, 2))
                           + " dk, zirve " + (long)h.ZirveLot + ", son kilitli kuyruk " + (h.KIz.Count > 0 ? (long)h.KIz[h.KIz.Count - 1].Lot : 0L)
                           + ", simdi en iyi alis " + F(h.AlisFiyat) + " (lot " + (long)h.AlisLot + "), son " + F(h.Son) + "; pozisyon " + PozOzet(h));
+                GolgeKilitBitti(h, tr);
             }
         }
 
@@ -1263,6 +1278,116 @@ namespace Matriks.Lean.Algotrader
             hiz5 = dt >= 1 ? (bes.Lot - son.Lot) / dt : double.NaN;
             bitis = hiz5 > 0 ? kuyruk / hiz5 : double.NaN;
             return true;
+        }
+
+        // v1.21 (K2.2): golge erime/baski cikisi. Kilitli ve tutarli turda, bu hissede dolmus (Dolan > 0) acik / kuyrukta /
+        // D+1 tavanda acti pozisyonlar icin. Her kural pozisyon basina gunde bir kez (ikisi ayri kaydedilir). Golge fiyat bugunku
+        // tavan (kilit surerken tavandan satis kuyrugun onundeki alislarla hemen eslesir), golge lot min(dolan, kuyruk).
+        // Mod 0: "GOLGE ErimeCikis" + golge.csv TETIK. Mod 1: yalniz yetisir ve kuyruk >= 2 x dolan ise once kalan emir iptal,
+        // sonra tavandan sanal satis.
+        private void ErimeCikisBak(Hisse h, DateTime tr)
+        {
+            if (!h.Kilit || !h.KilitAktif || (ErimeBaskiYuzde <= 0 && ErimeYuzde <= 0)) return;
+            var liste = _poz.Where(x => x.Sembol == h.Sembol && x.Dolan > 0 && (x.Durum == "acik" || x.Durum == "kuyrukta" || x.Durum == "D+1 tavanda acti")).ToList();
+            if (liste.Count == 0) return;
+            double sp, pen, bas, eri, hz, bit;
+            if (!KuyrukOlcu(h, out sp, out pen, out bas, out eri, out hz, out bit)) return;
+            bool yetisir = YetisirMi(bit);
+            double kuyruk = h.AlisLot;
+            foreach (var p in liste)
+            {
+                for (int r = 0; r < 2; r++)
+                {
+                    if (p.Durum == "kapandi") break;
+                    string kural = r == 0 ? "ERIME_BASKI" : "ERIME_ERIME";
+                    bool tetik = r == 0
+                        ? ErimeBaskiYuzde > 0 && !double.IsNaN(bas) && bas >= ErimeBaskiYuzde / 100.0 && pen >= 10
+                        : ErimeYuzde > 0 && !double.IsNaN(eri) && eri >= ErimeYuzde / 100.0 && h.ZirveLot >= 2.0 * p.Dolan;
+                    if (!tetik || GolgeBul(p, kural) != null) continue;
+                    int glot = (int)Math.Min(p.Dolan, Math.Floor(kuyruk));
+                    p.Golge.Add(new GolgeKayit { Kural = kural, Zaman = tr, Fiyat = h.Tavan, Lot = glot, Yetisir = yetisir });
+                    string m = p.Sembol + " (" + p.Id + ", " + p.Durum + ") kural " + (r == 0 ? "BASKI" : "ERIME") + " baski " + Fb(bas, 2) + " (" + Fb(pen, 0)
+                               + " sn satis " + Fb(sp, 0) + " / kuyruk " + (long)kuyruk + "), erime %" + Fb(eri * 100, 1) + " (zirve " + (long)h.ZirveLot
+                               + "), hiz " + Fb(hz, 1) + " lot/sn, bitis ~" + Fb(bit, 0) + " sn, yetisir " + (yetisir ? "evet" : "hayir");
+                    if (ErimeCikisModu == 1)
+                    {
+                        if (!yetisir || kuyruk < 2.0 * p.Dolan)
+                        {
+                            string neden = !yetisir ? "yaris" : "kuyruk yetersiz";
+                            Olay("ErimeCikis uygulanamadi: " + m + "; " + neden + ".");
+                            GolgeYaz(p, h, kural, "TETIK", h.Tavan, glot, double.NaN, double.NaN, "mod 1 uygulanamadi: " + neden);
+                            continue;
+                        }
+                        GolgeYaz(p, h, kural, "TETIK", h.Tavan, glot, double.NaN, double.NaN, "mod 1 uygulandi");
+                        Olay("ErimeCikis: " + m + "; " + p.Dolan + " lot tavandan (" + F(h.Tavan) + ") satiliyor.");
+                        if (p.EmirKalan > 0)
+                        {
+                            SanalEmirYaz(p, "IPTAL", "erime cikisi: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan);
+                            p.EmirKalan = 0; p.EmirKalanK = 0;
+                        }
+                        Kapat(p, tr, h.Tavan, "erime cikisi (" + kural + ") tavandan");
+                        PozisyonlariYaz();
+                        h.BugunGirdi = true;   // ayni gun ayni hisseye yeniden giris olmasin
+                        continue;
+                    }
+                    Olay("GOLGE ErimeCikis: " + m + "; ErimeCikisModu=1 olsaydi " + glot + " lot tavandan (" + F(h.Tavan) + ") satilirdi.");
+                    GolgeYaz(p, h, kural, "TETIK", h.Tavan, glot, double.NaN, double.NaN, yetisir ? "" : "yaris kaybedilebilir");
+                }
+            }
+        }
+
+        private static GolgeKayit GolgeBul(Poz p, string kural)
+        {
+            foreach (var g in p.Golge) if (g.Kural == kural) return g;
+            return null;
+        }
+
+        private static bool KuralMi(GolgeKayit g, string onek) { return g.Kural != null && g.Kural.StartsWith(onek, StringComparison.Ordinal); }
+
+        // v1.21 (K2.2): kilit bittiginde (IZ Kuyruk bitti ani) tetiklenmis erime/baski golgesi icin bir kez ARA satiri
+        private void GolgeKilitBitti(Hisse h, DateTime tr)
+        {
+            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Golge.Count > 0).ToList())
+                foreach (var g in p.Golge)
+                {
+                    if (g.AraYazildi || !KuralMi(g, "ERIME_")) continue;
+                    g.AraYazildi = true;
+                    GolgeYaz(p, h, g.Kural, "ARA", g.Fiyat, g.Lot, double.NaN, double.NaN,
+                             "kilit tetikten " + F(Math.Round((tr - g.Zaman).TotalSeconds)) + " sn sonra bitti; simdi en iyi alis " + F(h.AlisFiyat));
+                }
+        }
+
+        // v1.21 (K2.2): 18:00 seans sonu golge sonuc satiri (SONUC_1800). Geceye kalanin sonucu id ile robot disinda birlestirilir.
+        private void GolgeSeansSonu(Poz p, Hisse h, bool biliniyor, bool kilitli)
+        {
+            foreach (var g in p.Golge)
+            {
+                if (KuralMi(g, "ERIME_"))
+                {
+                    string a = !biliniyor ? "18:00 kilit durumu bilinmiyor (derinlik okunamadi)"
+                             : kilitli ? "18:00 kilitli: geceye kaldi (sonuc D+1, id ile birlestirilecek)" : "18:00 kilitli degil: kapanista satilacak";
+                    GolgeYaz(p, h, g.Kural, "SONUC_1800", g.Fiyat, g.Lot, double.NaN, double.NaN, a);
+                    Olay("GOLGE ErimeCikis sonuc: " + p.Sembol + " (" + p.Id + ") kural " + g.Kural + " (tetik " + g.Zaman.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "); " + a);
+                }
+            }
+        }
+
+        // v1.21 (K2.2): ayni gun cikista golge SONUC satiri. fark_tl > 0: kural kazandirirdi (maliyet iki yolda da tek satis, yok sayilir).
+        private void GolgeKapat(Poz p, double fiyat)
+        {
+            if (p.Golge.Count == 0) return;
+            Hisse h;
+            _hisse.TryGetValue(p.Sembol, out h);
+            foreach (var g in p.Golge)
+            {
+                if (KuralMi(g, "ERIME_"))
+                {
+                    double fark = double.IsNaN(fiyat) || double.IsNaN(g.Fiyat) ? double.NaN : (g.Fiyat - fiyat) * g.Lot;
+                    GolgeYaz(p, h, g.Kural, "SONUC", g.Fiyat, g.Lot, fiyat, fark, "ayni gun cikis: " + (p.CikisNeden ?? ""));
+                    Olay("GOLGE ErimeCikis sonuc: " + p.Sembol + " (" + p.Id + ") kural " + g.Kural + ": gercek cikis " + Fb(fiyat, 4) + ", golge " + F(g.Fiyat)
+                         + " x " + g.Lot + " lot, fark " + (double.IsNaN(fark) ? "?" : TL(fark)));
+                }
+            }
         }
 
         private static bool YetisirMi(double bitis) { return double.IsNaN(bitis) || bitis >= YetismeMs / 1000.0; }
@@ -1387,6 +1512,7 @@ namespace Matriks.Lean.Algotrader
                     bool sonTurOk = hisseVar && h.DefterOk;
                     bool biliniyor = hisseVar && (h.DefterOk || (h.SonGecerliZaman != DateTime.MinValue && (tr - h.SonGecerliZaman).TotalSeconds <= 60));
                     bool kilitli = biliniyor && h.Kilit;
+                    try { GolgeSeansSonu(p, hisseVar ? h : null, biliniyor, kilitli); } catch (Exception e) { IstisnaYaz("GolgeSeansSonu " + p.Sembol, e); }   // v1.21
                     if (p.Tarih == _gun && (p.Durum == "kuyrukta" || p.Durum == "acik"))
                     {
                         if (p.EmirKalan > 0)
@@ -1505,6 +1631,7 @@ namespace Matriks.Lean.Algotrader
             DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisSaat = tr.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
             p.CikisFiyat = fiyat; p.CikisNeden = neden;
             SanalEmirYaz(p, "SATIS", neden, fiyat, p.Dolan);
+            try { GolgeKapat(p, fiyat); } catch (Exception e) { IstisnaYaz("GolgeKapat " + p.Sembol, e); }   // v1.21: golge SONUC
         }
 
         // ------------------------------------------------------------------ kayit

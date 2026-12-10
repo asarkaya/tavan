@@ -121,3 +121,15 @@ Her iş günü akşam görevi (18:44 İstanbul) `strateji.py` ızgarasından son
 rapor `/mnt/project-files/robot/kagit/` altındadır. 2-4 Aralık girişleri geriye dönük denemedir (kurallar bu günler
 görüldükten sonra donduruldu); ileriye dönük sayım 7 Aralık girişleriyle başlar ve raporda ayrı gösterilir.
 Kural değişikliği yalnız bu dosyada, gerekçesiyle yapılır.
+
+## 8. Canlı robotta gölge kurallar (oturum 02, TavanRobot v1.21+)
+
+Bu kurallar **uygulanmaz** (mod parametreleri varsayılan 0); robot yalnız `GOLGE ...` satırı ve `<gün>\golge.csv`
+satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md` bölüm 4 (en az 10 iş günü,
+`robot/golge_degerlendir.py` tablosu). Kanıt değil, ölçüm.
+
+- **Erime/baskı çıkışı (`ErimeCikisModu`, v1.21, K2.2):** kilitli ve dolmuş pozisyonda son 30 sn satış / tavandaki
+  kuyruk ≥ 0,30 (`ErimeBaskiYuzde`, pencere ≥ 10 sn) ya da kuyruk kilit içi zirvesinden %30 erimiş (`ErimeYuzde`,
+  zirve ≥ 2 × dolan) ise "tavandan satılırdı" (min(dolan, kuyruk) lot). Tahmini kuyruk bitişi 1,5 sn'den kısaysa
+  "yarış kaybedilebilir" diye ayrı gruplanır. §6'daki "erime, baskı çıkışları eklenmedi" kararı geçerli; gölge yalnız
+  canlı veriyle yeniden ölçer.

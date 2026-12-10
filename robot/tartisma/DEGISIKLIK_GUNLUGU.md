@@ -220,3 +220,29 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Kategori:** loglama / izleme.
 - **Davranış değişikliği:** Yok. Yalnız yeni log satırları ve açıklama metni. Bellek: izlenen hisse başına ≤ ~70 kayıt.
 - **Yeni parametre:** Yok (kod sabiti `YetismeMs = 1500`).
+
+### v1.21 (2026-12-10) — K2.2: gölge erime/baskı çıkışı (Ali'nin 1. örneği)
+- **Senaryo:** S2.1 (tavan erimesi; G2 "dolmuş pozisyon için gün içi çıkış yolu yok").
+- **Ne değişti:**
+  - Yeni `ErimeCikisBak` (`KuyrukIzi`'den sonra, kendi `try`'ında). Kapsam: bu hissede `Dolan > 0` ve durum `acik`,
+    `kuyrukta` ya da `D+1 tavanda acti` pozisyonlar (kısmen dolmuş kuyruk emri dahil). İki kural, pozisyon başına günde
+    birer kez ve ayrı kayıt: `ERIME_BASKI` (`baski ≥ ErimeBaskiYuzde/100` ve `pencere_sn ≥ 10`), `ERIME_ERIME`
+    (`erime ≥ ErimeYuzde/100` ve `zirve ≥ 2 × Dolan`). Gölge fiyat bugünkü tavan, gölge lot `min(Dolan, kuyruk)`.
+  - Mod 0: `GOLGE ErimeCikis: X (id, durum) kural BASKI baski ..., erime %..., hiz ..., bitis ~N sn, yetisir evet/hayir;
+    ErimeCikisModu=1 olsaydi L lot tavandan (T) satilirdi.` + `golge.csv` TETIK (`yetisir = 0` ise açıklama
+    "yaris kaybedilebilir").
+  - Sonuç satırları: kilit bitince bir kez ARA ("kilit tetikten N sn sonra bitti; simdi en iyi alis F"); 18:00'de
+    SONUC_1800 + `GOLGE ErimeCikis sonuc: ...` ("18:00 kilitli: geceye kaldi ..." / "kilitli degil: kapanista satilacak");
+    aynı gün `Kapat` içinde SONUC (`gercek_fiyat`, `fark_tl = (golge_fiyat − gercek_fiyat) × golge_lot`, pozitif = kural
+    kazandırırdı). Geceye kalanın sonucu `golge_degerlendir.py` ile id üzerinden.
+  - Mod 1 (Ali açarsa): yalnız `yetisir = 1` ve `kuyruk ≥ 2 × Dolan` ise; önce kalan emir IPTAL, sonra tavandan SATIS
+    ("erime cikisi (KURAL) tavandan"), `PozisyonlariYaz`, `BugunGirdi = true`. Değilse "ErimeCikis uygulanamadi: ... yaris /
+    kuyruk yetersiz".
+- **Hakem tasarımından farklar:** (1) Gölge kayıtları `p.GolgeErime*` alanları yerine pozisyonun `Golge` listesinde
+  (kural başına bir kayıt), çünkü iki kural ayrı değerlendirilecek ve ikisinin de SONUC satırı gerekiyor. (2) Mod 1
+  satış fiyatı `p.Tavan` değil **bugünkü** `h.Tavan`: `D+1 tavanda acti` pozisyonunda `p.Tavan` giriş gününün tavanıdır.
+- **Kategori:** gölge parametre (strateji kararı Ali'nin).
+- **Davranış değişikliği:** Yok (mod 0).
+- **Yeni parametreler:** `ErimeCikisModu = 0`, `ErimeBaskiYuzde = 30`, `ErimeYuzde = 30`.
+- **Yeni satırlar:** `GOLGE ErimeCikis`, `GOLGE ErimeCikis sonuc`; `golge.csv` kuralları `ERIME_BASKI`, `ERIME_ERIME`
+  (olay TETIK, ARA, SONUC_1800, SONUC). KURALLAR.md'ye §8 (gölge kurallar) eklendi.
