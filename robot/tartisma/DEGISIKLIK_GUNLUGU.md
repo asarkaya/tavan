@@ -294,3 +294,28 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Kategori:** etiket / sanal dürüstlük.
 - **Davranış değişikliği:** Yok. Yalnız `sanal_emirler.csv` açıklaması ve `pozisyonlar.csv` `cikis_neden` metni uzayabilir.
 - **Yeni parametre:** Yok. **Yeni satırlar:** `GOLGE Satilamaz`; `golge.csv` kuralı `SATILAMAZ`.
+
+### v1.24 (2026-12-10) — K2.5: veri tazeliği ve seans durumu izleme
+- **Senaryo:** S2.8 (donmuş veri), S2.9 (tek hissede durdurma), S2.11 (18:00 arızası), S2.19, S2.4/S2.5 (toplama defteri).
+- **Ne değişti** (hepsi yalnız log ve GOLGE):
+  - **Global akış nabzı** (`AkisNabzi`, `SeansIci` başında): her turda `XU100` `Last` ve `THYAO` `TotalSize` (abonelikler
+    zaten var). 60 sn ikisi de değişmezse bir kez `UYARI veri akisi donuk olabilir: XU100/THYAO 60 sn degismedi (son degisim
+    HH:mm:ss)`, `_veriDonuk = true`; akış dönünce `veri akisi geri geldi: donukluk N sn surdu`. Nabız satırına
+    `donuk sn toplam` (gün toplamı) ve `capraz defter` (son 10 dk) eklendi.
+  - **Donukken gölge:** `BekleyeniUygula`'da `GOLGE VeriDonuk: X (id) donuk veriyle giris (son akis ...); fren olsaydi
+    girilmezdi` + `golge.csv` `VERI_DONUK`. `SeansSonu`'nda kilitli kararların (`D+1 bekliyor`, `D+2 acilista sat`)
+    notuna `" | 18:00 veri akisi donuktu"`. Karar dondurma yok (hakem kararı; sonraki oturum S3).
+  - **Hisse düzeyi tazelik:** `KuyrukIzi` alış lotu ya da toplam adet değiştiğinde `h.SonDegisim`'i günceller; 18:00'de
+    geceye kalan kilitli pozisyonun notuna, 15 dk'dan eskiyse `" | 18:00 kilit goruntusu N dk degismedi"`.
+  - **Tek hissede boş defter:** `DefterOku` boş defterde `h.BosBas`'ı kurar, tutarlı okumada sıfırlar. Açık pozisyonu olan
+    hissenin defteri 2 dk boşsa ve aynı turda başka hisseler okunuyorsa bir kez `UYARI X derinligi 2 dk bos (diger hisseler
+    akiyor, ...): islem durdurulmus olabilir`.
+  - **Çakışan defter sayacı:** `aF[0] >= sF[0]` ise sayaç; hisse başına günde ilk 3 olay `GOLGE CaprazDefter: X alis A >=
+    satis S (toplama ya da yirtik goruntu)`. `DefterOk` **değiştirilmedi**.
+  - **18:00 sistem arızası:** bugünkü dolmuş pozisyonların hepsinde derinlik bilinmiyorsa (en az 1) `UYARI 18:00 karari
+    derinlik verisi olmadan verildi (n/n bilinmiyor; veri akisi donuk/akiyor)`.
+- **Kategori:** izleme / sağlamlık.
+- **Davranış değişikliği:** Yok (yalnız log; `pozisyonlar.csv` `not` metni uzayabilir).
+- **Yeni parametre:** Yok. **Yeni satırlar:** `UYARI veri akisi donuk olabilir`, `veri akisi geri geldi`, `GOLGE VeriDonuk`,
+  `UYARI X derinligi 2 dk bos`, `GOLGE CaprazDefter`, `UYARI 18:00 karari derinlik verisi olmadan verildi`; `golge.csv`
+  kuralı `VERI_DONUK`.

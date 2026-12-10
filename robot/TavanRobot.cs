@@ -172,7 +172,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.23";
+        private const string Surum = "TavanRobot v1.24";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -275,6 +275,9 @@ namespace Matriks.Lean.Algotrader
             public int IzSatir;
             public DateTime SonIslemZaman = DateTime.MinValue;   // TotalSize'in son arttigi tutarli tur
             public double Toplam1800 = double.NaN;                // v1.23: 18:00'de toplam adet (acik pozisyonlu hisse)
+            public DateTime SonDegisim = DateTime.MinValue;       // v1.24: alis lotu ya da toplam adedin son degistigi tutarli tur
+            public DateTime BosBas = DateTime.MinValue;           // v1.24: bos defter baslangici (tutarli okumada sifirlanir)
+            public bool BosLog; public int CaprazSay;             // v1.24
         }
 
         private class Poz
@@ -319,6 +322,11 @@ namespace Matriks.Lean.Algotrader
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
         private SymbolUpdateField _fTaban; private bool _fTabanVar;   // v1.23: LimitDown (yalniz Enum.TryParse ile)
+        // v1.24 (K2.5): global veri akisi nabzi ve capraz defter sayaci
+        private double _akisXu = double.NaN, _akisThy = double.NaN, _donukToplamSn;
+        private DateTime _akisSonDegisim = DateTime.MinValue;
+        private bool _veriDonuk;
+        private int _caprazDefter;
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -431,6 +439,7 @@ namespace Matriks.Lean.Algotrader
             _zararDur = _golgeZararLog = _durLog = false;
             _istisnaSay.Clear();
             _bosDefterBas = DateTime.MinValue; _bosDefterLog = false;
+            _akisXu = _akisThy = double.NaN; _akisSonDegisim = DateTime.MinValue; _veriDonuk = false; _donukToplamSn = 0;   // v1.24
             SeansSaatiOku();
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
@@ -834,6 +843,7 @@ namespace Matriks.Lean.Algotrader
 
         private void SeansIci(DateTime tr)
         {
+            try { AkisNabzi(tr); } catch (Exception e) { IstisnaYaz("AkisNabzi", e); }   // v1.24
             var izle = new HashSet<string>();
             foreach (var h in _hisse.Values) if (h.Aday && h.AcilisVar) izle.Add(h.Sembol);
             foreach (var p in _poz) if (p.Durum != "kapandi") izle.Add(p.Sembol);
@@ -872,6 +882,7 @@ namespace Matriks.Lean.Algotrader
                 }
             }
             else if (okunan > 0) _bosDefterBas = DateTime.MinValue;
+            if (okunan > 0) { try { BosDefterBak(izle, tr); } catch (Exception e) { IstisnaYaz("BosDefterBak", e); } }   // v1.24
             if (_tik % 20 == 0) { try { GunlukZararBak(); } catch (Exception e) { IstisnaYaz("GunlukZararBak", e); } }
         }
 
@@ -975,12 +986,23 @@ namespace Matriks.Lean.Algotrader
             if (alislar == null || satislar == null) { _kopyaHata++; return; }
             List<double> aF, aL, sF, sL;
             if (!KademeDogrula(alislar, true, out aF, out aL) || !KademeDogrula(satislar, false, out sF, out sL)) { _defterHata++; return; }
-            if (aF.Count == 0 && sF.Count == 0) return;   // bos defter (seans arasi/durdurma): bu turu atla
+            if (aF.Count == 0 && sF.Count == 0)   // bos defter (seans arasi/durdurma): bu turu atla
+            {
+                if (h.BosBas == DateTime.MinValue) h.BosBas = TrSimdi();   // v1.24
+                return;
+            }
+            // v1.24 (K2.5): capraz defter (en iyi alis >= en iyi satis: toplama ya da yirtik goruntu) yalniz sayilir; DefterOk degismez
+            if (aF.Count > 0 && sF.Count > 0 && aF[0] >= sF[0])
+            {
+                _caprazDefter++; h.CaprazSay++;
+                if (h.CaprazSay <= 3) Olay("GOLGE CaprazDefter: " + h.Sembol + " alis " + F(aF[0]) + " >= satis " + F(sF[0]) + " (toplama ya da yirtik goruntu)");
+            }
             double son = Veri(h.Sembol, SymbolUpdateField.Last);
             double alisF = aF.Count > 0 ? aF[0] : 0, alisL = aF.Count > 0 ? aL[0] : 0, duvar = 0;
             for (int i = 0; i < sF.Count; i++) if (sF[i] <= h.Tavan + 1e-9) duvar += sF[i] * sL[i];
             bool satisBos = sF.Count == 0;
             h.DefterOk = true;
+            h.BosBas = DateTime.MinValue; h.BosLog = false;   // v1.24
             h.SonGecerliZaman = TrSimdi();
             h.Son = son; h.AlisFiyat = alisF; h.AlisLot = alisL; h.Duvar = duvar;
             h.SatisF = sF; h.SatisL = sL;
@@ -1135,6 +1157,15 @@ namespace Matriks.Lean.Algotrader
             _poz.Add(p2);
             _gunlukGiris++;
             h.BugunGirdi = true;
+            if (_veriDonuk)   // v1.24 (K2.5): yalniz golge
+            {
+                try
+                {
+                    Olay("GOLGE VeriDonuk: " + h.Sembol + " (" + p2.Id + ") donuk veriyle giris (son akis " + _akisSonDegisim.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "); fren olsaydi girilmezdi");
+                    GolgeYaz(p2, h, "VERI_DONUK", "TETIK", double.NaN, p2.Lot, double.NaN, double.NaN, "donuk veriyle giris");
+                }
+                catch (Exception e) { IstisnaYaz("GolgeVeriDonuk", e); }
+            }
             PozisyonlariYaz();
         }
 
@@ -1233,6 +1264,7 @@ namespace Matriks.Lean.Algotrader
         private void KuyrukIzi(Hisse h, DateTime tr)
         {
             if (h.SonDv > 0) h.SonIslemZaman = tr;
+            if (h.SonDegisim == DateTime.MinValue || h.SonDv > 0 || Degisti(h.AlisLot, h.OncekiAlisLot)) h.SonDegisim = tr;   // v1.24
             bool alisTavanda = h.AlisFiyat > 0 && Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9;
             if (h.Kilit && !h.KilitAktif)
             {
@@ -1603,10 +1635,70 @@ namespace Matriks.Lean.Algotrader
             PozisyonlariYaz();
         }
 
+        // ------------------------------------------------------------------ veri tazeligi ve seans durumu (v1.24, K2.5; yalniz log)
+
+        // Global akis nabzi: surekli seansta her tur XU100 son degeri ve THYAO toplam adedi. 60 sn hic degismezse bir kez UYARI,
+        // akis donunce sure. Karar dondurma yok (hakem: XU100 guncelleme sikligi once gorulmeli).
+        private void AkisNabzi(DateTime tr)
+        {
+            double xu = Veri("XU100", SymbolUpdateField.Last), th = Veri("THYAO", SymbolUpdateField.TotalSize);
+            bool degisti = _akisSonDegisim == DateTime.MinValue || (xu > 0 && (double.IsNaN(_akisXu) || Degisti(xu, _akisXu)))
+                           || (th > 0 && (double.IsNaN(_akisThy) || Degisti(th, _akisThy)));
+            if (xu > 0) _akisXu = xu;
+            if (th > 0) _akisThy = th;
+            if (degisti)
+            {
+                if (_veriDonuk)
+                {
+                    double sn = (tr - _akisSonDegisim).TotalSeconds;
+                    _donukToplamSn += sn;
+                    _veriDonuk = false;
+                    Olay("veri akisi geri geldi: donukluk " + F(Math.Round(sn)) + " sn surdu (son degisim " + _akisSonDegisim.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + ")");
+                }
+                _akisSonDegisim = tr;
+            }
+            else if (!_veriDonuk && (tr - _akisSonDegisim).TotalSeconds >= 60)
+            {
+                _veriDonuk = true;
+                Olay("UYARI veri akisi donuk olabilir: XU100/THYAO 60 sn degismedi (son degisim " + _akisSonDegisim.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + ")");
+            }
+        }
+
+        private double DonukSn(DateTime tr)
+        {
+            return _donukToplamSn + (_veriDonuk && _akisSonDegisim != DateTime.MinValue ? (tr - _akisSonDegisim).TotalSeconds : 0);
+        }
+
+        // Acik pozisyonu olan hissenin defteri 2 dk bos, ayni turda baska hisseler okunuyor: tek hissede durdurma olabilir
+        private void BosDefterBak(HashSet<string> izle, DateTime tr)
+        {
+            foreach (var s in izle)
+            {
+                Hisse h;
+                if (!_hisse.TryGetValue(s, out h) || h.BosBas == DateTime.MinValue || h.BosLog || (tr - h.BosBas).TotalMinutes < 2) continue;
+                if (!_poz.Any(x => x.Sembol == s && x.Durum != "kapandi")) continue;
+                h.BosLog = true;
+                Olay("UYARI " + s + " derinligi 2 dk bos (diger hisseler akiyor, " + h.BosBas.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "'dan beri): islem durdurulmus olabilir");
+            }
+        }
+
+        // 18:00 kilitli karar notu: veri akisi donuktu / kilit goruntusu 15 dk'dan uzun suredir degismiyor
+        private void KilitNotEk(Poz p, Hisse h, DateTime tr)
+        {
+            try
+            {
+                if (_veriDonuk) p.Not = (p.Not ?? "") + " | 18:00 veri akisi donuktu";
+                if (h != null && h.SonDegisim != DateTime.MinValue && (tr - h.SonDegisim).TotalMinutes > 15)
+                    p.Not = (p.Not ?? "") + " | 18:00 kilit goruntusu " + F(Math.Round((tr - h.SonDegisim).TotalMinutes)) + " dk degismedi";
+            }
+            catch (Exception) { }
+        }
+
         // 18:00 surekli seans sonu: kilit durumuna gore geceye kalma / kapanista satis
         private void SeansSonu(DateTime tr)
         {
             _seansSonuIslendi = true;
+            int bugunN = 0, bilinmeyenN = 0;   // v1.24: 18:00 karari verilen bugunku pozisyonlar / derinligi bilinmeyenler
             foreach (var p in _poz.Where(x => x.Durum != "kapandi").ToList())
             {
                 try
@@ -1638,14 +1730,15 @@ namespace Matriks.Lean.Algotrader
                             Olay(p.Sembol + " (" + p.Id + ") emri dolmadi; gunluk " + GunlukMaks + " giris sinirindan sayilmisti (KURALLAR 4).");
                             continue;
                         }
-                        if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); }
+                        bugunN++; if (!biliniyor) bilinmeyenN++;
+                        if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); KilitNotEk(p, h, tr); }
                         else DurumYap(p, "kapanista satilacak");
                         if (!biliniyor) p.Not = (p.Not ?? "") + " | 18:00 derinligi okunamadi";
                         else if (!sonTurOk) p.Not = (p.Not ?? "") + " | 18:00 son tur okunamadi, " + h.SonGecerliZaman.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " goruntusu kullanildi";
                     }
                     else if (p.Durum == "D+1 tavanda acti" && p.DurumTarihi == _gun)
                     {
-                        if (kilitli) { DurumYap(p, "D+2 acilista sat"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda kapandi: D+2 acilista satilacak"); }
+                        if (kilitli) { DurumYap(p, "D+2 acilista sat"); Olay(p.Sembol + " (" + p.Tarih + ") D+1 tavanda kapandi: D+2 acilista satilacak"); KilitNotEk(p, h, tr); }
                         else DurumYap(p, "kapanista satilacak");
                     }
                     else if (p.Durum == "10:30 satilacak")
@@ -1670,6 +1763,8 @@ namespace Matriks.Lean.Algotrader
                 catch (Exception e) { IstisnaYaz("SeansSonu " + p.Sembol, e); }
             }
             PozisyonlariYaz();
+            if (bugunN > 0 && bilinmeyenN == bugunN)   // v1.24 (K2.5): 18:00 sistem arizasi
+                Olay("UYARI 18:00 karari derinlik verisi olmadan verildi (" + bilinmeyenN + "/" + bugunN + " bilinmiyor; veri akisi " + (_veriDonuk ? "donuk" : "akiyor") + ")");
             // v1.7: gece maruziyeti (yalniz kayit)
             var gece = _poz.Where(x => x.Durum == "D+1 bekliyor" || x.Durum == "D+2 acilista sat").ToList();
             double geceTL = gece.Sum(x => x.Tutar);
@@ -2052,11 +2147,11 @@ namespace Matriks.Lean.Algotrader
             if (t >= new TimeSpan(9, 50, 0) && t <= new TimeSpan(18, 20, 0))
                 Olay("Nabiz: aday " + _hisse.Values.Count(h => h.Aday) + ", bugun giris " + _gunlukGiris + ", acik " + _poz.Count(p => p.Durum != "kapandi")
                  + ", hazirlik " + (_hazirlikVar ? "var" : "YOK") + ", kopya hatasi " + _kopyaHata + ", yirtik defter " + _defterHata
-                 + ", supheli kilit " + _supheliKilit + ", istisna " + _istisna
+                 + ", supheli kilit " + _supheliKilit + ", capraz defter " + _caprazDefter + ", donuk sn toplam " + F(Math.Round(DonukSn(tr))) + ", istisna " + _istisna
                  + " | tur " + _turSay + ", ort " + (_turSay > 0 ? _turToplamMs / _turSay : 0) + " ms, en uzun " + _enUzunMs + " ms, >500 ms " + _yavasTur
                  + ", atlanan " + _atlananTur);
             System.Threading.Interlocked.Exchange(ref _atlananTur, 0);   // sayaclar her 10 dk sifirlanir (seans disinda da)
-            _kopyaHata = _defterHata = _supheliKilit = _istisna = 0;
+            _kopyaHata = _defterHata = _supheliKilit = _istisna = _caprazDefter = 0;
             _turSay = _yavasTur = 0; _enUzunMs = _turToplamMs = 0;
         }
 

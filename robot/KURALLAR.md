@@ -141,3 +141,5 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
 - **Satılabilirlik etiketi (v1.23, K2.4; kural değil):** D+1 satışı tabanda açılış, 10:30'da alış yok / yetersiz, kapanışta
   eşleşme yok ya da bayat son fiyatla yazılan sanal satışlar `GOLGE`/`SATILAMAZ` diye işaretlenir; sanal kâr raporunda
   bunlar "üst sınır" sayılır.
+- **Veri akışı donukken giriş (v1.24, K2.5):** XU100/THYAO 60 sn değişmezse giriş yine yapılır, `GOLGE VeriDonuk` ile
+  işaretlenir. Karar dondurma ancak donuk uyarılarında yanlış alarm görülmezse (sonraki oturum).
