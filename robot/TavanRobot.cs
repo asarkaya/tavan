@@ -90,6 +90,7 @@ namespace Matriks.Lean.Algotrader
         public int DuvarMaksBinTL;
 
         // Uyum kurali: duvar en az emir tutarinin bu kati olmali (emrimiz tavani tek basina kilitlemesin). 0 = kapali
+        // (KURALLAR 2 ve 4'te tanimli, v1.13; kagit robot ve aksam simulatorunde yok)
         [Parameter(2)]
         public int DuvarMinKat;
 
@@ -141,7 +142,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.12";
+        private const string Surum = "TavanRobot v1.13";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -1083,7 +1084,13 @@ namespace Matriks.Lean.Algotrader
                             Olay("Kuyruk modeli " + p.Sembol + " (" + p.Id + "): iyimser dolan " + p.Dolan + "/" + p.Lot + ", GOLGE kotumser dolan " + (p.Lot - p.EmirKalanK)
                                  + "/" + p.Lot);
                         p.EmirKalanK = 0;
-                        if (p.Dolan == 0) { DurumYap(p, "kapandi"); p.CikisNeden = "dolmadi"; p.CikisTarih = _gun; continue; }
+                        if (p.Dolan == 0)
+                        {
+                            DurumYap(p, "kapandi"); p.CikisNeden = "dolmadi"; p.CikisTarih = _gun;
+                            // v1.13: KURALLAR 4 - gunluk sinir emir aninda sayilir; kagit robot dolmayani saymaz (karsilastirma icin)
+                            Olay(p.Sembol + " (" + p.Id + ") emri dolmadi; gunluk " + GunlukMaks + " giris sinirindan sayilmisti (KURALLAR 4).");
+                            continue;
+                        }
                         if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); }
                         else DurumYap(p, "kapanista satilacak");
                         if (!biliniyor) p.Not = (p.Not ?? "") + " | 18:00 derinligi okunamadi";

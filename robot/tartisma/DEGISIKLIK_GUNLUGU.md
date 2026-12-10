@@ -112,3 +112,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Boş fiyatlı SATIS `kumulatif.py`'yi çökertir; SATIS'siz kapanış raporu bozar.
 - **Kategori:** hata düzeltme (defter bütünlüğü) + KURALLAR belgeleme.
 - **Davranış değişikliği:** Yalnız bu kenar durumlarda sanal_emirler.csv'ye ek SATIS satırı ve `cikis_fiyat` dolu. `kumulatif.py` (DOLUM birikimi, boş fiyat) robot dışı öneri.
+
+### v1.13 (2026-12-10) — E1.11: uyum kuralı ve sayım tanımı KURALLAR'a yazıldı
+- **Ne değişti:**
+  - KURALLAR §2: "Duvar ≥ 2 × emir" uyum kuralı gerekçesiyle (§4 tavan yaratmama) ve "kâğıt robotta/simülatörde yok" notuyla yazıldı.
+  - KURALLAR §4: günlük sınır emir anında sayılır, açık sınırına bekleyen emirler dahil; `robot.py`'nin dolmayanı önceden elemesinin bilinen fark olduğu yazıldı.
+  - Robot: dolmayan emir 18:00'de kapanırken "günlük sınırdan sayılmıştı" satırı (karşılaştırmayı kolaylaştırır). Parametre yorumu güncellendi.
+- **Neden:** Kod KURALLAR'da olmayan bir kural uyguluyordu ("kural kitabı tek kaynak" ilkesi). Sayımın emir anında yapılması canlıda tek uygulanabilir tanım olduğu için robot değiştirilmedi; düzeltilmesi gereken taraf kâğıt robot (robot dışı öneri).
+- **Kategori:** KURALLAR uyumu + loglama.
+- **Davranış değişikliği:** Yok.

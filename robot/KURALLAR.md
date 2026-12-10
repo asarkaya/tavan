@@ -33,6 +33,10 @@ ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır
   fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
   defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
 - Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30.
+- **Uyum kuralı (erken bacak, yalnız canlı robotta):** tavana kadar satış duvarı emir tutarının en az 2 katı olmalı
+  (`DuvarMinKat = 2`); değilse sinyal atlanır. Gerekçe §4 "tavan yaratmaya dönük emir yok": duvar emrimizden küçükse
+  emrimiz tavanı tek başına kilitler. Kanıt değil uyum tercihi. **Kâğıt robotta (`robot.py`) ve simülatörde
+  (`strateji.py`) yok;** canlı ile kâğıt arasındaki bilinen farktır (oturum 01 E1.11). Örnek: 7 Ara INTEK erken sinyali.
 - Önceki günden elde pozisyon varken aynı hisseye yeni giriş **yasak değil** (iki kural bağımsız uygulanır; çakışma
   test edilmedi). Canlı robot bu durumu `GOLGE AyniHisse`, D+1 10:30 satışında hisse bugün de aday ya da kilitliyse
   `GOLGE 1030` diye kaydeder (oturum 01 E1.7). Yasaklamak (`AyniHisseAcikkenGiris = 0`) Ali'nin kararıdır.
@@ -52,6 +56,9 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
 
 - Pozisyon başı 50.000 TL.
 - Günde en fazla 8 yeni pozisyon, aynı anda en fazla 12 açık pozisyon.
+- Sayım tanımı (oturum 01 E1.11): günlük sınır **emir anında** sayılır (canlıda emrin dolup dolmayacağı o an bilinmez;
+  dolmayan kuyruk emri de sınırdan düşer). Açık sınırına bekleyen (dolmamış) emirler de dahildir. `robot.py` şu an
+  dolmayan emirleri sınırdan önce eliyor (geriye bakarak); bu, kâğıt robotun canlıdan ayrıştığı bilinen bir noktadır.
 - Tüm emirler mevcut fiyat hareketini takip eder; tavan yaratmaya dönük emir yok.
 - **Canlı robotta gölge risk sınırları (TavanRobot v1.7, oturum 01 E1.5; kanıt yok, test edilmedi):** felaket stopu
   (ortalama maliyetin %7 altı), günlük zarar sınırı (bugün kapanan + açık pozisyonların maliyete göre zararı 6.000 TL),
