@@ -67,3 +67,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Gün içi hiçbir zarar kontrolü yoktu (7 Ara UFUK −%16,6); gerçek emre geçişte ilk eksik bu olur. Eşikler kanıtsız olduğu için uygulama kapalı.
 - **Kategori:** gölge parametre (risk sınırları) + sağlamlık (DUR dosyası).
 - **Davranış değişikliği:** Yok (varsayılanla ve DUR dosyası yokken).
+
+### v1.8 (2026-12-10) — E1.6: 18:00 kararında son geçerli görüntü, kapanış seansı kontrolü (gölge)
+- **Ne değişti:**
+  - `SeansSonu`: son turda derinlik okunamadıysa son 60 sn içindeki son tutarlı görüntü kullanılır (`Hisse.SonGecerliZaman`; `Kilit` yalnız tutarlı görüntüde güncellendiği için son geçerli kilit durumudur). Tek okuma hatası kilitli pozisyonu "bilinmiyor → kapanışta sat" yoluna sokmaz. Kullanıldığında `not` alanına yazılır.
+  - `KapanisOku` (18:08:30): geceye kalan her pozisyon için kapanış fiyatı bugünün tavanıyla karşılaştırılıp "Kapanis kontrol" satırı yazılır; tavanda değilse `not` alanına eklenir.
+  - **Gölge parametre `KapanisTavanKontrol` (varsayılan 0):** 1 olursa 17:59'da kilitli olup kapanış seansı tavanın altında oluşan pozisyon kapanış fiyatından sanal satılır (18:08-18:10 kapanış fiyatından işlem). 0 iken "GOLGE KapanisTavan" satırı.
+- **Neden:** KURALLAR §3 "gün tavanda kapandı" kapanış fiyatına bakıyor, robot 17:59 görüntüsüne bakıyordu; son tur okunamazsa kilitli pozisyon satılıyordu. Kararın 18:00'de verilmesi gerçek emir için zorunlu (kapanış seansı emri kapanış fiyatı belli olmadan girilir); bu yüzden 18:00 kararı korunup kapanış yalnız kontrol/gölge olarak eklendi.
+- **Kategori:** sağlamlık (son geçerli görüntü) + loglama + gölge parametre.
+- **Davranış değişikliği:** Yalnız 17:59 okuma hatası olup son 60 sn'de tutarlı görüntü bulunan pozisyonlarda (önce "bilinmiyor" diye satılıyordu, şimdi son geçerli kilit durumuna göre karar).

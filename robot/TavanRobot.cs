@@ -125,13 +125,18 @@ namespace Matriks.Lean.Algotrader
         [Parameter(300000)]
         public int GeceMaruziyetMaksTL;
 
+        // v1.8: 18:08:30'da geceye kalan pozisyonun kapanis fiyati tavanin altindaysa 1 = kapanis fiyatindan sanal sat
+        // (18:08-18:10 kapanis fiyatindan islem; karsi taraf garanti degil), 0 = yalniz "GOLGE KapanisTavan" kaydi. (Ali'nin karari)
+        [Parameter(0)]
+        public int KapanisTavanKontrol;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.7";
+        private const string Surum = "TavanRobot v1.8";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -204,7 +209,8 @@ namespace Matriks.Lean.Algotrader
             public int Bekleyen;   // 0 yok, 1 erken (supur), 2 kuyruk
             public double SinyalUz, SinyalHiz, SinyalDuvar, SinyalOnce = double.NaN;
             public DateTime SinyalOnceT = DateTime.MinValue;
-            public bool SinyalAcilisBolgesi, SinyalKapsamDisi;   // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
+            public bool SinyalAcilisBolgesi, SinyalKapsamDisi;
+            public DateTime SonGecerliZaman = DateTime.MinValue;   // v1.8: son tutarli derinlik goruntusunun zamani   // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
             public List<FiyatAn> Gecmis = new List<FiyatAn>();
             public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
             public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
@@ -777,6 +783,7 @@ namespace Matriks.Lean.Algotrader
             for (int i = 0; i < sF.Count; i++) if (sF[i] <= h.Tavan + 1e-9) duvar += sF[i] * sL[i];
             bool satisBos = sF.Count == 0;
             h.DefterOk = true;
+            h.SonGecerliZaman = TrSimdi();
             h.Son = son; h.AlisFiyat = alisF; h.AlisLot = alisL; h.Duvar = duvar;
             h.SatisF = sF; h.SatisL = sL;
             h.Kilit = satisBos && alisF >= h.Tavan - 1e-9;
@@ -995,7 +1002,11 @@ namespace Matriks.Lean.Algotrader
             foreach (var p in _poz.Where(x => x.Durum != "kapandi").ToList())
             {
                 Hisse h;
-                bool biliniyor = _hisse.TryGetValue(p.Sembol, out h) && h.DefterOk;
+                // v1.8: son turda derinlik okunamadiysa son 60 sn icindeki son tutarli goruntu kullanilir (Kilit yalniz tutarli
+                // goruntude guncellenir); tek okuma hatasi kilitli pozisyonu sattirmaz
+                bool hisseVar = _hisse.TryGetValue(p.Sembol, out h);
+                bool sonTurOk = hisseVar && h.DefterOk;
+                bool biliniyor = hisseVar && (h.DefterOk || (h.SonGecerliZaman != DateTime.MinValue && (tr - h.SonGecerliZaman).TotalSeconds <= 60));
                 bool kilitli = biliniyor && h.Kilit;
                 if (p.Tarih == _gun && (p.Durum == "kuyrukta" || p.Durum == "acik"))
                 {
@@ -1008,6 +1019,7 @@ namespace Matriks.Lean.Algotrader
                     if (kilitli) { DurumYap(p, "D+1 bekliyor"); Olay(p.Sembol + " tavanda kilitli kapandi: geceye kaliyor (" + p.Dolan + " lot)"); }
                     else DurumYap(p, "kapanista satilacak");
                     if (!biliniyor) p.Not = (p.Not ?? "") + " | 18:00 derinligi okunamadi";
+                    else if (!sonTurOk) p.Not = (p.Not ?? "") + " | 18:00 son tur okunamadi, " + h.SonGecerliZaman.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " goruntusu kullanildi";
                 }
                 else if (p.Durum == "D+1 tavanda acti" && p.DurumTarihi == _gun)
                 {
@@ -1043,6 +1055,20 @@ namespace Matriks.Lean.Algotrader
                 double son = Veri(p.Sembol, SymbolUpdateField.Last);
                 string neden = p.Tarih == _gun ? "tavanda kapanmadi -> kapanis seansi" : "D+1 tavanda acti, bozuldu -> kapanis seansi";
                 Kapat(p, tr, son > 0 ? son : double.NaN, neden);
+            }
+            // v1.8: geceye kalanlarin kapanis seansi fiyati tavanda mi (KURALLAR 3 "gun tavanda kapandi" tanimi)
+            foreach (var p in _poz.Where(x => (x.Durum == "D+1 bekliyor" || x.Durum == "D+2 acilista sat") && x.DurumTarihi == _gun).ToList())
+            {
+                double kap = Veri(p.Sembol, SymbolUpdateField.Last);
+                Hisse hb;
+                double tavanBugun = _hisse.TryGetValue(p.Sembol, out hb) && hb.Tavan > 0 ? hb.Tavan : (p.Tarih == _gun ? p.Tavan : 0);
+                if (kap <= 0 || tavanBugun <= 0) { Olay("Kapanis kontrol: " + p.Sembol + " kapanis fiyati ya da bugunun tavani okunamadi (aksam Yahoo ile kontrol)"); continue; }
+                bool tavanda = kap >= tavanBugun - 0.5 * Adim(tavanBugun);
+                Olay("Kapanis kontrol: " + p.Sembol + " (" + p.Tarih + ", " + p.Durum + ") kapanis " + F(kap) + ", bugunun tavani " + F(tavanBugun) + ": " + (tavanda ? "tavanda" : "TAVANDA DEGIL"));
+                if (tavanda) continue;
+                p.Not = (p.Not ?? "") + " | kapanis tavanda degil (" + F(kap) + ")";
+                if (KapanisTavanKontrol == 1) Kapat(p, tr, kap, "17:59 kilitliydi, kapanis tavanda degil -> kapanis fiyatindan");
+                else Olay("GOLGE KapanisTavan: " + p.Sembol + " 17:59'da kilitliydi ama kapanis seansi tavanda degil; KapanisTavanKontrol=1 olsaydi " + F(kap) + "'den satilirdi.");
             }
             PozisyonlariYaz();
             int acik = _poz.Count(p => p.Durum != "kapandi");
