@@ -94,3 +94,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** 8 Ara KTLEV'de 10,97 milyon lot öndeyken 22 sn'de dolum; orantılı iptal varsayımı doğrulanamıyordu ve DOLUM satırı bunu denetlemeye yetmiyordu. Modeli değiştirmek simülatörden ayrışmak demek (strateji/ölçüm kararı), bu yüzden kötümser model yalnız gölgede.
 - **Kategori:** loglama + gölge model.
 - **Davranış değişikliği:** Yok.
+
+### v1.11 (2026-12-10) — E1.9: istisnalar hisse ve adım başına yakalanıyor
+- **Ne değişti:**
+  - `OnTimer`: HazirlikYukle, TabanAl, AcilisSeansiTopla, AcilislariBelirle, SeansIci, Satis1030, SeansSonu, KapanisOku ayrı try bloklarında.
+  - `SeansIci` hisse başına; `Satis1030`, `SeansSonu`, `KapanisOku` ve kapanış kontrolü pozisyon başına try/catch. Bir hissenin istisnası turun kalanını ve sonraki adımları atlatmıyor.
+  - Yeni `IstisnaYaz`: aynı yer için günde en fazla 3 ayrıntılı "HATA" satırı (ilkinde yığın izi), toplam sayı nabızda (`istisna N`).
+- **Neden:** 8 ve 9 Ara'da `DefterOku` istisnası tek try yüzünden turun kalanını kesti; kalıcı bir hata 10:30 satışını o gün hiç çalıştırmayabilirdi.
+- **Kategori:** sağlamlık + loglama.
+- **Davranış değişikliği:** Yalnız istisna olan turlarda (diğer hisseler ve adımlar artık işleniyor).
