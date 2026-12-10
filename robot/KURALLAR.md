@@ -85,6 +85,9 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
   `AcikMaks` 0-20, `PuanKuyrukYuzde` 50-99, `PuanErkenYuzde` 40-99, `FelaketStopYuzde` 0-30, mod parametreleri 0-1 dışındaysa
   yeni giriş yapılmaz (DUR gibi). Aynı anda ikinci robot örneği çalışırsa (`robot\calisiyor.lock`) ikincisi pasif kalır,
   hiçbir dosyaya yazmaz.
+- **Veri kaybında giriş yok (v1.26, K2.7):** dün kaydedilen bir pozisyon kimliği (`robot\son_durum.txt`) bugün
+  `pozisyonlar.csv`'de yoksa yeni giriş durur; Ali dosyayı düzeltip yeniden başlatır ya da kaybı kabul edip
+  `son_durum.txt`'yi siler.
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)
 

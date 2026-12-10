@@ -355,3 +355,31 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Kategori:** sağlamlık.
 - **Davranış değişikliği:** Normal günde yok (tek örnek, geçerli parametreler). Yeni dosya: `robot\calisiyor.lock`.
 - **Yeni parametre:** Yok.
+
+### v1.26 (2026-12-10) — K2.7: pozisyon dosyasında satır düzeyi sağlamlık ve süreklilik kontrolü
+- **Senaryo:** S2.17 (pozisyon dosyası bozulması); Faz 2'de S2.6'nın yetim pozisyonu.
+- **Ne değişti:**
+  - `PozisyonlariOku`: her satır kendi `try`'ında; kısa satır (`< 17` alan) ve hatalı satır (sayı okunamadı) ayrı sayılır,
+    döngü hiçbir satırda kesilmez (önceden bozuk sayılı bir satır sonraki bütün satırları düşürüyordu). Boş satırlar
+    sayılmadan atlanır.
+  - `KurtarmaYolu(yol, baslik, out bozuk)`: asıl dosya var ama ilk satırı başlık değilse (boş ya da bozuk dosya) bozuk
+    sayılır ve `.tmp` / `.bak` başlık kontrolüyle denenir. Kurtarılacak dosya yoksa bozuk asıl dosya yine satır satır
+    okunur (ilk satır başlık değilse veri sayılır). Aynı kural `kuyruk_durumu.csv` için `KuyrukBaslik` ile.
+  - Bir satır bile atlandıysa ya da başlık bozuksa asıl dosya, yeniden yazılmadan önce
+    `robot\pozisyonlar_bozuk_<yyyyMMdd_HHmmss>.csv` olarak kopyalanır; `UYARI pozisyonlar.csv: N satir okunamadi (kisa a,
+    hatali b)[, baslik bozuk]; kopya ...` hem `Olay` hem `Debug`.
+  - `KapanisOku` sonunda günlük yedek `robot\yedek\pozisyonlar_<gün>.csv` (aynı sütunlar).
+  - **Süreklilik:** `KapanisOku` sonunda ve `OnStopped`'ta (aktif örnek, pozisyonlar okunmuşsa) `robot\son_durum.txt`
+    (`id;cikis_tarih`, açık pozisyonlarda tarih boş). `GunKontrol` → `PozisyonlariOku` sonrasında okunur; kapanışı 10
+    günden eski kimlikler hariç, listede olup bellekte olmayan kimlik varsa `UYARI: dun kayitli X kimligi bugun okunamadi`
+    (en fazla 20 satır) + `UYARI VERI KAYBI ...` (Debug da) ve yeni giriş durur
+    (`sinyal: veri kaybi (...), girilmedi`). Ali dosyayı düzeltip yeniden başlatınca kontrol yeniden yapılır; kayıp kabul
+    edilecekse `son_durum.txt` silinir.
+  - `DosyaYaz`: `.tmp` dosyası `FileStream` ile yazılıp `Flush(true)` ile diske boşaltılır, sonra `File.Replace` (mevcut).
+- **Hakem tasarımına ek:** Veri kaybı tespit edilmişse `son_durum.txt` yeniden **yazılmaz** (yazılsaydı eksik liste
+  kaydedilir ve bir sonraki başlatmada kontrol geçerdi).
+- **Kategori:** kalıcılık / sağlamlık.
+- **Davranış değişikliği:** Normal günde yok. Yeni dosyalar: `robot\yedek\pozisyonlar_<gün>.csv`, `robot\son_durum.txt`
+  (+ `.bak`), bozulmada `robot\pozisyonlar_bozuk_*.csv`. Yeni giriş yalnız veri kaybında durur. `pozisyonlar.csv` biçimi
+  aynı; eski dosyalar okunur (ilk kurulumda `son_durum.txt` yok, kontrol atlanır).
+- **Yeni parametre:** Yok.

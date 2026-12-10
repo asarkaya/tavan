@@ -172,7 +172,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.25";
+        private const string Surum = "TavanRobot v1.26";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -334,6 +334,7 @@ namespace Matriks.Lean.Algotrader
         private string _paramHataMetin = "";
         private DateTime _sonKilitBakis = DateTime.MinValue, _sonPasifLog = DateTime.MinValue;
         private readonly List<string> _initUyari = new List<string>();
+        private bool _veriKaybi;   // v1.26 (K2.7): son_durum.txt'deki kimlik pozisyonlar.csv'de yok -> yeni giris yok
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -432,7 +433,7 @@ namespace Matriks.Lean.Algotrader
             }
             // v1.25 (K2.6): pasif (ikinci) ornek ya da pozisyonlari henuz okumamis ornek dosyayi ezmez
             bool yaz = !_pasif && _kilitBizde && !string.IsNullOrEmpty(_gun);
-            try { if (yaz) { lock (_kilit) { PozisyonlariYaz(); } } }
+            try { if (yaz) { lock (_kilit) { PozisyonlariYaz(); } SonDurumYaz(); } }
             catch (Exception e) { Olay("OnStopped yazma hata: " + e.Message); }
             finally { if (aldim) System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
             if (!aldim) Olay("UYARI: OnStopped suren turu 5 sn bekledi, yine de " + (yaz ? "yazdi." : "devam etti."));
@@ -648,6 +649,7 @@ namespace Matriks.Lean.Algotrader
             SeansSaatiOku();
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
+            try { SurekliKontrol(); } catch (Exception e) { Olay("son_durum.txt kontrol hata: " + e.Message); }   // v1.26 (K2.7)
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
             if (_initMesaj.Length > 0) { Olay("Baslangic: " + _initMesaj); _initMesaj = ""; }   // v1.15: acilis teshisi gun klasorunde de
             foreach (var u in _initUyari) Olay(u);   // v1.25: parametre uyarilari gun klasorunde de (her gun)
@@ -1311,6 +1313,7 @@ namespace Matriks.Lean.Algotrader
             }
             if (_zararDur) { Olay(h.Sembol + " sinyal: gunluk zarar siniri asildi, girilmedi"); h.BugunGirdi = true; return; }
             if (_paramHata) { Olay(h.Sembol + " sinyal: parametre hatasi (" + _paramHataMetin + "), girilmedi"); h.BugunGirdi = true; return; }   // v1.25
+            if (_veriKaybi) { Olay(h.Sembol + " sinyal: veri kaybi (son_durum.txt kimlikleri pozisyonlar.csv'de yok), girilmedi"); h.BugunGirdi = true; return; }   // v1.26
             var eldeki = _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && x.Tarih != _gun).ToList();
             if (eldeki.Count > 0)
             {
@@ -2018,6 +2021,7 @@ namespace Matriks.Lean.Algotrader
             PozisyonlariYaz();
             int acik = _poz.Count(p => p.Durum != "kapandi");
             Olay("Gun sonu: bugun " + _gunlukGiris + " sanal giris, geceye kalan/acik " + acik + ".");
+            try { GunSonuYedek(); } catch (Exception e) { IstisnaYaz("GunSonuYedek", e); }   // v1.26 (K2.7)
         }
 
         // v1.12: cikis fiyati: Last; okunamazsa son tutarli derinlik turundaki son fiyat; o da yoksa NaN (bos fiyat)
@@ -2213,7 +2217,13 @@ namespace Matriks.Lean.Algotrader
         private void DosyaYaz(string yol, string icerik)
         {
             string gecici = yol + ".tmp", yedek = yol + ".bak";
-            File.WriteAllText(gecici, icerik, new UTF8Encoding(false));
+            // v1.26 (K2.7): gecici dosya diske bosaltilir (Flush(true)), sonra yerine konur
+            var bayt = new UTF8Encoding(false).GetBytes(icerik);
+            using (var fs = new FileStream(gecici, FileMode.Create, FileAccess.Write))
+            {
+                fs.Write(bayt, 0, bayt.Length);
+                fs.Flush(true);
+            }
             if (!File.Exists(yol)) { File.Move(gecici, yol); return; }
             try { File.Replace(gecici, yol, yedek); }
             catch (Exception)
@@ -2225,22 +2235,34 @@ namespace Matriks.Lean.Algotrader
         }
 
         // v1.16: asil dosya yoksa basligi dogru .tmp (yazilmis ama yerine konamamis) ya da .bak (bir onceki surum) kullanilir
-        private string KurtarmaYolu(string yol, string baslik)
+        // v1.26 (K2.7): asil dosya var ama ilk satiri baslik degilse (bos/bozuk dosya) de bozuk sayilir ve .tmp/.bak denenir.
+        // Kurtarilacak dosya yoksa bozuk asil dosya yine okunur (bozuk = true; satir satir, okunamayanlar sayilir).
+        private string KurtarmaYolu(string yol, string baslik, out bool bozuk)
         {
-            if (File.Exists(yol)) return yol;
+            bozuk = false;
+            if (File.Exists(yol))
+            {
+                string ilk = null;
+                try { ilk = File.ReadLines(yol).FirstOrDefault(); } catch (Exception e) { Olay("Baslik okuma hata " + yol + ": " + e.Message); }
+                if (ilk != null && ilk.Trim() == baslik) return yol;
+                bozuk = true;
+                Olay("UYARI: " + Path.GetFileName(yol) + " basligi bozuk ya da dosya bos (ilk satir: "
+                     + (ilk == null ? "yok" : (ilk.Length > 60 ? ilk.Substring(0, 60) : ilk)) + "); .tmp/.bak deneniyor.");
+            }
             foreach (var aday in new[] { yol + ".tmp", yol + ".bak" })
             {
                 try
                 {
-                    if (File.Exists(aday) && File.ReadLines(aday).FirstOrDefault() == baslik)
+                    string ilkA = File.Exists(aday) ? File.ReadLines(aday).FirstOrDefault() : null;
+                    if (ilkA != null && ilkA.Trim() == baslik)
                     {
-                        Olay("UYARI: " + Path.GetFileName(yol) + " yok; " + Path.GetFileName(aday) + " dosyasindan kurtarildi.");
+                        Olay("UYARI: " + Path.GetFileName(yol) + (bozuk ? " bozuk" : " yok") + "; " + Path.GetFileName(aday) + " dosyasindan kurtarildi.");
                         return aday;
                     }
                 }
                 catch (Exception e) { Olay("Kurtarma okuma hata " + aday + ": " + e.Message); }
             }
-            return null;
+            return bozuk ? yol : null;
         }
 
         private void PozisyonlariYaz()
@@ -2276,33 +2298,108 @@ namespace Matriks.Lean.Algotrader
         private void PozisyonlariOku()
         {
             _poz.Clear();
-            string yol = KurtarmaYolu(PozYolu(), PozBaslik);
+            bool bozuk;
+            string yol = KurtarmaYolu(PozYolu(), PozBaslik, out bozuk);
             if (yol == null) { KuyrukDurumuOku(); return; }
+            int kisa = 0, hatali = 0;
             try
             {
                 var bugun = DateTime.ParseExact(_gun, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                foreach (var sat in File.ReadAllLines(yol).Skip(1))
+                var satirlar = File.ReadAllLines(yol);
+                for (int i = 0; i < satirlar.Length; i++)
                 {
+                    var sat = satirlar[i];
+                    if (i == 0 && sat.Trim() == PozBaslik) continue;   // baslik (bozuk dosyada ilk satir veri olabilir)
+                    if (sat.Trim().Length == 0) continue;
                     var c = sat.Split(';');
-                    if (c.Length < 17) continue;
-                    var p = new Poz
+                    if (c.Length < 17) { kisa++; continue; }   // v1.26 (K2.7): sayilir, dongu kesilmez
+                    try
                     {
-                        Id = c[0], Tarih = c[1], Bacak = c[2], Sembol = c[3], GirisSaat = c[4],
-                        Lot = int.Parse(c[5], CultureInfo.InvariantCulture), Dolan = int.Parse(c[6], CultureInfo.InvariantCulture),
-                        Tutar = Sayi(c[7]), Tavan = Sayi(c[8]), AdvTL = Sayi(c[9]), Durum = c[10], DurumTarihi = c[11], CikisTarih = c[12],
-                        CikisSaat = c[13], CikisFiyat = Sayi(c[14]), CikisNeden = c[15], Not = c[16]
-                    };
-                    // kapanan pozisyonlar 10 gun tutulur (aksam karsilastirmasi icin), sonra dosyadan duser
-                    DateTime ct;
-                    if (p.Durum == "kapandi" && DateTime.TryParseExact(p.CikisTarih ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out ct)
-                        && (bugun - ct).TotalDays > 10) continue;
-                    _poz.Add(p);
+                        var p = new Poz
+                        {
+                            Id = c[0], Tarih = c[1], Bacak = c[2], Sembol = c[3], GirisSaat = c[4],
+                            Lot = int.Parse(c[5], CultureInfo.InvariantCulture), Dolan = int.Parse(c[6], CultureInfo.InvariantCulture),
+                            Tutar = Sayi(c[7]), Tavan = Sayi(c[8]), AdvTL = Sayi(c[9]), Durum = c[10], DurumTarihi = c[11], CikisTarih = c[12],
+                            CikisSaat = c[13], CikisFiyat = Sayi(c[14]), CikisNeden = c[15], Not = c[16]
+                        };
+                        // kapanan pozisyonlar 10 gun tutulur (aksam karsilastirmasi icin), sonra dosyadan duser
+                        DateTime ct;
+                        if (p.Durum == "kapandi" && DateTime.TryParseExact(p.CikisTarih ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out ct)
+                            && (bugun - ct).TotalDays > 10) continue;
+                        _poz.Add(p);
+                    }
+                    catch (Exception) { hatali++; }   // v1.26: hatali satir tek basina atlanir
                 }
                 _gunlukGiris = _poz.Count(p => p.Tarih == _gun);
             }
             catch (Exception e) { Olay("pozisyonlar.csv okuma hata: " + e.Message); }
+            if (kisa + hatali > 0 || bozuk) { try { BozukKopya(kisa, hatali, bozuk); } catch (Exception e) { Olay("bozuk kopya hata: " + e.Message); } }
             KuyrukDurumuOku();
             if (yol != PozYolu()) PozisyonlariYaz();   // kurtarilan icerigi asil dosyaya geri yaz
+        }
+
+        // ------------------------------------------------------------------ pozisyon dosyasi surekliligi (v1.26, K2.7)
+
+        private string SonDurumYolu() { return Path.Combine(KlasorYolu, "robot", "son_durum.txt"); }
+
+        // Bir satir bile okunamadiysa ya da baslik bozuksa asil dosya, yeniden yazilmadan once robot\pozisyonlar_bozuk_<zaman>.csv'ye
+        private void BozukKopya(int kisa, int hatali, bool bozuk)
+        {
+            string hedef = Path.Combine(KlasorYolu, "robot", "pozisyonlar_bozuk_" + TrSimdi().ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".csv");
+            if (File.Exists(PozYolu())) File.Copy(PozYolu(), hedef, true);
+            string m = "UYARI pozisyonlar.csv: " + (kisa + hatali) + " satir okunamadi (kisa " + kisa + ", hatali " + hatali + ")" + (bozuk ? ", baslik bozuk" : "")
+                       + "; kopya " + hedef;
+            Olay(m); EkranaYaz(m);
+        }
+
+        // KapanisOku sonunda: gunluk yedek (robot\yedek\pozisyonlar_<gun>.csv) ve son_durum.txt
+        private void GunSonuYedek()
+        {
+            string kl = Path.Combine(KlasorYolu, "robot", "yedek");
+            Directory.CreateDirectory(kl);
+            lock (_kilit) { if (File.Exists(PozYolu())) File.Copy(PozYolu(), Path.Combine(kl, "pozisyonlar_" + _gun + ".csv"), true); }
+            SonDurumYaz();
+        }
+
+        // robot\son_durum.txt: dosyadaki butun kimlikler (acik ve kapali; kapalilar kapanis tarihiyle). Veri kaybi tespit edildiyse
+        // yazilmaz (kontrol Ali dosyayi duzeltip yeniden baslatinca tekrar yapilsin; kayip kabul edilecekse dosya silinir).
+        private void SonDurumYaz()
+        {
+            if (_veriKaybi || string.IsNullOrEmpty(_gun)) return;
+            var sb = new StringBuilder("id;cikis_tarih\n");
+            foreach (var p in _poz) sb.Append(p.Id).Append(';').Append(p.Durum == "kapandi" ? (p.CikisTarih ?? "") : "").Append('\n');
+            lock (_kilit)
+            {
+                try { DosyaYaz(SonDurumYolu(), sb.ToString()); }
+                catch (Exception e) { Olay("son_durum.txt yazma hata: " + e.Message); }
+            }
+        }
+
+        // GunKontrol -> PozisyonlariOku sonrasi: son_durum.txt'de olup bellekte hic olmayan kimlik varsa veri kaybi (yeni giris durur).
+        // Kapanisi 10 gunden eski kimlikler (pozisyonlar.csv'den normal olarak duser) karsilastirilmaz.
+        private void SurekliKontrol()
+        {
+            _veriKaybi = false;
+            string yol = SonDurumYolu();
+            if (!File.Exists(yol)) return;
+            var bugun = DateTime.ParseExact(_gun, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var eksik = new List<string>();
+            foreach (var sat in File.ReadAllLines(yol).Skip(1))
+            {
+                var c = sat.Split(';');
+                string id = c[0].Trim();
+                if (id.Length == 0) continue;
+                DateTime ct;
+                if (c.Length >= 2 && DateTime.TryParseExact(c[1].Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out ct)
+                    && (bugun - ct).TotalDays > 10) continue;
+                if (!_poz.Any(x => x.Id == id)) eksik.Add(id);
+            }
+            if (eksik.Count == 0) return;
+            _veriKaybi = true;
+            foreach (var id in eksik.Take(20)) Olay("UYARI: dun kayitli " + id + " kimligi bugun okunamadi");
+            string m = "UYARI VERI KAYBI: son_durum.txt'deki " + eksik.Count + " kimlik pozisyonlar.csv'de yok; yeni giris durduruldu. Dosyayi duzeltip robotu"
+                       + " yeniden baslatin; kayip bilerek kabul edilecekse robot\\son_durum.txt silinsin.";
+            Olay(m); EkranaYaz(m);
         }
 
         // v1.4: bugunku kuyruktaki emirlerin kalan lotu, ondeki lot ve kilitledik bayragi. Dosya yoksa (eski surum) kalan lot
@@ -2312,13 +2409,18 @@ namespace Matriks.Lean.Algotrader
             var d = new Dictionary<string, string[]>();
             try
             {
-                string ky = KurtarmaYolu(KuyrukYolu(), KuyrukBaslik);   // v1.16
+                bool kb;
+                string ky = KurtarmaYolu(KuyrukYolu(), KuyrukBaslik, out kb);   // v1.16; v1.26 baslik kontrolu
                 if (ky != null)
-                    foreach (var sat in File.ReadAllLines(ky).Skip(1))
+                {
+                    var satirlar = File.ReadAllLines(ky);
+                    for (int i = 0; i < satirlar.Length; i++)
                     {
-                        var c = sat.Split(';');
-                        if (c.Length >= 4) d[c[0]] = c;
+                        if (i == 0 && satirlar[i].Trim() == KuyrukBaslik) continue;
+                        var c = satirlar[i].Split(';');
+                        if (c.Length >= 4 && c[0] != "id") d[c[0]] = c;
                     }
+                }
             }
             catch (Exception e) { Olay("kuyruk_durumu.csv okuma hata: " + e.Message); }
             foreach (var p in _poz)
