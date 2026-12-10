@@ -46,3 +46,11 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** 7 Ara UFUK (−8.231 TL, 7-9 Ara gerçekleşen zararın büyük kısmı) sinyalinin hızı açılış fiyatından hesaplanmıştı (111,7 → 117,0 / 118,1 = %4,49) ve simülatör bu bölgeyi göremiyor. Bölgeyi kapatmak sonuçları değiştiren bir strateji kararı olduğu için parametre kapalı bırakıldı.
 - **Kategori:** gölge parametre + loglama.
 - **Davranış değişikliği:** Yok (varsayılanla).
+
+### v1.6 (2026-12-10) — E1.4: puan uyumu robotun kendi modeline göre ölçülüyor
+- **Ne değişti:**
+  - `canli_karsilastir.py`: yeni `--hazirlik` seçeneği. Verilirse canlı puanlar, robotun kullandığı `hazirlik_<t>.csv` + `model_degme/yak1_<t>.csv` ile `hazirlik.agac_tahmin` üzerinden yeniden hesaplanan referansla karşılaştırılır (C# `PuanHisse` mantığı: açılış, açılış mesafesi, piyasa geneli, baz farkında fiyat/temettü). Bulut puanı karşılaştırması "bilgi amaçlı" başlığıyla kalır.
+  - `TavanRobot.cs`: 10:00'da "Puan genel: m_acilis_tavan=…; m_xu100_acilis=…; m_xutum_acilis=…" satırı tam hassasiyetle yazılır (referans hesap için). Yoksa betik "Puanlandi" satırındaki yuvarlak değerleri kullanır.
+- **Doğrulama:** 8 Ara referans fark ortalama 0,00002 (en büyük 0,00005), 9 Ara 0,00003 (en büyük 0,00005). Aynı günlerde bulutla fark 0,0110 / 0,0213. 9 Ara bulut puanı `model_degme_2026-12-10` ile 0,0062 farkla yeniden üretildi: bulut modeli puanlanan günü eğitimde içeriyor (eleştirmenin bulgusu doğrulandı).
+- **Kategori:** loglama + değerlendirme düzeltmesi (robot kararlarına etkisi yok).
+- **Davranış değişikliği:** Yok. Robot dışı öneriler savunma.md'de (bulutta `puanla.py` eğitim sonu D−1; kâğıt robot/simülatör filtresi).

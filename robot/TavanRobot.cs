@@ -109,7 +109,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.5";
+        private const string Surum = "TavanRobot v1.6";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -571,6 +571,8 @@ namespace Matriks.Lean.Algotrader
             _puanSatir.Append("sembol;baz;tavan;acilis;acilis_yuzde;tavanda_acti;acilis_seansi;puan_degme;puan_yak1;kuyruk_aday;erken_aday\n");
             foreach (var h in _hisse.Values.Where(z => z.AcilisVar).ToList()) PuanHisse(h);
             PuanYaz();
+            // v1.6: canli_karsilastir.py referans puani robotun modeliyle bu degerlerden yeniden hesaplar (tam hassasiyet)
+            Olay("Puan genel: m_acilis_tavan=" + F(_mAcilisTavan) + "; m_xu100_acilis=" + F(_xu100Acilis) + "; m_xutum_acilis=" + F(_xutumAcilis));
             Olay("Puanlandi: tavanda acan " + tavandaAcan + "/" + _hazir.Count + ", XU100 acilis "
                  + (double.IsNaN(_xu100Acilis) ? "yok" : F(Math.Round(_xu100Acilis * 100, 2)) + "%") + ", XUTUM "
                  + (double.IsNaN(_xutumAcilis) ? "yok" : F(Math.Round(_xutumAcilis * 100, 2)) + "%")
