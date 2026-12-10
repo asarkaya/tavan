@@ -39,8 +39,12 @@ ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır
   fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
   defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
 - Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30 (yarım günde sürekli seans bitişinden 30 dk
-  önce; canlı robot yarım günleri `C:\TavanData\robot\yarim_gunler.txt` dosyasından okur, satır biçimi `2027-03-09;12:30`.
-  Liste BIST resmi takviminden elle doldurulur).
+  önce; canlı robot yarım günleri `C:\TavanData\robot\yarim_gunler.txt` dosyasından okur, satır biçimi `2027-03-08;12:30`
+  (sürekli seans bitişi). Liste repo'da `robot/yarim_gunler.txt`; BIST resmi takviminden elle doldurulur).
+- **Erken bacakta açılış bölgesi yok (v1.19, Ali'nin kararı 2026-12-10, oturum 01 E1.3):** erken sinyalin hız
+  karşılaştırmasındaki önceki fiyat sürekli seansın ilk 30 saniyesinden alınamaz (`ErkenAcilisSaniye = 30`); erken
+  giriş en erken 10:01:00. Gerekçe: erken bacağın kanıtı simülatörden geliyor ve simülatör açılış seansı fiyatını
+  göremiyor; UFUK (7 Ara, −8.231 TL) tam bu bölgeden girildi.
 - **Uyum kuralı (erken bacak, yalnız canlı robotta):** tavana kadar satış duvarı emir tutarının en az 2 katı olmalı
   (`DuvarMinKat = 2`); değilse sinyal atlanır. Gerekçe §4 "tavan yaratmaya dönük emir yok": duvar emrimizden küçükse
   emrimiz tavanı tek başına kilitler. Kanıt değil uyum tercihi. **Kâğıt robotta (`robot.py`) ve simülatörde
@@ -73,9 +77,9 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
   toplam maruziyet (açık + bekleyen + yeni emir 300.000 TL), gece maruziyeti (300.000 TL, yalnız kayıt). Varsayılan
   `RiskModu = 0`: robot bunları **uygulamaz**, yalnız `GOLGE ...` satırı yazar. Uygulamaya almak ve eşikler Ali'nin
   kararıdır; önce `strateji.py` geniş stop ızgarasında (%5/%7/%10) denenmeli.
-- **Maliyet varsayımı tek değil (oturum 01 E1.10):** `robot.py` ve `canli/kumulatif.py` taraf başına %0,075,
-  `strateji.py` %0,05 kullanıyor; canlı robot maliyet hesaplamaz (yalnız fiyat ve lot yazar). Tek değer seçilip
-  buraya yazılmalı (Ali'nin kararı).
+- **Maliyet varsayımı: taraf başına %0,075** (alış ve satışta ayrı ayrı; Ali'nin kararı 2026-12-10, oturum 01 E1.10).
+  `robot.py` ve `canli/kumulatif.py` bunu kullanıyor; canlı robot maliyet hesaplamaz (yalnız fiyat ve lot yazar).
+  `strateji.py` (PR #2 dalı) hâlâ %0,05: bu değere çekilmeli (robot dışı açık konu).
 - **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa robot yeni sanal giriş yapmaz (açık pozisyonların takibi sürer).
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)

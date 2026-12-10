@@ -169,3 +169,15 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Hakem denetimi (oturum 01 `RAPOR.md`): v1.4'te veri eksikliğine karşı kırılgan karşılaştırma, v1.16 ile artan 10:00 dosya yükü, yanlış uyarı metni, KURALLAR'da fazla iddialı ifade.
 - **Kategori:** hata düzeltme + sağlamlık + KURALLAR belgeleme.
 - **Davranış değişikliği:** Normal günde yok. Yalnız akşam verisi eksik geldiğinde D+1 pozisyonları yanlışlıkla satılmaz.
+
+## Ali'nin kararları (2026-12-10, oturum 01 sonrası)
+
+### v1.19 (2026-12-10) — Hakem önerilerinin kabulü
+Ali, oturum 01 `RAPOR.md`'deki "Ali'nin karar vermesi gereken konular" tablosundaki hakem önerilerinin hepsini kabul etti.
+- **Ne değişti:**
+  - `ErkenAcilisSaniye` varsayılanı 0 → **30**: erken sinyalin önceki fiyatı en erken 10:00:30'dan; erken giriş en erken 10:01:00 (E1.3).
+  - Maliyet varsayımı tek değer: **taraf başına %0,075** (KURALLAR §4). Canlı robot maliyet hesaplamadığı için kodda değişiklik yok; `strateji.py` (PR #2 dalı) %0,05'ten bu değere çekilmeli (robot dışı açık konu).
+  - `robot/yarim_gunler.txt` eklendi: `2027-03-08;12:30` (Ramazan Bayramı arifesi), `2027-10-28;12:30` (Cumhuriyet Bayramı arifesi). Kurban arifesi 15 Mayıs 2027 cumartesi. Kalan 2026 günlerinde yarım gün yok. Tarihler Diyanet 2027 takviminden; BIST 2027 tatil tablosu henüz yayımlanmadı, yayımlanınca saatlerle birlikte doğrulanacak (2026 arifelerinde piyasa 12:40'ta kapandı → sürekli seans 12:30). Dosya PC'de `C:\TavanData\robot\yarim_gunler.txt`.
+  - Değişmeyenler (hakem önerisiyle): `OnayTur = 1`, `KapanisTavanKontrol = 0`, `AyniHisseAcikkenGiris = 1` (2 hafta gölge satırları izlenecek), `RiskModu = 0` (önce stop ızgarası), `DuvarMinKat = 2`, 10:15 geç açılış kesimi.
+- **Kategori:** strateji kararı (Ali) + KURALLAR uyumu.
+- **Davranış değişikliği:** Var: açılışın ilk 30 saniyesindeki erken girişler yapılmaz (7 Ara UFUK gibi). Diğer her şey v1.18 ile aynı.

@@ -18,7 +18,8 @@
 //    (D+1 tavanda kapanirsa D+2 acilista, kapanmazsa D+1 kapanista sat); acmazsa likitte 10:30'da, az likitte
 //    acilista sat.
 //  - Risk: pozisyon 50.000 TL, gunde en fazla 8 yeni, ayni anda en fazla 12 acik (bekleyen emirler dahil).
-//  - Golge parametreler (v1.3+, varsayilan eski davranis; acmak Ali'nin karari): OnayTur, ErkenAcilisSaniye, RiskModu
+//  - Erken giris acilisin ilk 30 sn'sinde yapilmaz (ErkenAcilisSaniye = 30, v1.19; Ali'nin karari).
+//  - Golge parametreler (v1.3+, varsayilan eski davranis; acmak Ali'nin karari): OnayTur, RiskModu
 //    (FelaketStopYuzde, GunlukZararLimitTL, ToplamMaruziyetMaksTL, GeceMaruziyetMaksTL), KapanisTavanKontrol,
 //    AyniHisseAcikkenGiris. Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
 //  - C:\TavanData\robot\DUR dosyasi varsa yeni sanal giris yok; robot\yarim_gunler.txt yarim gun seans bitisini verir.
@@ -85,8 +86,9 @@ namespace Matriks.Lean.Algotrader
         public int ErkenSaniye;
 
         // v1.5: erken sinyalde "onceki fiyat" en erken 10:00:00 + bu kadar saniyede alinmis olmali. 0 = v1.4 davranisi
-        // (ilk 30 sn'de onceki fiyat acilis seansi fiyati olabilir; simulator bu bolgeyi goremez). (Ali'nin karari)
-        [Parameter(0)]
+        // (ilk 30 sn'de onceki fiyat acilis seansi fiyati olabilir; simulator bu bolgeyi goremez).
+        // v1.19: Ali hakem onerisini kabul etti (2026-12-10), varsayilan 30: erken sinyal en erken 10:01:00'de.
+        [Parameter(30)]
         public int ErkenAcilisSaniye;
 
         // Tavana kadar satis duvari en fazla (bin TL): 5000 = 5 milyon TL
@@ -146,7 +148,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.18";
+        private const string Surum = "TavanRobot v1.19";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
