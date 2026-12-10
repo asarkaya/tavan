@@ -37,3 +37,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Kuyruk durumu dosyada olmadığı için yeniden başlatmada kuyruk emri bir daha dolmuyordu; 10:00 sonrası başlatmada robot o gün tamamen pasifti ve D+1 pozisyonu ertesi gün D+2 açılışında D+1 gibi değerlendirilebiliyordu.
 - **Kategori:** hata düzeltme + kalıcılık. Dosya biçimi: yalnız yeni dosya eklendi.
 - **Davranış değişikliği:** Kesintisiz çalışılan günlerde yok. Yeniden başlatmada pozisyon takibi artık sürüyor. Geç başlatmada açılış fiyatı bilinmediği için D+1 kararı yine verilmiyor (18:00'de "karar verilemedi").
+
+### v1.5 (2026-12-10) — E1.3: erken sinyalin açılış bölgesi ve simülatör kapsamı gölgede izleniyor, giriş defteri kaydediliyor
+- **Ne değişti:**
+  - **Gölge parametre `ErkenAcilisSaniye` (varsayılan 0 = eski davranış):** > 0 olursa erken sinyaldeki "önceki fiyat" en erken 10:00:00 + bu kadar saniyede alınmış olmalı (açılış seansı fiyatı hız hesabına girmez).
+  - Gölge loglar: "GOLGE ErkenAcilis" (önceki fiyat sürekli seansın ilk 5 sn'sinden, yani açılış seansı fiyatı) ve "GOLGE Kapsam" (önceki fiyat tavanın %5'inden uzak: TavanKayit o an kaydetmiyordu, akşam simülatörü bu sinyali üretemez). Aynı etiketler pozisyonun `not` alanına da yazılır (sütun biçimi aynı, serbest metin).
+  - Yeni dosya `<gün>\giris_defter.csv`: her SINYAL ve UYGULA anında son fiyat, önceki fiyat ve zamanı, en iyi alış ve lotu, ilk 5 satış kademesi.
+- **Neden:** 7 Ara UFUK (−8.231 TL, 7-9 Ara gerçekleşen zararın büyük kısmı) sinyalinin hızı açılış fiyatından hesaplanmıştı (111,7 → 117,0 / 118,1 = %4,49) ve simülatör bu bölgeyi göremiyor. Bölgeyi kapatmak sonuçları değiştiren bir strateji kararı olduğu için parametre kapalı bırakıldı.
+- **Kategori:** gölge parametre + loglama.
+- **Davranış değişikliği:** Yok (varsayılanla).

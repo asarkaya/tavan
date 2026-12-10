@@ -18,7 +18,8 @@
 //    (D+1 tavanda kapanirsa D+2 acilista, kapanmazsa D+1 kapanista sat); acmazsa likitte 10:30'da, az likitte
 //    acilista sat.
 //  - Risk: pozisyon 50.000 TL, gunde en fazla 8 yeni, ayni anda en fazla 12 acik (bekleyen emirler dahil).
-// Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv ve robot\pozisyonlar.csv.
+// Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv, giris_defter.csv (v1.5) ve
+// robot\pozisyonlar.csv, robot\kuyruk_durumu.csv (v1.4).
 // Kurulum: IQ Algo'da "TavanRobot" adli yeni strateji acin, editorun TAMAMINI bu dosyayla degistirin,
 // derleyin; Symbol = THYAO, diger alanlar varsayilan. TavanKayit ile birlikte calisir.
 using System;
@@ -79,6 +80,11 @@ namespace Matriks.Lean.Algotrader
         [Parameter(30)]
         public int ErkenSaniye;
 
+        // v1.5: erken sinyalde "onceki fiyat" en erken 10:00:00 + bu kadar saniyede alinmis olmali. 0 = v1.4 davranisi
+        // (ilk 30 sn'de onceki fiyat acilis seansi fiyati olabilir; simulator bu bolgeyi goremez). (Ali'nin karari)
+        [Parameter(0)]
+        public int ErkenAcilisSaniye;
+
         // Tavana kadar satis duvari en fazla (bin TL): 5000 = 5 milyon TL
         [Parameter(5000)]
         public int DuvarMaksBinTL;
@@ -103,7 +109,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.4";
+        private const string Surum = "TavanRobot v1.5";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -174,7 +180,9 @@ namespace Matriks.Lean.Algotrader
             public double OncekiToplam = -1, OncekiAlisLot; public bool OncekiKilit, OncekiAlisTavanda;
             public bool Kilit, DefterOk; public double AlisFiyat, AlisLot, Duvar, Son;
             public int Bekleyen;   // 0 yok, 1 erken (supur), 2 kuyruk
-            public double SinyalUz, SinyalHiz, SinyalDuvar;
+            public double SinyalUz, SinyalHiz, SinyalDuvar, SinyalOnce = double.NaN;
+            public DateTime SinyalOnceT = DateTime.MinValue;
+            public bool SinyalAcilisBolgesi, SinyalKapsamDisi;   // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
             public List<FiyatAn> Gecmis = new List<FiyatAn>();
             public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
             public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
@@ -718,13 +726,16 @@ namespace Matriks.Lean.Algotrader
                 if (h.KilitSayac < OnayTur) return;   // v1.3: kilit OnayTur ardisik goruntuyle onaylanir
                 if (h.KilitSayac == 1) h.GolgeKilit = true;
                 h.Bekleyen = 2;
+                GirisDefterYaz(h, "", "kuyruk", "SINYAL", double.NaN, DateTime.MinValue);
                 return;
             }
             if (!h.Erken || h.Kilit || h.Son <= 0) return;
             double once = double.NaN;
+            DateTime onceT = DateTime.MinValue;
             var esik = tr.AddSeconds(-ErkenSaniye);
-            foreach (var a in h.Gecmis) { if (a.T <= esik) once = a.P; else break; }
+            foreach (var a in h.Gecmis) { if (a.T <= esik) { once = a.P; onceT = a.T; } else break; }
             if (double.IsNaN(once)) return;
+            if (ErkenAcilisSaniye > 0 && onceT < tr.Date.Add(new TimeSpan(10, 0, 0)).AddSeconds(ErkenAcilisSaniye)) return;   // v1.5
             double uz = (h.Tavan - h.Son) / h.Tavan * 1000, hiz = (h.Son - once) / h.Tavan * 1000;
             if (uz > ErkenUzaklikBinde || hiz < ErkenHizBinde || h.Duvar > DuvarMaksBinTL * 1000.0) return;
             double emirTL = Math.Floor(PozisyonTL / h.Tavan) * h.Tavan;
@@ -737,6 +748,18 @@ namespace Matriks.Lean.Algotrader
                 return;
             }
             h.Bekleyen = 1; h.SinyalUz = uz / 10; h.SinyalHiz = hiz / 10; h.SinyalDuvar = h.Duvar;
+            // v1.5 golge: onceki fiyat surekli seansin ilk 5 sn'sinden (acilis seansi fiyati) ya da tavanin %5'inden uzak
+            // (TavanKayit o an kaydetmiyordu, aksam simulatoru bu sinyali uretemez)
+            h.SinyalOnce = once; h.SinyalOnceT = onceT;
+            h.SinyalAcilisBolgesi = onceT < tr.Date.Add(new TimeSpan(10, 0, 5));
+            h.SinyalKapsamDisi = once < h.Tavan * 0.95;
+            if (h.SinyalAcilisBolgesi)
+                Olay("GOLGE ErkenAcilis: " + h.Sembol + " erken sinyalinde onceki fiyat (" + F(once) + ", " + onceT.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture)
+                     + ") acilis seansi fiyati; ErkenAcilisSaniye > 0 olsaydi bu sinyal olmazdi.");
+            if (h.SinyalKapsamDisi)
+                Olay("GOLGE Kapsam: " + h.Sembol + " " + ErkenSaniye + " sn once fiyat tavanin %5'inden uzakti (" + F(once) + " < " + F(Math.Round(h.Tavan * 0.95, 4))
+                     + "): TavanKayit kaydi yok, aksam simulatoru bu sinyali uretemez.");
+            GirisDefterYaz(h, "", "erken", "SINYAL", once, onceT);
         }
 
         // Sinyalden bir tur (~0,5 sn) sonra sanal emri o anki defterle isler (simulatordeki gecikme)
@@ -773,7 +796,8 @@ namespace Matriks.Lean.Algotrader
                 p2.Kilitledik = kalan > 0 && p2.Dolan > 0;
                 p2.Onumuzde = tavanda ? h.AlisLot : 0;
                 p2.Not = "uz %" + F(Math.Round(h.SinyalUz, 2)) + " hiz %" + F(Math.Round(h.SinyalHiz, 2)) + " duvar " + TL(h.SinyalDuvar)
-                         + (p2.Kilitledik ? " | emrimiz duvarin tamamini aldi (gercekte girilmezdi)" : "");
+                         + (p2.Kilitledik ? " | emrimiz duvarin tamamini aldi (gercekte girilmezdi)" : "")
+                         + (h.SinyalAcilisBolgesi ? " | GOLGE acilis bolgesi" : "") + (h.SinyalKapsamDisi ? " | GOLGE simulator kapsami disi" : "");
                 SanalEmirYaz(p2, "ALIS", "erken: " + p2.Dolan + " lot supuruldu, ort " + F(Math.Round(p2.Dolan > 0 ? tutar / p2.Dolan : 0, 4))
                      + (kalan > 0 ? ", " + (int)kalan + " lot kuyrukta (onde " + (int)p2.Onumuzde + ")" : ""), p2.Dolan > 0 ? tutar / p2.Dolan : h.Tavan, p2.Dolan);
             }
@@ -782,6 +806,7 @@ namespace Matriks.Lean.Algotrader
                 p2.EmirKalan = lot; p2.Onumuzde = tavanda ? h.AlisLot : 0;
                 SanalEmirYaz(p2, "ALIS", "kuyruk: tavandan " + lot + " lot, onde " + (int)p2.Onumuzde + " lot", h.Tavan, 0);
             }
+            GirisDefterYaz(h, p2.Id, p2.Bacak, "UYGULA", tur == 1 ? h.SinyalOnce : double.NaN, tur == 1 ? h.SinyalOnceT : DateTime.MinValue);
             DurumYap(p2, p2.EmirKalan > 0 ? "kuyrukta" : "acik");
             _poz.Add(p2);
             _gunlukGiris++;
@@ -941,6 +966,31 @@ namespace Matriks.Lean.Algotrader
                 catch (Exception e) { Olay("sanal_emirler yazma hata: " + e.Message); }
             }
             Olay("SANAL " + tur + " " + p.Sembol + " (" + p.Bacak + "): " + aciklama);
+        }
+
+        // v1.5: sinyal ve emir anindaki defter (son, onceki fiyat, en iyi alis, ilk 5 satis kademesi). Yeni dosya: <gun>\giris_defter.csv
+        private void GirisDefterYaz(Hisse h, string id, string bacak, string olay, double once, DateTime onceT)
+        {
+            var sb = new StringBuilder();
+            sb.Append(TrSimdi().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(';').Append(id ?? "").Append(';')
+              .Append(h.Sembol).Append(';').Append(bacak).Append(';').Append(olay).Append(';').Append(F(h.Son)).Append(';')
+              .Append(double.IsNaN(once) ? "" : F(once)).Append(';')
+              .Append(onceT == DateTime.MinValue ? "" : onceT.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(';')
+              .Append(F(h.Tavan)).Append(';').Append(F(h.AlisFiyat)).Append(';').Append(F(h.AlisLot)).Append(';');
+            if (h.SatisF != null)
+                for (int i = 0; i < h.SatisF.Count && i < 5; i++)
+                    sb.Append(i > 0 ? "|" : "").Append(F(h.SatisF[i])).Append('/').Append(F(h.SatisL[i]));
+            sb.Append('\n');
+            string yol = Path.Combine(GunKlasoru(), "giris_defter.csv");
+            lock (_kilit)
+            {
+                try
+                {
+                    bool yeni = !File.Exists(yol);
+                    File.AppendAllText(yol, (yeni ? "zaman;id;sembol;bacak;olay;son;once;once_zaman;tavan;alis1;alis1_lot;satis_ilk5\n" : "") + sb.ToString(), new UTF8Encoding(false));
+                }
+                catch (Exception e) { Olay("giris_defter yazma hata: " + e.Message); }
+            }
         }
 
         private string PozYolu() { return Path.Combine(KlasorYolu, "robot", "pozisyonlar.csv"); }
