@@ -54,5 +54,5 @@ robot/tartisma/
 
 ## Güncel durum
 
-- **Güncel sürüm:** TavanRobot **v1.18** (oturum 01 hakem düzeltmeleri).
-- **Son rapor:** [oturum_01/RAPOR.md](oturum_01/RAPOR.md)
+- **Güncel sürüm:** TavanRobot **v1.30** (oturum 02 kötü senaryolar + hakem denetimi).
+- **Son rapor:** [oturum_02/RAPOR.md](oturum_02/RAPOR.md) (önceki: [oturum_01/RAPOR.md](oturum_01/RAPOR.md))

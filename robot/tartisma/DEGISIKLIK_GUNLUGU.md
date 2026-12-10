@@ -469,3 +469,27 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
   Sahte örnek veriyle (/tmp, 2 gün, 16 satır, 7 pozisyon) elle hesaplanan değerlerle aynı sonucu verdi.
 - **Derleme notu (v1.25 kodunda, bu commit'te):** örnek kilidi okuma/yazmasında `Encoding.UTF8` yerine dosyada zaten
   kullanılan `new UTF8Encoding(false)` (yeni tip adı yok).
+
+### v1.30 (2026-12-10) — Hakem denetimi (oturum 02 RAPOR.md)
+- **Ne değişti** (yalnız tek örnek kilidi, `OnStopped` ve süreklilik kontrolü; alım-satım kodu aynı):
+  - **Kilit sahibinin süreci kapanmışsa beklenmez.** `KilitDene`: kilit taze görünse bile, kilidi yazan süreç aynı makinede
+    ve bizden farklı bir pid ise ve bu pid ile çalışan süreç yoksa (`Process.GetProcessById` → `ArgumentException`), kilit
+    hemen devralınır (`[sureci kapanmis]` notuyla). Önceden Matriks çöküp hemen yeniden açılınca yeni örnek 2 dk pasif
+    kalıyor, 09:48-09:52 arasındaysa `TabanAl` kaçabiliyordu. Emin olunamayan her durumda (izin, hata, aynı pid) eski
+    120 sn kuralı geçerli. Aynı Matriks içinde iki kez başlatılan strateji aynı pid'dir, bu yolla devralınmaz.
+  - **`OnStopped`'tan sonra gelen tur kilidi yeniden oluşturmaz.** `OnStopped` başında `_durduruldu` (volatile) kurulur;
+    `OrnekKilidi` bu bayrak varken kilit dosyasına dokunmaz. Önceden `OnStopped` kilidi sildikten sonra Matriks bir tur daha
+    çağırırsa durmuş örnek kilidi yeniden yazar, bir sonraki başlatma 2 dk "IKINCI ORNEK" diye beklerdi. Tur engellenmez
+    (v1.19 davranışı); Matriks nesneyi `OnInit` ile yeniden başlatırsa bayrak ve kilit durumu `OnInit`'te sıfırlanır.
+  - **`OnStopped` yazma şartı:** `!_pasif && _gun dolu` (önceden ayrıca `_kilitBizde`). Kilit adımı istisna verse bile
+    çalışmış aktif örnek pozisyonları diske yazar.
+  - **`SurekliKontrol`:** `son_durum.txt` 10 günden eskiyse (robot uzun süre çalışmadı ya da arada eski sürüm çalıştı)
+    karşılaştırma yapılmaz, bir satır yazılır. O tarihte açık olup sonra kapanan pozisyonlar 10 gün sonra dosyadan normal
+    yolla düştüğü için yanlış "VERI KAYBI" ve yeni giriş durması olurdu. 10 günden yeni dosyada bu mümkün değildir
+    (kapanış tarihi ≥ dosya tarihi).
+- **Denetimde bakılan ve değişmeyenler:** emir çağrısı yok; dört CSV başlığı aynı; yeni `using` yok; C# 8 sözdizimi yok;
+  bütün yeni `[Parameter]`'lar varsayılan tablosunda; mod parametreleri 0 iken giriş/çıkış/dolum kararları v1.19 ile aynı
+  (yalnız açıklama/neden/not metinleri uzar). Ayrıntı: `oturum_02/RAPOR.md`.
+- **Kategori:** sağlamlık (hakem düzeltmesi).
+- **Davranış değişikliği:** Normal günde yok. Matriks çöküp yeniden açılınca bekleme yok; 10 günden eski `son_durum.txt`
+  yeni girişi durdurmaz.

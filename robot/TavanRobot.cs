@@ -194,7 +194,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.29";
+        private const string Surum = "TavanRobot v1.30";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -362,6 +362,7 @@ namespace Matriks.Lean.Algotrader
         private string _ornek = "", _makine = "", _baslangic = "", _kilitSahip = "", _kilitSonNabiz = "";
         private int _pid, _kilitHata;
         private bool _pasif, _kilitBizde, _paramHata;
+        private volatile bool _durduruldu;   // v1.30: OnStopped calisti; gec gelen OnTimer kilit dosyasini yeniden olusturmasin
         private string _paramHataMetin = "";
         private DateTime _sonKilitBakis = DateTime.MinValue, _sonPasifLog = DateTime.MinValue;
         private readonly List<string> _initUyari = new List<string>();
@@ -392,6 +393,9 @@ namespace Matriks.Lean.Algotrader
             _fPCloseVar = Enum.TryParse("PClose", true, out _fPClose);
             _fTabanVar = Enum.TryParse("LimitDown", true, out _fTaban);
             _ornek = Guid.NewGuid().ToString("N");   // v1.25
+            // v1.30: Matriks ayni nesneyi yeniden baslatirsa onceki calismanin kilit durumu tasinmasin
+            _durduruldu = false; _kilitBizde = false; _pasif = false; _kilitHata = 0;
+            _sonKilitBakis = DateTime.MinValue; _sonPasifLog = DateTime.MinValue;
             try { _pid = System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { _pid = 0; }
             try { _makine = Environment.MachineName; } catch (Exception) { _makine = "?"; }
             _baslangic = TrSimdi().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -459,6 +463,7 @@ namespace Matriks.Lean.Algotrader
 
         public override void OnStopped()
         {
+            _durduruldu = true;   // v1.30: bundan sonra gelen OnTimer kilit dosyasini yeniden olusturmaz
             // v1.16: suren OnTimer turunun bitmesini bekle (en fazla ~5 sn); _poz turda kilitsiz degisiyor
             bool aldim = false;
             for (int i = 0; i < 100; i++)
@@ -466,8 +471,9 @@ namespace Matriks.Lean.Algotrader
                 if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) == 0) { aldim = true; break; }
                 System.Threading.Thread.Sleep(50);
             }
-            // v1.25 (K2.6): pasif (ikinci) ornek ya da pozisyonlari henuz okumamis ornek dosyayi ezmez
-            bool yaz = !_pasif && _kilitBizde && !string.IsNullOrEmpty(_gun);
+            // v1.25 (K2.6): pasif (ikinci) ornek ya da pozisyonlari henuz okumamis ornek dosyayi ezmez.
+            // v1.30: _kilitBizde sarti kaldirildi (kilit adimi istisna verse de calisan aktif ornek pozisyonlari yazar)
+            bool yaz = !_pasif && !string.IsNullOrEmpty(_gun);
             try { if (yaz) { lock (_kilit) { PozisyonlariYaz(); } SonDurumYaz(); } }
             catch (Exception e) { Olay("OnStopped yazma hata: " + e.Message); }
             finally { if (aldim) System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
@@ -518,7 +524,11 @@ namespace Matriks.Lean.Algotrader
                         DateTime sn;
                         if (DateTime.TryParseExact(sonNabiz, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out sn)
                             && (tr - sn).TotalSeconds <= 120 && (sn - tr).TotalSeconds <= 120)
-                            return 2;
+                        {
+                            // v1.30: kilidi yazan surec (ayni makinede, baska pid) artik yoksa (Matriks coktu / kapandi) 120 sn beklenmez
+                            if (!SurecYok(c[2], c[1])) return 2;
+                            sahip += " [sureci kapanmis]";
+                        }
                     }
                     var yaz = new UTF8Encoding(false).GetBytes(_ornek + ";" + _pid + ";" + _makine + ";" + _baslangic + ";"
                                                      + tr.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "\r\n");
@@ -537,6 +547,8 @@ namespace Matriks.Lean.Algotrader
         private bool OrnekKilidi(DateTime tr)
         {
             string sahip, sonNabiz;
+            // v1.30: OnStopped'tan sonra gelen tur kilit dosyasini yeniden olusturmaz (yoksa bir sonraki baslatma 2 dk pasif beklerdi)
+            if (_durduruldu) return !_pasif;
             if (_kilitBizde)
             {
                 if ((tr - _sonKilitBakis).TotalSeconds < 30) return true;
@@ -560,7 +572,8 @@ namespace Matriks.Lean.Algotrader
                 _kilitBizde = true; _pasif = false; _kilitHata = 0;
                 if (devir || sahip.Length > 0)
                 {
-                    string m1 = "Ornek kilidi: kilit devralindi (onceki " + (sahip.Length > 0 ? sahip + ", son nabiz " + sonNabiz : "ornek") + " 120 sn'den eski).";
+                    string m1 = "Ornek kilidi: kilit devralindi (onceki " + (sahip.Length > 0 ? sahip + ", son nabiz " + sonNabiz : "ornek")
+                                + (sahip.EndsWith("[sureci kapanmis]", StringComparison.Ordinal) ? ")." : " 120 sn'den eski).");
                     Olay(m1); EkranaYaz(m1);
                 }
                 if (devir) _gun = "";   // gun dosyalari (pozisyonlar) yeniden okunsun
@@ -581,6 +594,21 @@ namespace Matriks.Lean.Algotrader
             string m2 = "UYARI ornek kilidi dosyasi acilamiyor (" + KilitYolu() + "): tek ornek kontrolu olmadan devam ediliyor; 30 sn'de bir yeniden denenecek.";
             Olay(m2); EkranaYaz(m2);
             return true;
+        }
+
+        // v1.30: kilit sahibinin sureci bu makinede artik calismiyor mu? Yalniz ayni makine ve bizden farkli pid icin; emin olunamazsa
+        // (izin, hata, pid okunamadi) false: eski 120 sn kurali gecerli. Ayni Matriks surecindeki ikinci ornek ayni pid'dir, bu yolla devralinmaz.
+        private bool SurecYok(string makine, string pidMetin)
+        {
+            try
+            {
+                int pid;
+                if (_pid <= 0 || makine != _makine || !int.TryParse(pidMetin, NumberStyles.Integer, CultureInfo.InvariantCulture, out pid) || pid <= 0 || pid == _pid)
+                    return false;
+                try { using (System.Diagnostics.Process.GetProcessById(pid)) { } return false; }
+                catch (ArgumentException) { return true; }   // bu pid ile calisan surec yok
+            }
+            catch (Exception) { return false; }
         }
 
         private void PasifLog(DateTime tr)
@@ -2662,6 +2690,14 @@ namespace Matriks.Lean.Algotrader
             string yol = SonDurumYolu();
             if (!File.Exists(yol)) return;
             var bugun = DateTime.ParseExact(_gun, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            // v1.30: son_durum.txt 10 gunden eskiyse (robot uzun sure calismadi ya da arada eski surum calisti) o tarihte acik olan
+            // pozisyonlar kapanip dosyadan normal yolla dusmus olabilir: karsilastirma yanlis "veri kaybi" verir, yapilmaz.
+            DateTime yazildi = File.GetLastWriteTimeUtc(yol).AddHours(3).Date;
+            if ((bugun - yazildi).TotalDays > 10)
+            {
+                Olay("son_durum.txt " + yazildi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " tarihli (10 gunden eski): sureklilik kontrolu yapilmadi; KapanisOku'da yenilenecek.");
+                return;
+            }
             var eksik = new List<string>();
             foreach (var sat in File.ReadAllLines(yol).Skip(1))
             {
