@@ -141,7 +141,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.11";
+        private const string Surum = "TavanRobot v1.12";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -1098,12 +1098,17 @@ namespace Matriks.Lean.Algotrader
                         DurumYap(p, "kapanista satilacak");
                     else if (p.Durum == "D+2 acilista sat" && p.DurumTarihi != _gun)
                     {
-                        DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisNeden = "D+2 acilisi kacirildi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek";
+                        // v1.12: her kapanis SATIS satiri yazar (fiyat 18:00 son fiyati, kaynak aciklamada)
+                        string kyn;
+                        double fy = CikisFiyati(p.Sembol, out kyn);
+                        Kapat(p, tr, fy, "D+2 acilisi kacirildi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek | fiyat_kaynak=18:00 " + kyn);
                     }
                     else if (p.Durum == "D+1 bekliyor" && p.Tarih != _gun)
                     {
                         // bugun acilis islenemedi (robot gec basladi): karar aksama birakilir
-                        DurumYap(p, "kapandi"); p.CikisTarih = _gun; p.CikisNeden = "D+1 karari verilemedi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek";
+                        string kyn;
+                        double fy = CikisFiyati(p.Sembol, out kyn);
+                        Kapat(p, tr, fy, "D+1 karari verilemedi (robot acilista calismiyordu), aksam Yahoo ile degerlenecek | fiyat_kaynak=18:00 " + kyn);
                     }
                 }
                 catch (Exception e) { IstisnaYaz("SeansSonu " + p.Sembol, e); }
@@ -1124,9 +1129,10 @@ namespace Matriks.Lean.Algotrader
             {
                 try
                 {
-                    double son = Veri(p.Sembol, SymbolUpdateField.Last);
+                    string kyn;
+                    double son = CikisFiyati(p.Sembol, out kyn);
                     string neden = p.Tarih == _gun ? "tavanda kapanmadi -> kapanis seansi" : "D+1 tavanda acti, bozuldu -> kapanis seansi";
-                    Kapat(p, tr, son > 0 ? son : double.NaN, neden);
+                    Kapat(p, tr, son, neden + (kyn == "last" ? "" : " | fiyat_kaynak=" + kyn + ", aksam Yahoo ile duzeltilmeli"));
                 }
                 catch (Exception e) { IstisnaYaz("KapanisOku " + p.Sembol, e); }
             }
@@ -1151,6 +1157,21 @@ namespace Matriks.Lean.Algotrader
             PozisyonlariYaz();
             int acik = _poz.Count(p => p.Durum != "kapandi");
             Olay("Gun sonu: bugun " + _gunlukGiris + " sanal giris, geceye kalan/acik " + acik + ".");
+        }
+
+        // v1.12: cikis fiyati: Last; okunamazsa son tutarli derinlik turundaki son fiyat; o da yoksa NaN (bos fiyat)
+        private double CikisFiyati(string sembol, out string kaynak)
+        {
+            double son = Veri(sembol, SymbolUpdateField.Last);
+            if (son > 0) { kaynak = "last"; return son; }
+            Hisse h;
+            if (_hisse.TryGetValue(sembol, out h) && h.Son > 0 && h.SonGecerliZaman != DateTime.MinValue)
+            {
+                kaynak = "son_bilinen " + h.SonGecerliZaman.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                return h.Son;
+            }
+            kaynak = "yok";
+            return double.NaN;
         }
 
         private void DurumYap(Poz p, string durum)

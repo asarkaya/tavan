@@ -58,6 +58,9 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
   toplam maruziyet (açık + bekleyen + yeni emir 300.000 TL), gece maruziyeti (300.000 TL, yalnız kayıt). Varsayılan
   `RiskModu = 0`: robot bunları **uygulamaz**, yalnız `GOLGE ...` satırı yazar. Uygulamaya almak ve eşikler Ali'nin
   kararıdır; önce `strateji.py` geniş stop ızgarasında (%5/%7/%10) denenmeli.
+- **Maliyet varsayımı tek değil (oturum 01 E1.10):** `robot.py` ve `canli/kumulatif.py` taraf başına %0,075,
+  `strateji.py` %0,05 kullanıyor; canlı robot maliyet hesaplamaz (yalnız fiyat ve lot yazar). Tek değer seçilip
+  buraya yazılmalı (Ali'nin kararı).
 - **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa robot yeni sanal giriş yapmaz (açık pozisyonların takibi sürer).
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)

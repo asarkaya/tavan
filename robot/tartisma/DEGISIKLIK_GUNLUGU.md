@@ -103,3 +103,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** 8 ve 9 Ara'da `DefterOku` istisnası tek try yüzünden turun kalanını kesti; kalıcı bir hata 10:30 satışını o gün hiç çalıştırmayabilirdi.
 - **Kategori:** sağlamlık + loglama.
 - **Davranış değişikliği:** Yalnız istisna olan turlarda (diğer hisseler ve adımlar artık işleniyor).
+
+### v1.12 (2026-12-10) — E1.10: her kapanış SATIS satırı yazıyor, çıkış fiyatı kaynağı belli
+- **Ne değişti:**
+  - "D+2 açılışı kaçırıldı" ve "D+1 kararı verilemedi" kapanışları artık `Kapat` ile **SATIS satırı yazıyor** (fiyat 18:00 son fiyatı, açıklamada `fiyat_kaynak=18:00 …` ve "akşam Yahoo ile değerlenecek"). Önceden SATIS yazılmadan "kapandi" yapılıyor, kümülatif rapor bu pozisyonları sonsuza kadar açık görüyordu.
+  - Yeni `CikisFiyati`: `Last` okunamazsa son tutarlı derinlik turundaki son fiyat kullanılır ve açıklamaya `fiyat_kaynak=son_bilinen HH:mm:ss` yazılır; hiçbiri yoksa fiyat yine boş (`fiyat_kaynak=yok`).
+  - KURALLAR §4'e maliyet varsayımlarının tutarsız olduğu notu eklendi (karar Ali'de).
+- **Neden:** Boş fiyatlı SATIS `kumulatif.py`'yi çökertir; SATIS'siz kapanış raporu bozar.
+- **Kategori:** hata düzeltme (defter bütünlüğü) + KURALLAR belgeleme.
+- **Davranış değişikliği:** Yalnız bu kenar durumlarda sanal_emirler.csv'ye ek SATIS satırı ve `cikis_fiyat` dolu. `kumulatif.py` (DOLUM birikimi, boş fiyat) robot dışı öneri.
