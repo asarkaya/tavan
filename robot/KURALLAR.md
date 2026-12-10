@@ -14,6 +14,12 @@ Parametreler `robot.py` içindeki `AYAR` sözlüğündedir; aşağıdaki değerl
 | Günlük tutma puanı, erken giriş | `puan_yak1` ≥ 0,60 | Tavana %1 kala girişte +%1,24, zararlı yıl yok (tahmin) | kanıtlı |
 | Gün içi açılış | açılış / baz − 1 > %2 | 1 dk 2026: +%1,09, 6/6 ay (kayıt); günlük 2022-2026: 20 çeyreğin 18'i kârlı (tahmin) | kanıtlı |
 
+Canlı robotta açılış, açılış seansı eşleşmesi ya da 10:15'e kadarki ilk sürekli işlemdir; daha geç ilk işlemini yapan hisse
+aday olmaz ve D+1 kararı almaz (`GOLGE GecAcilis` diye kaydedilir; oturum 01 E1.15). `m_acilis_tavan`: 10:00'da
+açılışı belli olup tavanda açanların hazırlıktaki hisse sayısına oranı. Python tanımı (`ozellikler.py`) günün bütün
+açılışlarını sayar; açılış seansında eşleşmeden (işlemsiz) tavanda açan hisseleri robot 10:00'da göremez. Fark şu an
+küçük (puan farkına etkisi ≈ 0,001; hakem notu, oturum 01).
+
 Puan ve açılış birleşimi (puan ≥ 0,75 ve açılış > %2: +%1,96, 20/20 çeyrek) sonuçlara bakıldıktan sonra seçildi;
 ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır (`tahmin/puanla.py`).
 
@@ -32,7 +38,20 @@ ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır
   gelenlerin hepsinde tutma %45, ortalama −%2,2 (Temmuz-Aralık 2026, 1 dk). Ama robotun adaylarında (açılış > %2)
   fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
   defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
-- Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30.
+- Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30 (yarım günde sürekli seans bitişinden 30 dk
+  önce; canlı robot yarım günleri `C:\TavanData\robot\yarim_gunler.txt` dosyasından okur, satır biçimi `2027-03-08;12:30`
+  (sürekli seans bitişi). Liste repo'da `robot/yarim_gunler.txt`; BIST resmi takviminden elle doldurulur).
+- **Erken bacakta açılış bölgesi yok (v1.19, Ali'nin kararı 2026-12-10, oturum 01 E1.3):** erken sinyalin hız
+  karşılaştırmasındaki önceki fiyat sürekli seansın ilk 30 saniyesinden alınamaz (`ErkenAcilisSaniye = 30`); erken
+  giriş en erken 10:01:00. Gerekçe: erken bacağın kanıtı simülatörden geliyor ve simülatör açılış seansı fiyatını
+  göremiyor; UFUK (7 Ara, −8.231 TL) tam bu bölgeden girildi.
+- **Uyum kuralı (erken bacak, yalnız canlı robotta):** tavana kadar satış duvarı emir tutarının en az 2 katı olmalı
+  (`DuvarMinKat = 2`); değilse sinyal atlanır. Gerekçe §4 "tavan yaratmaya dönük emir yok": duvar emrimizden küçükse
+  emrimiz tavanı tek başına kilitler. Kanıt değil uyum tercihi. **Kâğıt robotta (`robot.py`) ve simülatörde
+  (`strateji.py`) yok;** canlı ile kâğıt arasındaki bilinen farktır (oturum 01 E1.11). Örnek: 7 Ara INTEK erken sinyali.
+- Önceki günden elde pozisyon varken aynı hisseye yeni giriş **yasak değil** (iki kural bağımsız uygulanır; çakışma
+  test edilmedi). Canlı robot bu durumu `GOLGE AyniHisse`, D+1 10:30 satışında hisse bugün de aday ya da kilitliyse
+  `GOLGE 1030` diye kaydeder (oturum 01 E1.7). Yasaklamak (`AyniHisseAcikkenGiris = 0`) Ali'nin kararıdır.
 
 ## 3. Çıkış
 
@@ -49,7 +68,26 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
 
 - Pozisyon başı 50.000 TL.
 - Günde en fazla 8 yeni pozisyon, aynı anda en fazla 12 açık pozisyon.
+- Sayım tanımı (oturum 01 E1.11): günlük sınır **emir anında** sayılır (canlıda emrin dolup dolmayacağı o an bilinmez;
+  dolmayan kuyruk emri de sınırdan düşer). Açık sınırına bekleyen (dolmamış) emirler de dahildir. `robot.py` şu an
+  dolmayan emirleri sınırdan önce eliyor (geriye bakarak); bu, kâğıt robotun canlıdan ayrıştığı bilinen bir noktadır.
 - Tüm emirler mevcut fiyat hareketini takip eder; tavan yaratmaya dönük emir yok.
+- **Canlı robotta gölge risk sınırları (TavanRobot v1.7, oturum 01 E1.5; kanıt yok, test edilmedi):** felaket stopu
+  (ortalama maliyetin %7 altı), günlük zarar sınırı (bugün kapanan + açık pozisyonların maliyete göre zararı 6.000 TL),
+  toplam maruziyet (açık + bekleyen + yeni emir 300.000 TL), gece maruziyeti (300.000 TL, yalnız kayıt). Varsayılan
+  `RiskModu = 0`: robot bunları **uygulamaz**, yalnız `GOLGE ...` satırı yazar. Uygulamaya almak ve eşikler Ali'nin
+  kararıdır; önce `strateji.py` geniş stop ızgarasında (%5/%7/%10) denenmeli.
+- **Maliyet varsayımı: taraf başına %0,075** (alış ve satışta ayrı ayrı; Ali'nin kararı 2026-12-10, oturum 01 E1.10).
+  `robot.py` ve `canli/kumulatif.py` bunu kullanıyor; canlı robot maliyet hesaplamaz (yalnız fiyat ve lot yazar).
+  `strateji.py` (PR #2 dalı) hâlâ %0,05: bu değere çekilmeli (robot dışı açık konu).
+- **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa robot yeni sanal giriş yapmaz (açık pozisyonların takibi sürer).
+- **Parametre aralığı ve tek örnek (TavanRobot v1.25, oturum 02 K2.6):** `PozisyonTL` 1.000-100.000, `GunlukMaks` 0-12,
+  `AcikMaks` 0-20, `PuanKuyrukYuzde` 50-99, `PuanErkenYuzde` 40-99, `FelaketStopYuzde` 0-30, mod parametreleri 0-1 dışındaysa
+  yeni giriş yapılmaz (DUR gibi). Aynı anda ikinci robot örneği çalışırsa (`robot\calisiyor.lock`) ikincisi pasif kalır,
+  hiçbir dosyaya yazmaz.
+- **Veri kaybında giriş yok (v1.26, K2.7):** dün kaydedilen bir pozisyon kimliği (`robot\son_durum.txt`) bugün
+  `pozisyonlar.csv`'de yoksa yeni giriş durur; Ali dosyayı düzeltip yeniden başlatır ya da kaybı kabul edip
+  `son_durum.txt`'yi siler.
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)
 
@@ -90,3 +128,35 @@ Her iş günü akşam görevi (18:44 İstanbul) `strateji.py` ızgarasından son
 rapor `/mnt/project-files/robot/kagit/` altındadır. 2-4 Aralık girişleri geriye dönük denemedir (kurallar bu günler
 görüldükten sonra donduruldu); ileriye dönük sayım 7 Aralık girişleriyle başlar ve raporda ayrı gösterilir.
 Kural değişikliği yalnız bu dosyada, gerekçesiyle yapılır.
+
+## 8. Canlı robotta gölge kurallar (oturum 02, TavanRobot v1.21+)
+
+Bu kurallar **uygulanmaz** (mod parametreleri varsayılan 0); robot yalnız `GOLGE ...` satırı ve `<gün>\golge.csv`
+satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md` bölüm 4 (en az 10 iş günü,
+`robot/golge_degerlendir.py` tablosu). Kanıt değil, ölçüm.
+
+- **Erime/baskı çıkışı (`ErimeCikisModu`, v1.21, K2.2):** kilitli ve dolmuş pozisyonda son 30 sn satış / tavandaki
+  kuyruk ≥ 0,30 (`ErimeBaskiYuzde`, pencere ≥ 10 sn) ya da kuyruk kilit içi zirvesinden %30 erimiş (`ErimeYuzde`,
+  zirve ≥ 2 × dolan) ise "tavandan satılırdı" (min(dolan, kuyruk) lot). Tahmini kuyruk bitişi 1,5 sn'den kısaysa
+  "yarış kaybedilebilir" diye ayrı gruplanır. §6'daki "erime, baskı çıkışları eklenmedi" kararı geçerli; gölge yalnız
+  canlı veriyle yeniden ölçer.
+- **Kalan kuyruk emri iptali (`IptalModu`, v1.22, K2.3):** bugünkü kuyruk emrinin kalanı, bütün tavan kuyruğunun tahmini
+  bitişi (kuyruk / son 5 sn net azalma hızı) ≤ 10 sn (`IptalBitisSn`) ya da baskı ≥ 0,30 olunca "iptal edilirdi".
+  Sonra kuyruktan ve bozulmada dolan lot sayılır; aynı gün çıkışta `fark_tl = (çıkış − tavan) × (iptal olsaydı
+  alınmayacak lot)`, negatif = iptal zararı önlerdi. Bozulmada kalan emrin tavandan dolması borsa kuralına uygundur
+  (kararlar.md §1); kural yalnız korumayı ölçer.
+- **Satılabilirlik etiketi (v1.23, K2.4; kural değil):** D+1 satışı tabanda açılış, 10:30'da alış yok / yetersiz, kapanışta
+  eşleşme yok ya da bayat son fiyatla yazılan sanal satışlar `GOLGE`/`SATILAMAZ` diye işaretlenir; sanal kâr raporunda
+  bunlar "üst sınır" sayılır.
+- **Veri akışı donukken giriş (v1.24, K2.5):** XU100/THYAO 60 sn değişmezse giriş yine yapılır, `GOLGE VeriDonuk` ile
+  işaretlenir. Karar dondurma ancak donuk uyarılarında yanlış alarm görülmezse (sonraki oturum).
+- **Hazırlık freni ve emir anı duvar kontrolü (v1.27, K2.8; yalnız gölge):** hazırlıkta eksik özellik, NaN oranı %50'yi
+  aşan 2'den çok özellik ya da 35'ten çok aday varsa "bugün giriş olmazdı"; erken emir anında duvar uyum kuralının
+  altına inmiş ya da fiyat tavana %1'den uzaklaşmışsa "gerçek emirde gönderilmezdi" (Faz 2 F8 kanıtı).
+- **Yalnız yeni giriş freni (`GirisFreniModu`, v1.28, K2.9):** günlük zarar 6.000 TL'yi aştıysa, toplam maruziyet
+  300.000 TL'yi aşacaksa ya da XU100 önceki kapanışa göre −%2,5'ten (`EndeksFrenBinde = 25`) kötüyse "girilmezdi".
+  Çıkış yaptırmaz; felaket stopundan (`RiskModu`) bağımsız. Hakem önerisi: Faz 2'ye geçerken açık.
+- **Kuyruk girişinde en az kilit süresi / açılış bölgesi (`MinKilitSn`, `KuyrukAcilisSaniye`, v1.29, K2.10):** kilit 60 sn
+  sürmeden ya da 10:00:30'dan önce kuyruk girişi "olmazdı". Kilit 60 sn dolmadan bozulursa "girilmezdi" grubu; dolarsa
+  "daha arkadan girilirdi" (önde lot farkı = dolum kaybı ölçüsü). `OnayTur` kararıyla birlikte verilmeli. Ayrıca 10 sn'de
+  kuyruğun yarısından fazlası iptal edilirse `UYARI toplu iptal` (yalnız kayıt).
