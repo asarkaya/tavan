@@ -431,3 +431,41 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Yeni parametreler:** `GirisFreniModu = 0`, `EndeksFrenBinde = 25` (−%2,5).
 - **Yeni satırlar:** `GOLGE GirisFreni basladi`, `GOLGE GirisFreni`, `Giris freni: endeks freni kullanilamiyor`;
   `golge.csv` kuralı `GIRIS_FRENI`.
+
+### v1.29 (2026-12-10) — K2.10: kuyruk girişi gölgeleri (en az kilit süresi, açılış bölgesi) ve toplu iptal izi
+- **Senaryo:** S2.7 (sahte kilit, toplu iptal; S2.2 ile bağlantılı).
+- **Ne değişti:**
+  - **Uygulama dalı** (`SinyalBak` kuyruk dalı, `OnayTur` kontrolünden sonra; `KilitSayac` mantığı aynı):
+    `MinKilitSn > 0` ve kilit (`h.KilitBas`, v1.20) bu kadar saniye sürmediyse bekle; `KuyrukAcilisSaniye > 0` ve
+    `tr < 10:00:00 + N sn` ise bekle. İkisi de varsayılan 0.
+  - **Gölge (parametreler 0 iken, kod sabitleri `GolgeMinKilitSn = 60`, `GolgeKuyrukAcilisSn = 30`):**
+    - Girişte `golge.csv` `MIN_KILIT` TETIK (id ile; `kilit_sn = tr − KilitBas`) + `GOLGE MinKilit: X (id) giriste kilit N
+      sn; ...`. Giriş 10:00:30'dan önceyse ayrıca `KUYRUK_ACILIS` TETIK + `GOLGE KuyrukAcilis: ...`.
+    - Takip (`KuyrukIzi` sonunda, yalnız izlenen kayıt varken): kilit referansı doldurmadan biterse
+      `GOLGE MinKilit: X (id) kilit N sn surdu, MinKilitSn=60 olsaydi girilmezdi` + ARA; kilit 60 sn'ye ulaşırsa bir kez
+      `GOLGE MinKilit: X (id) kilit 60 sn surdu; MinKilitSn=60 ile giris onde A lot ile olurdu (gercek giris onde O)` + ARA.
+      Açılış bölgesi için aynısı 10:00:30 sınırıyla.
+    - Sonuç: aynı gün `Kapat` içinde SONUC; "girilmezdi" grubunda `fark_tl = −(cikis × dolan − tutar)` (pozitif = kural
+      kazandırırdı), engellemeyen grupta boş. Geceye kalanlar `golge_degerlendir.py` ile id üzerinden.
+  - **Toplu iptal izi:** kilitli turda `KuyrukIlerlet`'in iptal tanımı (`onceki kuyruk − simdiki − islem`) hisse
+    düzeyinde son 10 sn'lik listeye eklenir. Toplam, 10 sn önceki kuyruğun %50'sini geçerse kuyruktaki emir başına bir kez
+    `UYARI toplu iptal: X (id) son 10 sn'de I lot iptal (kuyrugun %p'i, 10 sn once K), onde O`. Yalnız log (Faz 2 iptal
+    tetiği adayı).
+- **Hakem tasarımından fark:** Toplu iptal toplamı `KuyrukIlerlet`'in pozisyon döngüsünün içinde değil, `KuyrukIzi`'de aynı
+  formülle hisse düzeyinde hesaplanır; böylece dolum aritmetiğine hiç dokunulmadı ve emir sayısından bağımsız tek
+  toplam tutuldu. Giriş anında kilit zaten bitmişse (sinyal ile emir arasında bozulma) kayıt girişte çözülür
+  ("giriste kilit bitmisti").
+- **Kategori:** gölge parametre + izleme.
+- **Davranış değişikliği:** Yok (iki parametre 0).
+- **Yeni parametreler:** `MinKilitSn = 0`, `KuyrukAcilisSaniye = 0` (K2.6 varsayılan tablosunda).
+- **Yeni satırlar:** `GOLGE MinKilit`, `GOLGE KuyrukAcilis`, `UYARI toplu iptal`; `golge.csv` kuralları `MIN_KILIT`,
+  `KUYRUK_ACILIS` (TETIK, ARA, SONUC).
+- **Robot dışı (R1): `robot/golge_degerlendir.py`.** Gün klasörlerindeki `golge.csv`'leri okur (varsayılan
+  `/mnt/project-files/robot/canli/`, klasör argümanla), `pozisyonlar.csv` ile id üzerinden birleştirir (gün
+  klasörlerindeki kopyalardan en sonuncusu ya da `--pozisyonlar`). Kural başına: tetik sayısı, `yetisir = 1` oranı,
+  18:00'de kilitli (yanlış alarm adayı) oranı, sonuçlanan tetik, "gölge kural açık olsaydı" TL farkı (maliyetsiz, pozitif =
+  kural kazandırırdı; IPTAL için robotun `fark_tl`'sinin işareti çevrilir; D+1 sonuçları `cikis_fiyat`'tan), yalnız
+  `yetisir = 1` toplamı, en büyük tek katkı ve payı. `--detay` ile tetik başına CSV, `--bas/--son` ile tarih aralığı.
+  Sahte örnek veriyle (/tmp, 2 gün, 16 satır, 7 pozisyon) elle hesaplanan değerlerle aynı sonucu verdi.
+- **Derleme notu (v1.25 kodunda, bu commit'te):** örnek kilidi okuma/yazmasında `Encoding.UTF8` yerine dosyada zaten
+  kullanılan `new UTF8Encoding(false)` (yeni tip adı yok).

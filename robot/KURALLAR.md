@@ -156,3 +156,7 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
 - **Yalnız yeni giriş freni (`GirisFreniModu`, v1.28, K2.9):** günlük zarar 6.000 TL'yi aştıysa, toplam maruziyet
   300.000 TL'yi aşacaksa ya da XU100 önceki kapanışa göre −%2,5'ten (`EndeksFrenBinde = 25`) kötüyse "girilmezdi".
   Çıkış yaptırmaz; felaket stopundan (`RiskModu`) bağımsız. Hakem önerisi: Faz 2'ye geçerken açık.
+- **Kuyruk girişinde en az kilit süresi / açılış bölgesi (`MinKilitSn`, `KuyrukAcilisSaniye`, v1.29, K2.10):** kilit 60 sn
+  sürmeden ya da 10:00:30'dan önce kuyruk girişi "olmazdı". Kilit 60 sn dolmadan bozulursa "girilmezdi" grubu; dolarsa
+  "daha arkadan girilirdi" (önde lot farkı = dolum kaybı ölçüsü). `OnayTur` kararıyla birlikte verilmeli. Ayrıca 10 sn'de
+  kuyruğun yarısından fazlası iptal edilirse `UYARI toplu iptal` (yalnız kayıt).
