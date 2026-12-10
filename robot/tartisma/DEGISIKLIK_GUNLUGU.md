@@ -383,3 +383,29 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
   (+ `.bak`), bozulmada `robot\pozisyonlar_bozuk_*.csv`. Yeni giriş yalnız veri kaybında durur. `pozisyonlar.csv` biçimi
   aynı; eski dosyalar okunur (ilk kurulumda `son_durum.txt` yok, kontrol atlanır).
 - **Yeni parametre:** Yok.
+
+### v1.27 (2026-12-10) — K2.8: girdi ve emir anı doğrulama logları
+- **Senaryo:** S2.16 (hazırlık yok / bozuk), S2.14 (tavan farkı), S2.10 (emir anında duvar).
+- **Ne değişti:**
+  - **Hazırlık doğrulama** (`HazirlikYukle` sonu, kendi `try`'ında): hazırlıkta bulunmayan özellik sayısı ve adları,
+    başlıktan kısa olduğu için atlanan satır sayısı, NaN oranı %20'yi aşan özellikler. Tek `Hazirlik kontrol:` satırı;
+    sorun varsa `UYARI` önekiyle ve `Debug` ile.
+  - **Aday dağılımı** (`PuanGenel` sonu): `Puan dagilimi: aday N (kuyruk k, erken e), puanlanan P, puan_degme ort x, en
+    buyuk y, tavan farki T hisse`.
+  - **Gölge hazırlık freni** (günde bir kez, `PuanGenel` sonunda): eksik özellik > 0, NaN oranı %50'yi aşan özellik > 2
+    ya da aday > 35 ise `GOLGE HazirlikKontrol: bugun giris olmazdi (neden)` + `golge.csv` `HAZIRLIK` (id yok; gün ile
+    birleştirilir). Eşikler hakem tablosundaki gibi kod içinde; parametre kararı sonraki oturum.
+  - **Tavan farkı** (`TavanBazBelirle`): `LimitUp` ile hazırlık tavanı yarım adımdan fazla farklıysa hisse başına bir kez
+    `UYARI tavan farki X: Matriks …, hazirlik …` (günde en fazla 20 satır, sayı dağılım satırında). Kullanılan değer aynı
+    (`LimitUp`).
+  - **Emir anı duvar gölgesi** (`BekleyeniUygula` erken dalı, süpürmeden önce bu turun `h.Duvar`'ı ve uzaklığı):
+    `DuvarMinKat > 0 && duvar < DuvarMinKat × emir` ya da uzaklık > `ErkenUzaklikBinde` ise `GOLGE UyumEmirAni: X (id) duvar
+    tur arasinda eridi (...) / uzaklik %u > %l; gercek emirde gonderilmezdi` + `golge.csv` `UYUM_EMIR_ANI`. `Kilitledik`
+    pozisyonlarda aynı satıra "emrimiz duvarin tamamini aldi (Kilitledik)" eklenir.
+- **Hakem tasarımından fark:** Açılışa bağlı 5 özellik (`hazirlik_<t>_bilgi.txt` `acilisa_bagli`: acilis, acilis_mesafe,
+  m_acilis_tavan, m_xu100_acilis, m_xutum_acilis) eksik/NaN sayımından hariç. Hazırlıkta bu sütunlar her gün %100 boş
+  (8, 10, 11 Ara dosyalarıyla doğrulandı; robot 10:00'da doldurur); sayılsalardı gölge fren her gün tetiklenirdi.
+- **Kategori:** izleme / gölge (log).
+- **Davranış değişikliği:** Yok.
+- **Yeni parametre:** Yok. **Yeni satırlar:** `Hazirlik kontrol`, `Puan dagilimi`, `GOLGE HazirlikKontrol`,
+  `UYARI tavan farki`, `GOLGE UyumEmirAni`; `golge.csv` kuralları `HAZIRLIK`, `UYUM_EMIR_ANI`.

@@ -150,3 +150,6 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
   bunlar "üst sınır" sayılır.
 - **Veri akışı donukken giriş (v1.24, K2.5):** XU100/THYAO 60 sn değişmezse giriş yine yapılır, `GOLGE VeriDonuk` ile
   işaretlenir. Karar dondurma ancak donuk uyarılarında yanlış alarm görülmezse (sonraki oturum).
+- **Hazırlık freni ve emir anı duvar kontrolü (v1.27, K2.8; yalnız gölge):** hazırlıkta eksik özellik, NaN oranı %50'yi
+  aşan 2'den çok özellik ya da 35'ten çok aday varsa "bugün giriş olmazdı"; erken emir anında duvar uyum kuralının
+  altına inmiş ya da fiyat tavana %1'den uzaklaşmışsa "gerçek emirde gönderilmezdi" (Faz 2 F8 kanıtı).

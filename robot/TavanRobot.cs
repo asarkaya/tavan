@@ -172,7 +172,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.26";
+        private const string Surum = "TavanRobot v1.27";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -278,6 +278,7 @@ namespace Matriks.Lean.Algotrader
             public DateTime SonDegisim = DateTime.MinValue;       // v1.24: alis lotu ya da toplam adedin son degistigi tutarli tur
             public DateTime BosBas = DateTime.MinValue;           // v1.24: bos defter baslangici (tutarli okumada sifirlanir)
             public bool BosLog; public int CaprazSay;             // v1.24
+            public bool TavanFarkLog;                             // v1.27
         }
 
         private class Poz
@@ -335,6 +336,9 @@ namespace Matriks.Lean.Algotrader
         private DateTime _sonKilitBakis = DateTime.MinValue, _sonPasifLog = DateTime.MinValue;
         private readonly List<string> _initUyari = new List<string>();
         private bool _veriKaybi;   // v1.26 (K2.7): son_durum.txt'deki kimlik pozisyonlar.csv'de yok -> yeni giris yok
+        // v1.27 (K2.8): hazirlik dogrulama sonuclari (golge hazirlik freni) ve tavan farki sayaci
+        private int _hzEksik, _hzNan50, _tavanFarkSay;
+        private string _hzEksikAd = "";
 
         // ------------------------------------------------------------------ Matriks olaylari
 
@@ -646,6 +650,7 @@ namespace Matriks.Lean.Algotrader
             _istisnaSay.Clear();
             _bosDefterBas = DateTime.MinValue; _bosDefterLog = false;
             _akisXu = _akisThy = double.NaN; _akisSonDegisim = DateTime.MinValue; _veriDonuk = false; _donukToplamSn = 0;   // v1.24
+            _hzEksik = _hzNan50 = _tavanFarkSay = 0; _hzEksikAd = "";   // v1.27
             SeansSaatiOku();
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
@@ -719,10 +724,12 @@ namespace Matriks.Lean.Algotrader
                 var idx = new Dictionary<string, int>();
                 for (int i = 0; i < baslik.Length; i++) idx[baslik[i]] = i;
                 var ozIdx = _ozellik.Select(o => idx.ContainsKey(o) ? idx[o] : -1).ToArray();
+                var nanSay = new int[_ozellik.Count];   // v1.27 (K2.8): ozellik basina NaN sayisi
+                int kisaSay = 0;
                 for (int r = 1; r < satirlar.Length; r++)
                 {
                     var c = satirlar[r].Split(';');
-                    if (c.Length < baslik.Length) continue;
+                    if (c.Length < baslik.Length) { kisaSay++; continue; }
                     var h = new Hazir();
                     h.Sembol = c[idx["sembol"]];
                     h.OncekiKapanis = Sayi(c[idx["onceki_kapanis"]]);
@@ -731,11 +738,13 @@ namespace Matriks.Lean.Algotrader
                     h.AdvTL = Sayi(c[idx["adv_tl"]]);
                     h.X = new double[_ozellik.Count];
                     for (int j = 0; j < _ozellik.Count; j++) h.X[j] = ozIdx[j] >= 0 ? Sayi(c[ozIdx[j]]) : double.NaN;
+                    for (int j = 0; j < _ozellik.Count; j++) if (double.IsNaN(h.X[j])) nanSay[j]++;
                     _hazir[h.Sembol] = h;
                 }
                 _hazirlikVar = true;
                 Olay("Hazirlik yuklendi: " + _hazir.Count + " hisse, egitim sonu " + (bilgi.ContainsKey("egitim_sonu") ? bilgi["egitim_sonu"] : "?")
                      + ", agac " + _mDegme.Count + "/" + _mYak1.Count + ", ozellik " + _ozellik.Count);
+                try { HazirlikKontrol(bilgi, ozIdx, nanSay, kisaSay); } catch (Exception e) { IstisnaYaz("HazirlikKontrol", e); }   // v1.27
             }
             catch (Exception e) { Olay("Hazirlik okuma hata: " + e.Message); _hazirlikVar = false; }
         }
@@ -930,6 +939,12 @@ namespace Matriks.Lean.Algotrader
             if (baz <= 0 && hz != null) baz = hz.Baz;
             if (baz <= 0 && _fPCloseVar) baz = Veri(h.Sembol, _fPClose);
             h.Baz = baz;
+            // v1.27 (K2.8): Matriks tavani ile hazirlik tavani farkliysa hisse basina bir kez UYARI (kullanilan deger degismez: LimitUp)
+            if (h.Tavan > 0 && hz != null && hz.Tavan > 0 && Math.Abs(h.Tavan - hz.Tavan) > Adim(h.Tavan) / 2 && !h.TavanFarkLog)
+            {
+                h.TavanFarkLog = true; _tavanFarkSay++;
+                if (_tavanFarkSay <= 20) Olay("UYARI tavan farki " + h.Sembol + ": Matriks " + F(h.Tavan) + ", hazirlik " + F(hz.Tavan) + (_tavanFarkSay == 20 ? " (bugun baska tavan farki satiri yazilmayacak; sayi Puan dagilimi satirinda)" : ""));
+            }
             if (h.Tavan <= 0 && hz != null) h.Tavan = hz.Tavan;
             if (h.Tavan > 0) h.TavandaActi = h.Acilis >= h.Tavan - 0.5 * Adim(h.Tavan);
         }
@@ -998,6 +1013,69 @@ namespace Matriks.Lean.Algotrader
                  + (double.IsNaN(_xutumAcilis) ? "yok" : F(Math.Round(_xutumAcilis * 100, 2)) + "%")
                  + ". Aday: " + string.Join(" ", _hisse.Values.Where(z => z.Aday).Select(z => z.Sembol + (z.Erken ? "(E" + F(Math.Round(z.PuanYak1, 2)) + ")" : "")
                  + (z.Kuyruk ? "(K" + F(Math.Round(z.PuanDegme, 2)) + ")" : ""))));
+            try { PuanDagilimi(); } catch (Exception e) { IstisnaYaz("PuanDagilimi", e); }   // v1.27 (K2.8)
+        }
+
+        // ------------------------------------------------------------------ girdi ve emir ani dogrulama (v1.27, K2.8; yalniz log)
+
+        // Hazirlik: bulunmayan ozellik, kisa satir, NaN orani > %20 olan ozellikler. Acilisa bagli 5 ozellik (bilgi dosyasinda
+        // "acilisa_bagli"; 10:00'da robot doldurur, hazirlikta her zaman bos) haric.
+        private void HazirlikKontrol(Dictionary<string, string> bilgi, int[] ozIdx, int[] nanSay, int kisaSay)
+        {
+            var acilisOz = new HashSet<string>((bilgi.ContainsKey("acilisa_bagli") ? bilgi["acilisa_bagli"]
+                                                : "acilis,acilis_mesafe,m_acilis_tavan,m_xu100_acilis,m_xutum_acilis").Split(','));
+            var eksik = new List<string>();
+            var nan20 = new List<string>();
+            int nan50 = 0, n = Math.Max(1, _hazir.Count);
+            for (int j = 0; j < _ozellik.Count; j++)
+            {
+                if (acilisOz.Contains(_ozellik[j])) continue;
+                if (ozIdx[j] < 0) { eksik.Add(_ozellik[j]); continue; }
+                double oran = (double)nanSay[j] / n;
+                if (oran > 0.2) nan20.Add(_ozellik[j] + " %" + F(Math.Round(oran * 100)));
+                if (oran > 0.5) nan50++;
+            }
+            _hzEksik = eksik.Count; _hzNan50 = nan50; _hzEksikAd = string.Join(",", eksik.ToArray());
+            bool sorun = eksik.Count > 0 || kisaSay > 0 || nan20.Count > 0;
+            string m = (sorun ? "UYARI " : "") + "Hazirlik kontrol: " + _hazir.Count + " hisse, eksik ozellik " + eksik.Count
+                       + (eksik.Count > 0 ? " (" + _hzEksikAd + ")" : "") + ", kisa satir " + kisaSay + ", NaN > %20: "
+                       + (nan20.Count > 0 ? string.Join(" ", nan20.ToArray()) : "yok") + " (acilisa bagli ozellikler haric)";
+            Olay(m);
+            if (sorun) EkranaYaz(m);
+        }
+
+        // 10:00 puan dagilimi ve golge hazirlik freni (gunde bir kez; davranis degismez)
+        private void PuanDagilimi()
+        {
+            var pl = _hisse.Values.Where(z => z.Puanlandi && !double.IsNaN(z.PuanDegme)).ToList();
+            int aday = _hisse.Values.Count(z => z.Aday), kuy = _hisse.Values.Count(z => z.Kuyruk), erk = _hisse.Values.Count(z => z.Erken);
+            Olay("Puan dagilimi: aday " + aday + " (kuyruk " + kuy + ", erken " + erk + "), puanlanan " + pl.Count + ", puan_degme ort "
+                 + (pl.Count > 0 ? F(Math.Round(pl.Average(z => z.PuanDegme), 4)) + ", en buyuk " + F(Math.Round(pl.Max(z => z.PuanDegme), 4)) : "-")
+                 + ", tavan farki " + _tavanFarkSay + " hisse");
+            var neden = new List<string>();
+            if (_hzEksik > 0) neden.Add("eksik ozellik " + _hzEksik + " (" + _hzEksikAd + ")");
+            if (_hzNan50 > 2) neden.Add("NaN orani %50'yi asan ozellik " + _hzNan50);
+            if (aday > 35) neden.Add("aday sayisi " + aday + " > 35");
+            if (neden.Count == 0) return;
+            string a = string.Join("; ", neden.ToArray());
+            Olay("GOLGE HazirlikKontrol: bugun giris olmazdi (" + a + ")");
+            GolgeYaz(null, null, "HAZIRLIK", "TETIK", double.NaN, -1, double.NaN, double.NaN, a);
+        }
+
+        // Erken emir aninda (supurmeden once) bu turun duvari ve uzakligi: sinyal ile emir arasinda duvar eridiyse ya da fiyat
+        // uzaklastiysa gercek emirde gonderilmezdi (Faz 2: emirden hemen once duvar kontrolu, F8)
+        private string UyumEmirAni(Hisse h, int lot)
+        {
+            double emirTL = lot * h.Tavan;
+            var l = new List<string>();
+            if (DuvarMinKat > 0 && h.Duvar < DuvarMinKat * emirTL)
+                l.Add("duvar tur arasinda eridi (" + TL(h.Duvar) + " < " + DuvarMinKat + " x emir " + TL(emirTL) + ", sinyalde " + TL(h.SinyalDuvar) + ")");
+            if (h.Son > 0)
+            {
+                double uz = (h.Tavan - h.Son) / h.Tavan * 1000;
+                if (uz > ErkenUzaklikBinde) l.Add("uzaklik %" + F(Math.Round(uz / 10, 2)) + " > %" + F(ErkenUzaklikBinde / 10.0));
+            }
+            return string.Join(" / ", l.ToArray());
         }
 
         private void PuanHisse(Hisse h) { PuanHisse(h, true); }
@@ -1334,8 +1412,10 @@ namespace Matriks.Lean.Algotrader
                 AdvTL = h.H != null ? h.H.AdvTL : double.NaN, Durum = "kuyrukta", DurumTarihi = _gun, Not = ""
             };
             bool tavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9;
+            string uyumGolge = "";   // v1.27 (K2.8): emir anindaki duvar / uzaklik (yalniz golge)
             if (tur == 1)
             {
+                try { uyumGolge = UyumEmirAni(h, lot); } catch (Exception) { uyumGolge = ""; }
                 // satis kademelerini tavana kadar supur
                 // v1.3: bu turun dogrulanmis satis goruntusu kullanilir (yeniden okuma null donerse emrin hepsi kuyruga dusuyordu)
                 double kalan = lot, tutar = 0;
@@ -1376,6 +1456,16 @@ namespace Matriks.Lean.Algotrader
                     GolgeYaz(p2, h, "VERI_DONUK", "TETIK", double.NaN, p2.Lot, double.NaN, double.NaN, "donuk veriyle giris");
                 }
                 catch (Exception e) { IstisnaYaz("GolgeVeriDonuk", e); }
+            }
+            if (uyumGolge.Length > 0 || p2.Kilitledik)   // v1.27 (K2.8)
+            {
+                try
+                {
+                    string a = uyumGolge + (p2.Kilitledik ? (uyumGolge.Length > 0 ? " | " : "") + "emrimiz duvarin tamamini aldi (Kilitledik)" : "");
+                    Olay("GOLGE UyumEmirAni: " + h.Sembol + " (" + p2.Id + ") " + a + "; gercek emirde gonderilmezdi");
+                    GolgeYaz(p2, h, "UYUM_EMIR_ANI", "TETIK", double.NaN, p2.Lot, double.NaN, double.NaN, a);
+                }
+                catch (Exception e) { IstisnaYaz("GolgeUyumEmirAni", e); }
             }
             PozisyonlariYaz();
         }
