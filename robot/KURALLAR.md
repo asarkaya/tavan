@@ -33,6 +33,9 @@ ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır
   fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
   defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
 - Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30.
+- Önceki günden elde pozisyon varken aynı hisseye yeni giriş **yasak değil** (iki kural bağımsız uygulanır; çakışma
+  test edilmedi). Canlı robot bu durumu `GOLGE AyniHisse`, D+1 10:30 satışında hisse bugün de aday ya da kilitliyse
+  `GOLGE 1030` diye kaydeder (oturum 01 E1.7). Yasaklamak (`AyniHisseAcikkenGiris = 0`) Ali'nin kararıdır.
 
 ## 3. Çıkış
 

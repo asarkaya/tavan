@@ -76,3 +76,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** KURALLAR §3 "gün tavanda kapandı" kapanış fiyatına bakıyor, robot 17:59 görüntüsüne bakıyordu; son tur okunamazsa kilitli pozisyon satılıyordu. Kararın 18:00'de verilmesi gerçek emir için zorunlu (kapanış seansı emri kapanış fiyatı belli olmadan girilir); bu yüzden 18:00 kararı korunup kapanış yalnız kontrol/gölge olarak eklendi.
 - **Kategori:** sağlamlık (son geçerli görüntü) + loglama + gölge parametre.
 - **Davranış değişikliği:** Yalnız 17:59 okuma hatası olup son 60 sn'de tutarlı görüntü bulunan pozisyonlarda (önce "bilinmiyor" diye satılıyordu, şimdi son geçerli kilit durumuna göre karar).
+
+### v1.9 (2026-12-10) — E1.7: aynı hissede elde pozisyon varken giriş ve 10:30 satışı gölgede
+- **Ne değişti:**
+  - **Gölge parametre `AyniHisseAcikkenGiris` (varsayılan 1 = izin, eski davranış):** 0 olursa önceki günlerden elde pozisyon varken aynı hisseye yeni giriş yapılmaz. 1 iken "GOLGE AyniHisse" satırı.
+  - `Satis1030`: satılan hisse bugün de adaysa ya da o an tavanda kilitliyse "GOLGE 1030" satırı (karar değişmez).
+  - KURALLAR §2'ye bu durumun açıkça izinli olduğu ve test edilmediği yazıldı.
+- **Neden:** 8 ve 9 Ara KTLEV 10:30'da satılıp aynı gün daha pahalıya yeniden alındı; 8 Ara BIGEN'de iki pozisyon aynı anda açıktı. KURALLAR bu durumu ne yasaklıyor ne tanımlıyordu.
+- **Kategori:** gölge parametre + KURALLAR uyumu (belgeleme).
+- **Davranış değişikliği:** Yok.

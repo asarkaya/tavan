@@ -130,13 +130,18 @@ namespace Matriks.Lean.Algotrader
         [Parameter(0)]
         public int KapanisTavanKontrol;
 
+        // v1.9: onceki gunlerden elde pozisyon varken ayni hisseye yeni giris. 1 = izin (v1.8 davranisi), 0 = girilmez.
+        // 1 iken "GOLGE AyniHisse" satiri yazilir. (Ali'nin karari; KURALLAR 2'de acik kural yok)
+        [Parameter(1)]
+        public int AyniHisseAcikkenGiris;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.8";
+        private const string Surum = "TavanRobot v1.9";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -883,6 +888,13 @@ namespace Matriks.Lean.Algotrader
                 Olay(h.Sembol + " sinyal: DUR dosyasi var, girilmedi"); h.BugunGirdi = true; return;
             }
             if (_zararDur) { Olay(h.Sembol + " sinyal: gunluk zarar siniri asildi, girilmedi"); h.BugunGirdi = true; return; }
+            var eldeki = _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && x.Tarih != _gun).ToList();
+            if (eldeki.Count > 0)
+            {
+                string ek = string.Join(", ", eldeki.Select(x => x.Id + " " + x.Durum));
+                if (AyniHisseAcikkenGiris == 0) { Olay(h.Sembol + " sinyal: ayni hissede acik pozisyon var (" + ek + "), girilmedi"); h.BugunGirdi = true; return; }
+                Olay("GOLGE AyniHisse: " + h.Sembol + " elde acik pozisyon varken yeni giris (" + ek + "); AyniHisseAcikkenGiris=0 olsaydi girilmezdi.");
+            }
             double maruz = AcikMaruziyet(), yeniTL = lot * h.Tavan;
             if (ToplamMaruziyetMaksTL > 0 && maruz + yeniTL > ToplamMaruziyetMaksTL)
             {
@@ -988,6 +1000,10 @@ namespace Matriks.Lean.Algotrader
             foreach (var p in _poz.Where(x => x.Durum == "10:30 satilacak").ToList())
             {
                 double son = Veri(p.Sembol, SymbolUpdateField.Last);
+                Hisse hb;
+                if (_hisse.TryGetValue(p.Sembol, out hb) && (hb.Aday || (hb.DefterOk && hb.Kilit)))
+                    Olay("GOLGE 1030: " + p.Sembol + " (" + p.Tarih + ") 10:30'da satiliyor ama " + (hb.Aday ? "bugun de aday" : "") + (hb.Aday && hb.DefterOk && hb.Kilit ? " ve " : "")
+                         + (hb.DefterOk && hb.Kilit ? "su an tavanda kilitli" : "") + " (D+1 satis kurali bunu dikkate almiyor).");
                 bool gec = tr.TimeOfDay > new TimeSpan(10, 31, 0);
                 if (son > 0) Kapat(p, tr, son, "D+1 10:30 satis (likit)" + (gec ? " | GEC: robot 10:30'da calismiyordu, " + tr.ToString("HH:mm", CultureInfo.InvariantCulture) + " fiyati" : ""));
                 else Olay(p.Sembol + " 10:30 fiyati okunamadi; aksam Yahoo ile degerlenecek");
