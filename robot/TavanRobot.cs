@@ -103,13 +103,35 @@ namespace Matriks.Lean.Algotrader
         [Parameter(1)]
         public int OnayTur;
 
+        // v1.7 risk katmani (KURALLAR 4, kanit degil tercih). RiskModu 0 = golge: sinirlar yalniz "GOLGE ..." satiri yazar,
+        // sonuc degismez (varsayilan). 1 = uygula: felaket stopu sanal satar, gunluk zarar / toplam maruziyet yeni girisi durdurur.
+        // Gece maruziyeti her iki modda yalniz kaydedilir. 0 olan sinir kapali. (Ali'nin karari)
+        [Parameter(0)]
+        public int RiskModu;
+
+        // Ortalama maliyetin bu yuzde altina inen pozisyon (seans icinde)
+        [Parameter(7)]
+        public int FelaketStopYuzde;
+
+        // Bugun kapanan + acik pozisyonlarin maliyete gore toplam zarari bu TL'yi gecince yeni giris yok
+        [Parameter(6000)]
+        public int GunlukZararLimitTL;
+
+        // Acik pozisyonlar + bekleyen emirler + yeni emir toplami (TL)
+        [Parameter(300000)]
+        public int ToplamMaruziyetMaksTL;
+
+        // 18:00'de geceye kalan pozisyon tutari (TL), yalniz kayit
+        [Parameter(300000)]
+        public int GeceMaruziyetMaksTL;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.6";
+        private const string Surum = "TavanRobot v1.7";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -194,6 +216,7 @@ namespace Matriks.Lean.Algotrader
             public string Id, Tarih, Bacak, Sembol, GirisSaat, Durum, DurumTarihi, CikisTarih, CikisSaat, CikisNeden, Not;
             public int Lot, Dolan, EmirKalan; public double Tutar, Tavan, AdvTL, Onumuzde, CikisFiyat = double.NaN;
             public bool Kilitledik;
+            public bool GolgeStop;   // v1.7: felaket stopu golge kaydi yapildi (dosyaya yazilmaz)
         }
 
         // ------------------------------------------------------------------ durum
@@ -217,6 +240,7 @@ namespace Matriks.Lean.Algotrader
         private readonly StringBuilder _puanSatir = new StringBuilder();
         private int _gunlukGiris, _tik, _nabizDk = -1;
         private int _kopyaHata, _defterHata, _supheliKilit;   // son nabizdan beri (v1.3)
+        private bool _zararDur, _golgeZararLog, _durLog;      // v1.7 risk
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
 
@@ -304,6 +328,7 @@ namespace Matriks.Lean.Algotrader
             _egitimSonu = "";
             _mAcilisTavan = _xu100Acilis = _xutumAcilis = double.NaN;
             _gunlukGiris = 0;
+            _zararDur = _golgeZararLog = _durLog = false;
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
@@ -639,9 +664,78 @@ namespace Matriks.Lean.Algotrader
                 if (!h.DefterOk) continue;   // derinlik okunamadi: kilit/dolum karari verme
                 GolgeOnayBak(h);
                 KuyrukIlerlet(h, tr);
+                FelaketStopBak(h, tr);
                 if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
                 else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < new TimeSpan(17, 30, 0)) SinyalBak(h, tr);
                 h.OncekiKilit = h.Kilit; h.OncekiAlisTavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9; h.OncekiAlisLot = h.AlisLot;
+            }
+            if (_tik % 20 == 0) GunlukZararBak();
+        }
+
+        // ------------------------------------------------------------------ risk (v1.7)
+
+        private string DurYolu() { return Path.Combine(KlasorYolu, "robot", "DUR"); }
+
+        // Acik pozisyonlarin tutari + bekleyen emirlerin tavandan tutari
+        private double AcikMaruziyet()
+        {
+            double t = 0;
+            foreach (var p in _poz) if (p.Durum != "kapandi") t += p.Tutar + p.EmirKalan * p.Tavan;
+            return t;
+        }
+
+        // Bugun kapanan pozisyonlarin ve acik pozisyonlarin (son fiyatla) maliyete gore kar/zarari, maliyetsiz
+        private double GunKZ()
+        {
+            double kz = 0;
+            foreach (var p in _poz)
+            {
+                if (p.Dolan <= 0) continue;
+                if (p.Durum == "kapandi")
+                {
+                    if (p.CikisTarih == _gun && !double.IsNaN(p.CikisFiyat)) kz += p.CikisFiyat * p.Dolan - p.Tutar;
+                }
+                else
+                {
+                    double son = Veri(p.Sembol, SymbolUpdateField.Last);
+                    if (son > 0) kz += son * p.Dolan - p.Tutar;
+                }
+            }
+            return kz;
+        }
+
+        private void GunlukZararBak()
+        {
+            if (GunlukZararLimitTL <= 0 || _golgeZararLog) return;
+            double kz = GunKZ();
+            if (kz > -GunlukZararLimitTL) return;
+            _golgeZararLog = true;
+            if (RiskModu == 1) { _zararDur = true; Olay("RISK: gunluk zarar " + TL(kz) + " <= -" + TL(GunlukZararLimitTL) + ": bugun yeni giris yok."); }
+            else Olay("GOLGE GunlukZarar: gunluk zarar " + TL(kz) + " <= -" + TL(GunlukZararLimitTL) + "; RiskModu=1 olsaydi bugun bundan sonra yeni giris olmazdi.");
+        }
+
+        private void FelaketStopBak(Hisse h, DateTime tr)
+        {
+            if (FelaketStopYuzde <= 0 || h.Son <= 0) return;
+            foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi" && x.Dolan > 0).ToList())
+            {
+                double ort = p.Tutar / p.Dolan;
+                if (h.Son > ort * (1 - FelaketStopYuzde / 100.0)) continue;
+                double fiyat = h.AlisFiyat > 0 ? h.AlisFiyat : h.Son;   // satis en iyi alistan
+                string m = p.Sembol + " (" + p.Id + ", " + p.Durum + ") son " + F(h.Son) + " ort. maliyetin %" + F(Math.Round((1 - h.Son / ort) * 100, 2))
+                           + " altinda (sinir %" + FelaketStopYuzde + "), en iyi alis " + F(h.AlisFiyat);
+                if (RiskModu == 1)
+                {
+                    if (p.EmirKalan > 0) { SanalEmirYaz(p, "IPTAL", "felaket stopu: dolmayan " + p.EmirKalan + " lot iptal", p.Tavan, p.EmirKalan); p.EmirKalan = 0; }
+                    Olay("RISK felaket stopu: " + m);
+                    Kapat(p, tr, fiyat, "felaket stopu %" + FelaketStopYuzde + " (en iyi alistan)");
+                    PozisyonlariYaz();
+                }
+                else if (!p.GolgeStop)
+                {
+                    p.GolgeStop = true;
+                    Olay("GOLGE FelaketStop: " + m + "; RiskModu=1 olsaydi " + F(fiyat) + "'den satilirdi.");
+                }
             }
         }
 
@@ -774,6 +868,20 @@ namespace Matriks.Lean.Algotrader
             int acik = _poz.Count(p => p.Durum != "kapandi");
             if (_gunlukGiris >= GunlukMaks) { Olay(h.Sembol + " sinyal: gunluk " + GunlukMaks + " giris siniri doldu, girilmedi"); h.BugunGirdi = true; return; }
             if (acik >= AcikMaks) { Olay(h.Sembol + " sinyal: ayni anda " + AcikMaks + " acik siniri doldu, girilmedi"); h.BugunGirdi = true; return; }
+            // v1.7: acil durdurma dosyasi (C:\TavanData\robot\DUR) ve risk sinirlari
+            if (File.Exists(DurYolu()))
+            {
+                if (!_durLog) Olay("DUR dosyasi var: yeni sanal giris yapilmiyor (dosya silinince devam eder).");
+                _durLog = true;
+                Olay(h.Sembol + " sinyal: DUR dosyasi var, girilmedi"); h.BugunGirdi = true; return;
+            }
+            if (_zararDur) { Olay(h.Sembol + " sinyal: gunluk zarar siniri asildi, girilmedi"); h.BugunGirdi = true; return; }
+            double maruz = AcikMaruziyet(), yeniTL = lot * h.Tavan;
+            if (ToplamMaruziyetMaksTL > 0 && maruz + yeniTL > ToplamMaruziyetMaksTL)
+            {
+                if (RiskModu == 1) { Olay(h.Sembol + " sinyal: toplam maruziyet " + TL(maruz) + " + " + TL(yeniTL) + " > " + TL(ToplamMaruziyetMaksTL) + ", girilmedi"); h.BugunGirdi = true; return; }
+                Olay("GOLGE Maruziyet: " + h.Sembol + " girisiyle toplam maruziyet " + TL(maruz + yeniTL) + " > " + TL(ToplamMaruziyetMaksTL) + "; RiskModu=1 olsaydi girilmezdi.");
+            }
             var p2 = new Poz
             {
                 Id = _gun + "-" + (_gunlukGiris + 1).ToString("00"), Tarih = _gun, Bacak = tur == 1 ? "erken" : "kuyruk",
@@ -919,6 +1027,11 @@ namespace Matriks.Lean.Algotrader
                 }
             }
             PozisyonlariYaz();
+            // v1.7: gece maruziyeti (yalniz kayit)
+            var gece = _poz.Where(x => x.Durum == "D+1 bekliyor" || x.Durum == "D+2 acilista sat").ToList();
+            double geceTL = gece.Sum(x => x.Tutar);
+            Olay("Gece maruziyeti: " + TL(geceTL) + " (" + gece.Count + " pozisyon)"
+                 + (GeceMaruziyetMaksTL > 0 && geceTL > GeceMaruziyetMaksTL ? "; GOLGE GeceMaruziyet: sinir " + TL(GeceMaruziyetMaksTL) + " asildi (uygulanmiyor, yalniz kayit)" : ""));
         }
 
         // Kapanis seansi fiyati (18:08). Matriks 18:00 sonrasi alanlari degistirebildigi icin aksam Yahoo kapanisiyla da kontrol edilir.

@@ -54,3 +54,16 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Doğrulama:** 8 Ara referans fark ortalama 0,00002 (en büyük 0,00005), 9 Ara 0,00003 (en büyük 0,00005). Aynı günlerde bulutla fark 0,0110 / 0,0213. 9 Ara bulut puanı `model_degme_2026-12-10` ile 0,0062 farkla yeniden üretildi: bulut modeli puanlanan günü eğitimde içeriyor (eleştirmenin bulgusu doğrulandı).
 - **Kategori:** loglama + değerlendirme düzeltmesi (robot kararlarına etkisi yok).
 - **Davranış değişikliği:** Yok. Robot dışı öneriler savunma.md'de (bulutta `puanla.py` eğitim sonu D−1; kâğıt robot/simülatör filtresi).
+
+### v1.7 (2026-12-10) — E1.5: risk katmanı (gölge) ve acil durdurma dosyası
+- **Ne değişti:**
+  - **Gölge parametreler:** `RiskModu` (0 = gölge, varsayılan; 1 = uygula), `FelaketStopYuzde` (7), `GunlukZararLimitTL` (6000), `ToplamMaruziyetMaksTL` (300000), `GeceMaruziyetMaksTL` (300000). 0 olan sınır kapalı.
+    - Felaket stopu: seans içinde son fiyat ortalama maliyetin %X altına inen pozisyon için "GOLGE FelaketStop" (pozisyon başına bir kez). `RiskModu=1` iken en iyi alıştan sanal satış (kalan kuyruk emri iptal).
+    - Günlük zarar: bugün kapanan + açık pozisyonların maliyete göre K/Z (maliyetsiz) ~10 sn'de bir. Sınır aşılınca "GOLGE GunlukZarar"; `RiskModu=1` iken o gün yeni giriş yok.
+    - Toplam maruziyet: girişte açık tutar + bekleyen emirler + yeni emir. Aşarsa "GOLGE Maruziyet"; `RiskModu=1` iken girilmez.
+    - Gece maruziyeti: 18:00'de geceye kalan tutar her gün loglanır; sınır aşılırsa yalnız "GOLGE GeceMaruziyet" (hangi pozisyonun satılacağı tanımsız olduğu için uygulanmıyor).
+  - **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa yeni sanal giriş yok (takip sürer). Dosya yokken davranış aynı.
+  - KURALLAR §4 güncellendi.
+- **Neden:** Gün içi hiçbir zarar kontrolü yoktu (7 Ara UFUK −%16,6); gerçek emre geçişte ilk eksik bu olur. Eşikler kanıtsız olduğu için uygulama kapalı.
+- **Kategori:** gölge parametre (risk sınırları) + sağlamlık (DUR dosyası).
+- **Davranış değişikliği:** Yok (varsayılanla ve DUR dosyası yokken).

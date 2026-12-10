@@ -50,6 +50,12 @@ Birleşik etki (2024-12 → 2026-12, puan ≥ 0,75): işlem başı +%1,27 → +%
 - Pozisyon başı 50.000 TL.
 - Günde en fazla 8 yeni pozisyon, aynı anda en fazla 12 açık pozisyon.
 - Tüm emirler mevcut fiyat hareketini takip eder; tavan yaratmaya dönük emir yok.
+- **Canlı robotta gölge risk sınırları (TavanRobot v1.7, oturum 01 E1.5; kanıt yok, test edilmedi):** felaket stopu
+  (ortalama maliyetin %7 altı), günlük zarar sınırı (bugün kapanan + açık pozisyonların maliyete göre zararı 6.000 TL),
+  toplam maruziyet (açık + bekleyen + yeni emir 300.000 TL), gece maruziyeti (300.000 TL, yalnız kayıt). Varsayılan
+  `RiskModu = 0`: robot bunları **uygulamaz**, yalnız `GOLGE ...` satırı yazar. Uygulamaya almak ve eşikler Ali'nin
+  kararıdır; önce `strateji.py` geniş stop ızgarasında (%5/%7/%10) denenmeli.
+- **Acil durdurma:** `C:\TavanData\robot\DUR` dosyası varsa robot yeni sanal giriş yapmaz (açık pozisyonların takibi sürer).
 
 ## 5. Geçmiş performans (betimleyici, `gecmis.py`)
 
