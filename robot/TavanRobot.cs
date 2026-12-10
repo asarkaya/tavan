@@ -142,7 +142,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.13";
+        private const string Surum = "TavanRobot v1.14";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -256,6 +256,8 @@ namespace Matriks.Lean.Algotrader
         private bool _zararDur, _golgeZararLog, _durLog;      // v1.7 risk
         private int _istisna;                                  // v1.11: son nabizdan beri yakalanan istisna
         private readonly Dictionary<string, int> _istisnaSay = new Dictionary<string, int>();   // yer basina bugun
+        private TimeSpan _surekliBitis = new TimeSpan(18, 0, 0);   // v1.14: surekli seans bitisi (yarim gunde erken)
+        private DateTime _bosDefterBas = DateTime.MinValue; private bool _bosDefterLog;
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
 
@@ -311,10 +313,11 @@ namespace Matriks.Lean.Algotrader
                     Olay("Gec baslatma: hazirlik yuklendi, bugun islem gunu sayildi; acik pozisyonlar izleniyor.");
                 }
                 if (!_piyasaAcik) return;
-                if (t >= new TimeSpan(10, 0, 0) && t < new TimeSpan(18, 0, 0)) { try { SeansIci(tr); } catch (Exception e) { IstisnaYaz("SeansIci", e); } }
+                // v1.14: seans sonu saatleri sabit degil (yarim gun: robot\yarim_gunler.txt)
+                if (t >= new TimeSpan(10, 0, 0) && t < _surekliBitis) { try { SeansIci(tr); } catch (Exception e) { IstisnaYaz("SeansIci", e); } }
                 if (t >= new TimeSpan(10, 30, 0) && !_satis1030Islendi) { try { Satis1030(tr); } catch (Exception e) { IstisnaYaz("Satis1030", e); } }
-                if (t >= new TimeSpan(18, 0, 0) && !_seansSonuIslendi) { try { SeansSonu(tr); } catch (Exception e) { IstisnaYaz("SeansSonu", e); } }
-                if (t >= new TimeSpan(18, 8, 30) && !_kapanisOkundu) { try { KapanisOku(tr); } catch (Exception e) { IstisnaYaz("KapanisOku", e); } }
+                if (t >= _surekliBitis && !_seansSonuIslendi) { try { SeansSonu(tr); } catch (Exception e) { IstisnaYaz("SeansSonu", e); } }
+                if (t >= _surekliBitis.Add(new TimeSpan(0, 8, 30)) && !_kapanisOkundu) { try { KapanisOku(tr); } catch (Exception e) { IstisnaYaz("KapanisOku", e); } }
             }
             catch (Exception e) { Olay("OnTimer hata: " + e.Message + " " + e.StackTrace); }
             finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
@@ -346,12 +349,38 @@ namespace Matriks.Lean.Algotrader
             _gunlukGiris = 0;
             _zararDur = _golgeZararLog = _durLog = false;
             _istisnaSay.Clear();
+            _bosDefterBas = DateTime.MinValue; _bosDefterLog = false;
+            SeansSaatiOku();
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
             if (tr.TimeOfDay > new TimeSpan(9, 50, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
                 Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
                      + " kuyruktaki emirler, 10:30 satislari ve 18:00 karari izlenecek, D+1 bekleyenler 18:00'de 'karar verilemedi' diye kapanir.");
+        }
+
+        // v1.14: yarim gunler. C:\TavanData\robot\yarim_gunler.txt satirlari "yyyy-MM-dd;HH:mm" (surekli seans bitisi).
+        // Bugun listedeyse 18:00 karari, kapanis okumasi (+8,5 dk) ve son giris (-30 dk) bu saate gore kayar. Dosya yoksa 18:00.
+        private void SeansSaatiOku()
+        {
+            _surekliBitis = new TimeSpan(18, 0, 0);
+            string yol = Path.Combine(KlasorYolu, "robot", "yarim_gunler.txt");
+            try
+            {
+                if (!File.Exists(yol)) return;
+                foreach (var sat in File.ReadAllLines(yol))
+                {
+                    var c = sat.Split(';');
+                    TimeSpan b;
+                    if (c.Length >= 2 && c[0].Trim() == _gun && TimeSpan.TryParse(c[1].Trim(), CultureInfo.InvariantCulture, out b)
+                        && b > new TimeSpan(10, 30, 0) && b <= new TimeSpan(18, 0, 0))
+                    {
+                        _surekliBitis = b;
+                        Olay("Yarim gun: surekli seans " + b.ToString(@"hh\:mm", CultureInfo.InvariantCulture) + "'de biter; seans sonu karari, kapanis okumasi ve son giris buna gore.");
+                    }
+                }
+            }
+            catch (Exception e) { Olay("yarim_gunler.txt okuma hata: " + e.Message); }
         }
 
         private void HazirlikYukle(DateTime tr)
@@ -673,6 +702,7 @@ namespace Matriks.Lean.Algotrader
             var izle = new HashSet<string>();
             foreach (var h in _hisse.Values) if (h.Aday && h.AcilisVar) izle.Add(h.Sembol);
             foreach (var p in _poz) if (p.Durum != "kapandi") izle.Add(p.Sembol);
+            int okunan = 0, okunamayan = 0;
             foreach (var s in izle)
             {
                 try
@@ -680,16 +710,29 @@ namespace Matriks.Lean.Algotrader
                     var h = HisseAl(s);
                     if (h.Tavan <= 0) { h.Tavan = Veri(s, SymbolUpdateField.LimitUp); if (h.Tavan <= 0) continue; }
                     DefterOku(h);
+                    if (h.DefterOk) okunan++; else okunamayan++;
                     if (!h.DefterOk) continue;   // derinlik okunamadi: kilit/dolum karari verme
                     GolgeOnayBak(h);
                     KuyrukIlerlet(h, tr);
                     FelaketStopBak(h, tr);
                     if (h.Bekleyen != 0) BekleyeniUygula(h, tr);
-                    else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < new TimeSpan(17, 30, 0)) SinyalBak(h, tr);
+                    else if (h.Aday && !h.BugunGirdi && tr.TimeOfDay < _surekliBitis.Subtract(new TimeSpan(0, 30, 0))) SinyalBak(h, tr);
                     h.OncekiKilit = h.Kilit; h.OncekiAlisTavanda = Math.Abs(h.AlisFiyat - h.Tavan) < 1e-9; h.OncekiAlisLot = h.AlisLot;
                 }
                 catch (Exception e) { IstisnaYaz("SeansIci " + s, e); }
             }
+            // v1.14: izlenen hicbir hissenin derinligi 5 dk okunamazsa uyar (seans beklenenden erken bitmis olabilir)
+            if (okunan == 0 && okunamayan > 0)
+            {
+                if (_bosDefterBas == DateTime.MinValue) _bosDefterBas = tr;
+                else if (!_bosDefterLog && (tr - _bosDefterBas).TotalMinutes >= 5)
+                {
+                    _bosDefterLog = true;
+                    Olay("UYARI: " + _bosDefterBas.ToString("HH:mm", CultureInfo.InvariantCulture) + "'dan beri izlenen " + okunamayan
+                         + " hissenin hicbirinin derinligi okunamiyor: seans erken bitmis olabilir (yarim gun? robot\\yarim_gunler.txt) ya da veri kesintisi.");
+                }
+            }
+            else if (okunan > 0) _bosDefterBas = DateTime.MinValue;
             if (_tik % 20 == 0) { try { GunlukZararBak(); } catch (Exception e) { IstisnaYaz("GunlukZararBak", e); } }
         }
 

@@ -121,3 +121,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Kod KURALLAR'da olmayan bir kural uyguluyordu ("kural kitabı tek kaynak" ilkesi). Sayımın emir anında yapılması canlıda tek uygulanabilir tanım olduğu için robot değiştirilmedi; düzeltilmesi gereken taraf kâğıt robot (robot dışı öneri).
 - **Kategori:** KURALLAR uyumu + loglama.
 - **Davranış değişikliği:** Yok.
+
+### v1.14 (2026-12-10) — E1.12: yarım gün desteği ve erken biten seans uyarısı
+- **Ne değişti:**
+  - Yeni isteğe bağlı dosya `C:\TavanData\robot\yarim_gunler.txt` (`yyyy-MM-dd;HH:mm` = sürekli seans bitişi). Bugün listedeyse 18:00 kararı, kapanış okuması (bitiş + 8,5 dk) ve son giriş (bitiş − 30 dk) bu saate göre kayar. Dosya yoksa ya da bugün listede değilse 18:00 (eski davranış).
+  - İzlenen hisselerin hiçbirinin derinliği 5 dk okunamazsa "seans erken bitmiş olabilir" uyarısı.
+  - KURALLAR §2 son giriş saati notu güncellendi.
+- **Neden:** Yarım günde robot 18:00'e kadar boş defter okuyup bütün pozisyonları "bilinmiyor" diye kapanıştan satardı. `GetSessionTimes` dokümanda var ama dönüş tipi ve çalıştığı doğrulanmadığı için (derleme riski) kullanılmadı; hazırlık dosyası biçimi de değiştirilmedi.
+- **Kategori:** sağlamlık.
+- **Davranış değişikliği:** Normal günlerde yok. Liste Ali tarafından doldurulmalı (2027 arifeleri).

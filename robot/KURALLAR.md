@@ -32,7 +32,9 @@ ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır
   gelenlerin hepsinde tutma %45, ortalama −%2,2 (Temmuz-Aralık 2026, 1 dk). Ama robotun adaylarında (açılış > %2)
   fark küçük: tutma %70 / %72, kuyruk getirisi +%0,81 / +%1,18 (204 / 623 olay). Elemek kârlı işlemleri de atar;
   defterin `not` sütununa yazılır, olay biriktikçe yeniden bakılır.
-- Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30.
+- Aynı hissede günde tek pozisyon (önce gelen bacak). Son giriş saati 17:30 (yarım günde sürekli seans bitişinden 30 dk
+  önce; canlı robot yarım günleri `C:\TavanData\robot\yarim_gunler.txt` dosyasından okur, satır biçimi `2027-03-09;12:30`.
+  Liste BIST resmi takviminden elle doldurulur).
 - **Uyum kuralı (erken bacak, yalnız canlı robotta):** tavana kadar satış duvarı emir tutarının en az 2 katı olmalı
   (`DuvarMinKat = 2`); değilse sinyal atlanır. Gerekçe §4 "tavan yaratmaya dönük emir yok": duvar emrimizden küçükse
   emrimiz tavanı tek başına kilitler. Kanıt değil uyum tercihi. **Kâğıt robotta (`robot.py`) ve simülatörde
