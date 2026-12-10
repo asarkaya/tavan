@@ -18,6 +18,10 @@
 //    (D+1 tavanda kapanirsa D+2 acilista, kapanmazsa D+1 kapanista sat); acmazsa likitte 10:30'da, az likitte
 //    acilista sat.
 //  - Risk: pozisyon 50.000 TL, gunde en fazla 8 yeni, ayni anda en fazla 12 acik (bekleyen emirler dahil).
+//  - Golge parametreler (v1.3+, varsayilan eski davranis; acmak Ali'nin karari): OnayTur, ErkenAcilisSaniye, RiskModu
+//    (FelaketStopYuzde, GunlukZararLimitTL, ToplamMaruziyetMaksTL, GeceMaruziyetMaksTL), KapanisTavanKontrol,
+//    AyniHisseAcikkenGiris. Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
+//  - C:\TavanData\robot\DUR dosyasi varsa yeni sanal giris yok; robot\yarim_gunler.txt yarim gun seans bitisini verir.
 // Cikti: C:\TavanData\robot\<tarih>\olaylar.txt, sanal_emirler.csv, puanlar.csv, giris_defter.csv (v1.5) ve
 // robot\pozisyonlar.csv, robot\kuyruk_durumu.csv (v1.4).
 // Kurulum: IQ Algo'da "TavanRobot" adli yeni strateji acin, editorun TAMAMINI bu dosyayla degistirin,
@@ -142,7 +146,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.16";
+        private const string Surum = "TavanRobot v1.17";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -215,8 +219,9 @@ namespace Matriks.Lean.Algotrader
             public int Bekleyen;   // 0 yok, 1 erken (supur), 2 kuyruk
             public double SinyalUz, SinyalHiz, SinyalDuvar, SinyalOnce = double.NaN;
             public DateTime SinyalOnceT = DateTime.MinValue;
-            public bool SinyalAcilisBolgesi, SinyalKapsamDisi;
-            public DateTime SonGecerliZaman = DateTime.MinValue;   // v1.8: son tutarli derinlik goruntusunun zamani   // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
+            public bool SinyalAcilisBolgesi, SinyalKapsamDisi;     // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
+            public DateTime SonGecerliZaman = DateTime.MinValue;   // v1.8: son tutarli derinlik goruntusunun zamani
+            public bool GolgeGecAday;                              // v1.17: 10:15 sonrasi acildi, kesim olmasaydi aday olurdu
             public List<FiyatAn> Gecmis = new List<FiyatAn>();
             public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
             public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
@@ -319,6 +324,8 @@ namespace Matriks.Lean.Algotrader
                 if (!_piyasaAcik) return;
                 // v1.14: seans sonu saatleri sabit degil (yarim gun: robot\yarim_gunler.txt)
                 if (t >= new TimeSpan(10, 0, 0) && t < _surekliBitis) { try { SeansIci(tr); } catch (Exception e) { IstisnaYaz("SeansIci", e); } }
+                if (_puanlandi && !_gecBaslatma && t >= new TimeSpan(10, 15, 0) && t < new TimeSpan(17, 30, 0) && _tik % 20 == 0)
+                { try { GecAcilisGolge(tr); } catch (Exception e) { IstisnaYaz("GecAcilisGolge", e); } }
                 if (t >= new TimeSpan(10, 30, 0) && !_satis1030Islendi) { try { Satis1030(tr); } catch (Exception e) { IstisnaYaz("Satis1030", e); } }
                 if (t >= _surekliBitis && !_seansSonuIslendi) { try { SeansSonu(tr); } catch (Exception e) { IstisnaYaz("SeansSonu", e); } }
                 if (t >= _surekliBitis.Add(new TimeSpan(0, 8, 30)) && !_kapanisOkundu) { try { KapanisOku(tr); } catch (Exception e) { IstisnaYaz("KapanisOku", e); } }
@@ -610,16 +617,7 @@ namespace Matriks.Lean.Algotrader
         // Acilisi belli olan hisse: tavan/baz ve acik pozisyonlarin D+1/D+2 islemleri
         private void AcilisSonrasi(Hisse h, DateTime tr)
         {
-            h.Tavan = Veri(h.Sembol, SymbolUpdateField.LimitUp);
-            Hazir hz;
-            _hazir.TryGetValue(h.Sembol, out hz);
-            h.H = hz;
-            double baz = _fBazVar ? Veri(h.Sembol, _fBaz) : 0;
-            if (baz <= 0 && hz != null) baz = hz.Baz;
-            if (baz <= 0 && _fPCloseVar) baz = Veri(h.Sembol, _fPClose);
-            h.Baz = baz;
-            if (h.Tavan <= 0 && hz != null) h.Tavan = hz.Tavan;
-            if (h.Tavan > 0) h.TavandaActi = h.Acilis >= h.Tavan - 0.5 * Adim(h.Tavan);
+            TavanBazBelirle(h);
             foreach (var p in _poz.Where(x => x.Sembol == h.Sembol && x.Durum != "kapandi").ToList())
             {
                 bool bayat = p.DurumTarihi != _gun && (p.Durum == "kuyrukta" || p.Durum == "acik" || p.Durum == "10:30 satilacak"
@@ -642,6 +640,42 @@ namespace Matriks.Lean.Algotrader
             PozisyonlariYaz();
         }
 
+        // Tavan, baz ve tavanda acti bilgisi (v1.17: AcilisSonrasi'ndan ayrildi; gec acilis golgesi de kullanir)
+        private void TavanBazBelirle(Hisse h)
+        {
+            h.Tavan = Veri(h.Sembol, SymbolUpdateField.LimitUp);
+            Hazir hz;
+            _hazir.TryGetValue(h.Sembol, out hz);
+            h.H = hz;
+            double baz = _fBazVar ? Veri(h.Sembol, _fBaz) : 0;
+            if (baz <= 0 && hz != null) baz = hz.Baz;
+            if (baz <= 0 && _fPCloseVar) baz = Veri(h.Sembol, _fPClose);
+            h.Baz = baz;
+            if (h.Tavan <= 0 && hz != null) h.Tavan = hz.Tavan;
+            if (h.Tavan > 0) h.TavandaActi = h.Acilis >= h.Tavan - 0.5 * Adim(h.Tavan);
+        }
+
+        // v1.17: 10:15'ten sonra ilk islemini yapan hisseler (gec acilis). Kural 10:15'e kadar acilanlari isler; sonrakiler
+        // yalniz golgede puanlanir ve "GOLGE GecAcilis" satiri yazilir (aday olmaz, D+1 karari verilmez).
+        private void GecAcilisGolge(DateTime tr)
+        {
+            foreach (var s in _liste)
+            {
+                Hisse h;
+                if (!_hisse.TryGetValue(s, out h) || h.AcilisVar || !h.TabanVar) continue;
+                double top = Veri(s, SymbolUpdateField.TotalSize), son = Veri(s, SymbolUpdateField.Last);
+                if (!(top > 0 && son > 0 && Degisti(top, h.TabanToplam))) continue;
+                h.Acilis = son; h.AcilisVar = true;
+                TavanBazBelirle(h);
+                PuanHisse(h, false);
+                bool pozVar = _poz.Any(x => x.Sembol == s && x.Durum != "kapandi");
+                if (h.Puanlandi && (h.GolgeGecAday || pozVar))
+                    Olay("GOLGE GecAcilis: " + s + " ilk islemini " + tr.ToString("HH:mm", CultureInfo.InvariantCulture) + "'de yapti (acilis " + F(h.Acilis)
+                         + ", puan_degme " + F(Math.Round(h.PuanDegme, 3)) + ", puan_yak1 " + F(Math.Round(h.PuanYak1, 3)) + ")"
+                         + (h.GolgeGecAday ? "; 10:15 kesimi olmasaydi aday olurdu" : "") + (pozVar ? "; acik pozisyonu var, D+1 karari verilmedi" : "") + ".");
+            }
+        }
+
         // v1.4: durum tarihi onceki islem gunu mu (hazirlik egitim sonu). Egitim sonu bilinmiyorsa eski davranis: evet.
         private bool OncekiGunMu(string durumTarihi)
         {
@@ -656,7 +690,8 @@ namespace Matriks.Lean.Algotrader
             foreach (var hz in _hazir.Values)
             {
                 Hisse h;
-                if (_hisse.TryGetValue(hz.Sembol, out h) && h.AcilisSeansindaIslem && h.TavandaActi) tavandaAcan++;
+                // v1.17: Python (ozellikler.py) tanimi: acilisi olan ve tavanda acan herkes (acilis seansi sarti yok)
+                if (_hisse.TryGetValue(hz.Sembol, out h) && h.AcilisVar && h.TavandaActi) tavandaAcan++;
             }
             _mAcilisTavan = _hazir.Count > 0 ? (double)tavandaAcan / _hazir.Count : double.NaN;
             _xu100Acilis = _endeksAcilis.ContainsKey("XU100") && _xu100Onceki > 0 ? Math.Log(_endeksAcilis["XU100"] / _xu100Onceki) : double.NaN;
@@ -664,6 +699,17 @@ namespace Matriks.Lean.Algotrader
             _puanSatir.Append("sembol;baz;tavan;acilis;acilis_yuzde;tavanda_acti;acilis_seansi;puan_degme;puan_yak1;kuyruk_aday;erken_aday\n");
             foreach (var h in _hisse.Values.Where(z => z.AcilisVar).ToList()) PuanHisse(h);
             PuanYaz();
+            // v1.17: acilis tespiti teshisi (eslesme bayragi ve acilis = baz sayisi, birkac ornek hissenin 09:50 / 09:59 degerleri)
+            int eslesenS = _hisse.Values.Count(q => q.AcilisSeansindaIslem), bazda = _hisse.Values.Count(q => q.AcilisSeansindaIslem && q.Baz > 0 && Math.Abs(q.Acilis - q.Baz) < 1e-9);
+            var ornek = new StringBuilder();
+            foreach (var ornS in new[] { "THYAO", "GARAN", "ASELS", "XU100" })
+            {
+                Hisse ho;
+                if (_hisse.TryGetValue(ornS, out ho))
+                    ornek.Append(' ').Append(ornS).Append(" 09:50 ").Append(F(ho.TabanSon)).Append('/').Append(F(ho.TabanToplam)).Append(" -> 09:59 ")
+                         .Append(F(ho.AuctionSon)).Append('/').Append(F(ho.AuctionToplam)).Append(';');
+            }
+            Olay("Acilis teshis: acilis seansinda eslesti sayilan " + eslesenS + ", bunlardan acilisi baza esit " + bazda + ". Son/toplam adet:" + ornek);
             // v1.6: canli_karsilastir.py referans puani robotun modeliyle bu degerlerden yeniden hesaplar (tam hassasiyet)
             Olay("Puan genel: m_acilis_tavan=" + F(_mAcilisTavan) + "; m_xu100_acilis=" + F(_xu100Acilis) + "; m_xutum_acilis=" + F(_xutumAcilis));
             Olay("Puanlandi: tavanda acan " + tavandaAcan + "/" + _hazir.Count + ", XU100 acilis "
@@ -673,7 +719,10 @@ namespace Matriks.Lean.Algotrader
                  + (z.Kuyruk ? "(K" + F(Math.Round(z.PuanDegme, 2)) + ")" : ""))));
         }
 
-        private void PuanHisse(Hisse h)
+        private void PuanHisse(Hisse h) { PuanHisse(h, true); }
+
+        // adayOlabilir = false (v1.17 gec acilis golgesi): puan hesaplanir ve yazilir ama hisse aday olmaz
+        private void PuanHisse(Hisse h, bool adayOlabilir)
         {
             if (!_hazirlikVar || h.Puanlandi || h.H == null || h.Baz <= 0 || h.Tavan <= 0 || !h.AcilisVar) return;
             if (_puanSatir.Length == 0) return;   // genel ozellikler henuz hesaplanmadi
@@ -693,6 +742,7 @@ namespace Matriks.Lean.Algotrader
             bool temel = !h.TavandaActi && acg > MinAcilisBinde / 1000.0;
             h.Kuyruk = temel && h.PuanDegme >= PuanKuyrukYuzde / 100.0;
             h.Erken = temel && h.PuanYak1 >= PuanErkenYuzde / 100.0;
+            if (!adayOlabilir) { h.GolgeGecAday = h.Kuyruk || h.Erken; h.Kuyruk = h.Erken = false; }
             h.Aday = h.Kuyruk || h.Erken;
             _puanSatir.Append(h.Sembol).Append(';').Append(F(h.Baz)).Append(';').Append(F(h.Tavan)).Append(';').Append(F(h.Acilis))
                 .Append(';').Append(F(Math.Round(acg * 100, 3))).Append(';').Append(h.TavandaActi ? 1 : 0).Append(';').Append(h.AcilisSeansindaIslem ? 1 : 0)

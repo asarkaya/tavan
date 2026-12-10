@@ -148,3 +148,14 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Reddedilen kısım:** PC saatine bağımlılık. TavanKayit ve akşam simülatörü de aynı PC saatini kullandığı için robotla tutarlı; kullanılan Matriks API'lerinde sunucu saati yok. Öneri: Windows saat eşitlemesi açık tutulsun.
 - **Kategori:** kalıcılık + sağlamlık.
 - **Davranış değişikliği:** Yok (dosya biçimleri aynı; yanlarında `.bak` dosyaları oluşur).
+
+### v1.17 (2026-12-10) — E1.15: m_acilis_tavan Python tanımıyla aynı, geç açılış gölgede, açılış teşhisi
+- **Ne değişti:**
+  - `PuanGenel`: `m_acilis_tavan` sayımında "açılış seansında işlem" şartı kaldırıldı (`ozellikler.py`: açılışı olan ve tavanda açan herkes). 10:00'da açılışı belli olanlar zaten açılış seansında eşleşenler olduğu için bugünkü sonuç değişmiyor.
+  - `AcilisSonrasi` → tavan/baz kısmı `TavanBazBelirle` olarak ayrıldı (davranış aynı).
+  - Yeni `GecAcilisGolge` (10:15-17:30, ~10 sn'de bir): 10:15'ten sonra ilk işlemini yapan hisse puanlanır, `puanlar.csv`'ye `acilis_seansi=0` ve aday bayrakları 0 olarak yazılır; kesim olmasaydı aday olacaksa ya da açık pozisyonu varsa "GOLGE GecAcilis" satırı. Aday yapılmaz, D+1 kararı verilmez (kural aynı).
+  - 10:00'da "Acilis teshis" satırı: eşleşti sayılan hisse sayısı, bunlardan açılışı baza eşit olanlar, THYAO/GARAN/ASELS/XU100 için 09:50 ve 09:59 son fiyat/toplam adet.
+  - KURALLAR §1'e canlıdaki açılış tanımı ve 10:15 kesimi yazıldı.
+- **Doğrulama notu:** Eleştirmenin "acilis_seansi=0 olan satır 0" tespiti 7 Ara için doğru, 8 Ara'da 4, 9 Ara'da 3 hissede geç açılış dalı çalışmış. Açılışı baza eşit 212/162/185 hisse doğrulandı.
+- **Kategori:** KURALLAR uyumu (Python tanımı) + loglama + gölge.
+- **Davranış değişikliği:** Yok.

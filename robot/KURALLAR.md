@@ -14,6 +14,10 @@ Parametreler `robot.py` içindeki `AYAR` sözlüğündedir; aşağıdaki değerl
 | Günlük tutma puanı, erken giriş | `puan_yak1` ≥ 0,60 | Tavana %1 kala girişte +%1,24, zararlı yıl yok (tahmin) | kanıtlı |
 | Gün içi açılış | açılış / baz − 1 > %2 | 1 dk 2026: +%1,09, 6/6 ay (kayıt); günlük 2022-2026: 20 çeyreğin 18'i kârlı (tahmin) | kanıtlı |
 
+Canlı robotta açılış, açılış seansı eşleşmesi ya da 10:15'e kadarki ilk sürekli işlemdir; daha geç ilk işlemini yapan hisse
+aday olmaz ve D+1 kararı almaz (`GOLGE GecAcilis` diye kaydedilir; oturum 01 E1.15). `m_acilis_tavan` Python tanımıyla
+aynı: açılışı belli olup tavanda açanların hazırlıktaki hisse sayısına oranı.
+
 Puan ve açılış birleşimi (puan ≥ 0,75 ve açılış > %2: +%1,96, 20/20 çeyrek) sonuçlara bakıldıktan sonra seçildi;
 ileriye dönük teyit bekliyor. Puan, sabah açılış fiyatlarıyla hesaplanır (`tahmin/puanla.py`).
 
