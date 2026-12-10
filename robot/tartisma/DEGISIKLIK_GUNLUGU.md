@@ -139,3 +139,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Simülatörün 0,5 sn gecikme varsayımı tur süresine bağlı; 620 derinlik aboneliğiyle tur süresi ölçülmüyordu. Teşhis satırı bulut kopyalarında görünmüyordu.
 - **Kategori:** loglama.
 - **Davranış değişikliği:** Yok.
+
+### v1.16 (2026-12-10) — E1.14: atomik dosya değişimi, kurtarma ve OnStopped yarışı
+- **Ne değişti:**
+  - `DosyaYaz` (pozisyonlar.csv, kuyruk_durumu.csv): `File.Replace(tmp, asil, .bak)`; desteklenmezse eski dosya önce `.bak`'a kopyalanıp sonra değiştirilir. Delete ile Move arasında çökmede artık dosya kaybolmuyor.
+  - Okumada `KurtarmaYolu`: asıl dosya yoksa başlığı doğru `.tmp` ya da `.bak` kullanılır, loglanır ve asıl dosya yeniden yazılır. Önceden pozisyonlar sessizce unutuluyordu.
+  - `OnStopped`: süren OnTimer turunun bitmesini en fazla ~5 sn bekler (`Interlocked.CompareExchange` + `System.Threading.Thread.Sleep`, tam adla; yeni using yok), sonra yazar.
+- **Reddedilen kısım:** PC saatine bağımlılık. TavanKayit ve akşam simülatörü de aynı PC saatini kullandığı için robotla tutarlı; kullanılan Matriks API'lerinde sunucu saati yok. Öneri: Windows saat eşitlemesi açık tutulsun.
+- **Kategori:** kalıcılık + sağlamlık.
+- **Davranış değişikliği:** Yok (dosya biçimleri aynı; yanlarında `.bak` dosyaları oluşur).

@@ -142,7 +142,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.15";
+        private const string Surum = "TavanRobot v1.16";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -336,7 +336,17 @@ namespace Matriks.Lean.Algotrader
 
         public override void OnStopped()
         {
-            lock (_kilit) { PozisyonlariYaz(); }
+            // v1.16: suren OnTimer turunun bitmesini bekle (en fazla ~5 sn); _poz turda kilitsiz degisiyor
+            bool aldim = false;
+            for (int i = 0; i < 100; i++)
+            {
+                if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) == 0) { aldim = true; break; }
+                System.Threading.Thread.Sleep(50);
+            }
+            try { lock (_kilit) { PozisyonlariYaz(); } }
+            catch (Exception e) { Olay("OnStopped yazma hata: " + e.Message); }
+            finally { if (aldim) System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
+            if (!aldim) Olay("UYARI: OnStopped suren turu 5 sn bekledi, yine de yazdi.");
             Olay("Durduruldu. Acik pozisyonlar dosyada; yeniden baslatinca kaldigi yerden devam eder.");
         }
 
@@ -1304,13 +1314,39 @@ namespace Matriks.Lean.Algotrader
 
         private const string KuyrukBaslik = "id;emir_kalan;onumuzde;kilitledik;emir_kalan_k;onumuzde_k;iptal_toplam";   // son 3 sutun v1.10
 
-        // Gecici dosyaya yazip yerine koyar
+        // Gecici dosyaya yazip yerine koyar. v1.16: File.Replace (eski dosya .bak olarak kalir); desteklenmezse kopya + tasima.
+        // Hicbir anda hem asil dosya hem .bak/.tmp yok olmaz; okuma tarafi KurtarmaYolu ile kurtarir.
         private void DosyaYaz(string yol, string icerik)
         {
-            string gecici = yol + ".tmp";
+            string gecici = yol + ".tmp", yedek = yol + ".bak";
             File.WriteAllText(gecici, icerik, new UTF8Encoding(false));
-            if (File.Exists(yol)) File.Delete(yol);
-            File.Move(gecici, yol);
+            if (!File.Exists(yol)) { File.Move(gecici, yol); return; }
+            try { File.Replace(gecici, yol, yedek); }
+            catch (Exception)
+            {
+                File.Copy(yol, yedek, true);
+                File.Delete(yol);
+                File.Move(gecici, yol);
+            }
+        }
+
+        // v1.16: asil dosya yoksa basligi dogru .tmp (yazilmis ama yerine konamamis) ya da .bak (bir onceki surum) kullanilir
+        private string KurtarmaYolu(string yol, string baslik)
+        {
+            if (File.Exists(yol)) return yol;
+            foreach (var aday in new[] { yol + ".tmp", yol + ".bak" })
+            {
+                try
+                {
+                    if (File.Exists(aday) && File.ReadLines(aday).FirstOrDefault() == baslik)
+                    {
+                        Olay("UYARI: " + Path.GetFileName(yol) + " yok; " + Path.GetFileName(aday) + " dosyasindan kurtarildi.");
+                        return aday;
+                    }
+                }
+                catch (Exception e) { Olay("Kurtarma okuma hata " + aday + ": " + e.Message); }
+            }
+            return null;
         }
 
         private void PozisyonlariYaz()
@@ -1346,11 +1382,12 @@ namespace Matriks.Lean.Algotrader
         private void PozisyonlariOku()
         {
             _poz.Clear();
-            if (!File.Exists(PozYolu())) return;
+            string yol = KurtarmaYolu(PozYolu(), PozBaslik);
+            if (yol == null) { KuyrukDurumuOku(); return; }
             try
             {
                 var bugun = DateTime.ParseExact(_gun, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                foreach (var sat in File.ReadAllLines(PozYolu()).Skip(1))
+                foreach (var sat in File.ReadAllLines(yol).Skip(1))
                 {
                     var c = sat.Split(';');
                     if (c.Length < 17) continue;
@@ -1371,6 +1408,7 @@ namespace Matriks.Lean.Algotrader
             }
             catch (Exception e) { Olay("pozisyonlar.csv okuma hata: " + e.Message); }
             KuyrukDurumuOku();
+            if (yol != PozYolu()) PozisyonlariYaz();   // kurtarilan icerigi asil dosyaya geri yaz
         }
 
         // v1.4: bugunku kuyruktaki emirlerin kalan lotu, ondeki lot ve kilitledik bayragi. Dosya yoksa (eski surum) kalan lot
@@ -1380,8 +1418,9 @@ namespace Matriks.Lean.Algotrader
             var d = new Dictionary<string, string[]>();
             try
             {
-                if (File.Exists(KuyrukYolu()))
-                    foreach (var sat in File.ReadAllLines(KuyrukYolu()).Skip(1))
+                string ky = KurtarmaYolu(KuyrukYolu(), KuyrukBaslik);   // v1.16
+                if (ky != null)
+                    foreach (var sat in File.ReadAllLines(ky).Skip(1))
                     {
                         var c = sat.Split(';');
                         if (c.Length >= 4) d[c[0]] = c;
