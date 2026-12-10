@@ -130,3 +130,12 @@ yazar ya da kapalıdır; açıp açmamak Ali'nin kararıdır).
 - **Neden:** Yarım günde robot 18:00'e kadar boş defter okuyup bütün pozisyonları "bilinmiyor" diye kapanıştan satardı. `GetSessionTimes` dokümanda var ama dönüş tipi ve çalıştığı doğrulanmadığı için (derleme riski) kullanılmadı; hazırlık dosyası biçimi de değiştirilmedi.
 - **Kategori:** sağlamlık.
 - **Davranış değişikliği:** Normal günlerde yok. Liste Ali tarafından doldurulmalı (2027 arifeleri).
+
+### v1.15 (2026-12-10) — E1.13: tur süresi, atlanan tur ve açılış teşhisi loglanıyor
+- **Ne değişti:**
+  - `OnTimer` süresi `System.Diagnostics.Stopwatch` ile ölçülüyor (TavanKayit'te çalışan API, tam adla). Nabız satırına 10 dk'lık tur sayısı, ortalama ve en uzun tur (ms), 500 ms'yi aşan tur sayısı ve önceki tur bitmediği için atlanan tur sayısı (`Interlocked.Increment`) eklendi. Sayaçlar seans dışında da her 10 dk sıfırlanır.
+  - OnInit teşhis satırı (abonelik sayıları, BazFiyat/PClose alanı) ilk gün klasörüne de "Baslangic:" satırı olarak yazılıyor (önce yalnız `robot\olaylar.txt`'ye gidiyordu).
+  - (Giriş anı defter görüntüsü v1.5'te `giris_defter.csv` ile, okuma hata sayaçları v1.3'te, istisna sayacı v1.11'de eklendi.)
+- **Neden:** Simülatörün 0,5 sn gecikme varsayımı tur süresine bağlı; 620 derinlik aboneliğiyle tur süresi ölçülmüyordu. Teşhis satırı bulut kopyalarında görünmüyordu.
+- **Kategori:** loglama.
+- **Davranış değişikliği:** Yok.

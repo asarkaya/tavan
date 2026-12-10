@@ -142,7 +142,7 @@ namespace Matriks.Lean.Algotrader
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.14";
+        private const string Surum = "TavanRobot v1.15";
 
         private const string TumListe =
             "A1CAP A1YEN AAGYO ACSEL ADEL ADESE ADGYO AEFES AFYON AGESA AGHOL AGROT AGYO AHGAZ AHSGY AKBNK AKCNS " +
@@ -258,6 +258,8 @@ namespace Matriks.Lean.Algotrader
         private readonly Dictionary<string, int> _istisnaSay = new Dictionary<string, int>();   // yer basina bugun
         private TimeSpan _surekliBitis = new TimeSpan(18, 0, 0);   // v1.14: surekli seans bitisi (yarim gunde erken)
         private DateTime _bosDefterBas = DateTime.MinValue; private bool _bosDefterLog;
+        private int _atlananTur, _turSay, _yavasTur; private long _enUzunMs, _turToplamMs;   // v1.15: son nabizdan beri
+        private string _initMesaj = "";                                                      // v1.15: gun klasorune de yazilir
         private DateTime _sonHazirlikDeneme = DateTime.MinValue;
         private SymbolUpdateField _fBaz, _fPClose; private bool _fBazVar, _fPCloseVar;
 
@@ -280,9 +282,10 @@ namespace Matriks.Lean.Algotrader
             }
             _fBazVar = Enum.TryParse("BazFiyat", true, out _fBaz);
             _fPCloseVar = Enum.TryParse("PClose", true, out _fPClose);
-            Olay(Surum + " basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + " / " + _liste.Count
+            _initMesaj = Surum + " basladi. Abonelik: piyasa " + ok + ", derinlik " + okDer + " / " + _liste.Count
                  + ". BazFiyat alani " + (_fBazVar ? "var" : "yok") + ", PClose " + (_fPCloseVar ? "var" : "yok")
-                 + ". EMIR GONDERMEZ (sanal).");
+                 + ". EMIR GONDERMEZ (sanal).";
+            Olay(_initMesaj);
             SetTimerIntervalMS(500);
             WorkWithPermanentSignal(false);
             Debug(Surum + " basladi (sanal emir, gercek emir yok). Klasor: " + KlasorYolu);
@@ -291,7 +294,8 @@ namespace Matriks.Lean.Algotrader
         public override void OnTimer()
         {
             // Matriks OnTimer'i ust uste cagirabiliyor: onceki tur bitmeden yenisine girme
-            if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) != 0) return;
+            if (System.Threading.Interlocked.CompareExchange(ref _calisiyor, 1, 0) != 0) { System.Threading.Interlocked.Increment(ref _atlananTur); return; }
+            var sw = System.Diagnostics.Stopwatch.StartNew();   // v1.15: tur suresi
             try
             {
                 var tr = TrSimdi();
@@ -320,7 +324,14 @@ namespace Matriks.Lean.Algotrader
                 if (t >= _surekliBitis.Add(new TimeSpan(0, 8, 30)) && !_kapanisOkundu) { try { KapanisOku(tr); } catch (Exception e) { IstisnaYaz("KapanisOku", e); } }
             }
             catch (Exception e) { Olay("OnTimer hata: " + e.Message + " " + e.StackTrace); }
-            finally { System.Threading.Interlocked.Exchange(ref _calisiyor, 0); }
+            finally
+            {
+                long ms = sw.ElapsedMilliseconds;
+                _turSay++; _turToplamMs += ms;
+                if (ms > _enUzunMs) _enUzunMs = ms;
+                if (ms > 500) _yavasTur++;
+                System.Threading.Interlocked.Exchange(ref _calisiyor, 0);
+            }
         }
 
         public override void OnStopped()
@@ -354,6 +365,7 @@ namespace Matriks.Lean.Algotrader
             _sonHazirlikDeneme = DateTime.MinValue;
             lock (_kilit) { PozisyonlariOku(); }
             Olay("Yeni gun: " + _gun + ", acik pozisyon " + _poz.Count(p => p.Durum != "kapandi"));
+            if (_initMesaj.Length > 0) { Olay("Baslangic: " + _initMesaj); _initMesaj = ""; }   // v1.15: acilis teshisi gun klasorunde de
             if (tr.TimeOfDay > new TimeSpan(9, 50, 0) && tr.TimeOfDay < new TimeSpan(18, 0, 0))
                 Olay("UYARI: robot 09:50'den sonra basladi; bugunun acilis seansi izlenemedi. Bugun yeni giris ve D+1 karari yok;"
                      + " kuyruktaki emirler, 10:30 satislari ve 18:00 karari izlenecek, D+1 bekleyenler 18:00'de 'karar verilemedi' diye kapanir.");
@@ -1407,11 +1419,15 @@ namespace Matriks.Lean.Algotrader
             if (dk == _nabizDk || dk % 10 != 0) return;
             _nabizDk = dk;
             var t = tr.TimeOfDay;
-            if (t < new TimeSpan(9, 50, 0) || t > new TimeSpan(18, 20, 0)) return;
-            Olay("Nabiz: aday " + _hisse.Values.Count(h => h.Aday) + ", bugun giris " + _gunlukGiris + ", acik " + _poz.Count(p => p.Durum != "kapandi")
+            if (t >= new TimeSpan(9, 50, 0) && t <= new TimeSpan(18, 20, 0))
+                Olay("Nabiz: aday " + _hisse.Values.Count(h => h.Aday) + ", bugun giris " + _gunlukGiris + ", acik " + _poz.Count(p => p.Durum != "kapandi")
                  + ", hazirlik " + (_hazirlikVar ? "var" : "YOK") + ", kopya hatasi " + _kopyaHata + ", yirtik defter " + _defterHata
-                 + ", supheli kilit " + _supheliKilit + ", istisna " + _istisna);
+                 + ", supheli kilit " + _supheliKilit + ", istisna " + _istisna
+                 + " | tur " + _turSay + ", ort " + (_turSay > 0 ? _turToplamMs / _turSay : 0) + " ms, en uzun " + _enUzunMs + " ms, >500 ms " + _yavasTur
+                 + ", atlanan " + _atlananTur);
+            System.Threading.Interlocked.Exchange(ref _atlananTur, 0);   // sayaclar her 10 dk sifirlanir (seans disinda da)
             _kopyaHata = _defterHata = _supheliKilit = _istisna = 0;
+            _turSay = _yavasTur = 0; _enUzunMs = _turToplamMs = 0;
         }
 
         // ------------------------------------------------------------------ yardimcilar
