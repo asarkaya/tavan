@@ -42,6 +42,6 @@ Bugün geceye kalan pozisyonlar kapanış fiyatıyla sayıldı (tavanda kilitli 
 2. **Kapanış değerlemesi her gün aşağı yanıltıyor:** son üç günde geceye kalanlar ertesi açılışta toplamı belirgin biçimde yukarı taşıdı.
 3. **Kural sıralaması bugün dağınık:** önceki günlerle sıra korelasyonu 0,04-0,69.
 
-Kâğıt robot bugün çalışamadı: Yahoo 10 Aralık günlük çubuğunu boş döndürüyor (akşam tekrar denenecek).
+Kâğıt robot Yahoo verisi gelince 11 Aralık'ta çalıştırıldı (3 giriş: HEDEF, ANELE, MANAS).
 
 Ayrıntı `strateji_islemler.csv`, tüm kombinasyonlar `strateji_ozet.csv`, yedi günlük tablo `cok_gun.csv`.
