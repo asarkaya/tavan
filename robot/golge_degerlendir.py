@@ -35,7 +35,8 @@ import sys
 VARSAYILAN = "/mnt/project-files/robot/canli/"
 GUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 GIRIS_KURALLARI = {"GIRIS_FRENI", "VERI_DONUK", "UYUM_EMIR_ANI"}
-KURAL_SIRASI = ["ERIME_BASKI", "ERIME_ERIME", "IPTAL_BITIS", "IPTAL_BASKI", "MIN_KILIT", "KUYRUK_ACILIS",
+D1_ACILIS = {}   # (gun, sembol) -> ertesi işlem gününün açılışı (puanlar.csv); KUYRUK_ALT için
+KURAL_SIRASI = ["ERIME_BASKI", "ERIME_ERIME", "IPTAL_BITIS", "IPTAL_BASKI", "MIN_KILIT", "KUYRUK_ACILIS", "KUYRUK_ALT",
                 "GIRIS_FRENI", "VERI_DONUK", "UYUM_EMIR_ANI", "HAZIRLIK", "SATILAMAZ"]
 
 
@@ -100,7 +101,7 @@ def degerlendir(golge, poz):
     sira = []
     for gun, r in golge:
         kural, olay, i = r.get("kural", ""), r.get("olay", ""), r.get("id", "")
-        anahtar = (gun, i if i else "-", kural)
+        anahtar = (gun, i if i else (r.get("sembol") or "-"), kural)
         k = tetik.get(anahtar)
         if olay == "TETIK" and k is None:
             k = {"gun": gun, "id": i, "kural": kural, "sembol": r.get("sembol", ""), "zaman": r.get("zaman", ""),
@@ -119,6 +120,8 @@ def degerlendir(golge, poz):
         a = r.get("aciklama", "")
         if olay == "SONUC_1800":
             k["kilitli_1800"] = a.startswith("18:00 kilitli:") or a.endswith("18:00 kilitli")
+            if kural == "KUYRUK_ALT":
+                k["son_1800"] = sayi(r.get("gercek_fiyat"))
             if kural.startswith("IPTAL_"):
                 k["ab_lot"] = sayi(r.get("golge_lot"))
         elif olay == "ARA" and kural in ("MIN_KILIT", "KUYRUK_ACILIS"):
@@ -164,6 +167,14 @@ def degerlendir(golge, poz):
             gunluk = [poz_sonuc(q) for q in poz.values() if q.get("tarih") == k["gun"]]
             if gunluk and all(s is not None for s in gunluk):
                 kazanc, kaynak = -sum(gunluk), "pozisyonlar (gün)"
+        elif kural == "KUYRUK_ALT":
+            # v1.31: kural açık olsaydı tavandan tam dolum varsayımıyla (iyimser): 18:00 kilitliyse ertesi açılış, değilse 18:00 son fiyatı
+            t, lot = k["tavan"], k["golge_lot"]
+            if t is not None and lot:
+                if k["kilitli_1800"] is True and (k["gun"], k["sembol"]) in D1_ACILIS:
+                    kazanc, kaynak = (D1_ACILIS[(k["gun"], k["sembol"])] - t) * lot, "ertesi açılış (tam dolum)"
+                elif k["kilitli_1800"] is False and k.get("son_1800") is not None:
+                    kazanc, kaynak = (k["son_1800"] - t) * lot, "18:00 son fiyat (tam dolum)"
         elif kural == "SATILAMAZ":
             s = poz_sonuc(p)
             if s is not None:
@@ -236,6 +247,14 @@ def main():
     if not golge:
         print(f"golge.csv bulunamadı ({len(gunler)} gün klasörü; robot v1.20+ gerekir).")
         return
+    tum = gun_klasorleri(a.klasor)
+    for g0, g1 in zip(tum, tum[1:]):
+        y = os.path.join(a.klasor, g1, "puanlar.csv")
+        if os.path.exists(y):
+            for r in oku_csv(y):
+                v = sayi(r.get("acilis"))
+                if v:
+                    D1_ACILIS[(g0, r.get("sembol", ""))] = v
     kayitlar = degerlendir(golge, poz)
     eksik = sorted({k["id"] for k in kayitlar if k["id"] and k["id"] not in poz})
     yazdir(ozet(kayitlar), golge_gun, len(golge), len(poz))

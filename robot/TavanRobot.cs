@@ -22,7 +22,7 @@
 //  - Golge parametreler (v1.3+, varsayilan eski davranis; acmak Ali'nin karari): OnayTur, RiskModu
 //    (FelaketStopYuzde, GunlukZararLimitTL, ToplamMaruziyetMaksTL, GeceMaruziyetMaksTL), KapanisTavanKontrol,
 //    AyniHisseAcikkenGiris; oturum 02 (v1.21-v1.29): ErimeCikisModu, IptalModu, GirisFreniModu, MinKilitSn,
-//    KuyrukAcilisSaniye (hepsi 0 = kapali). Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
+//    KuyrukAcilisSaniye; v1.31: KuyrukErkenAltModu (hepsi 0 = kapali). Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
 //  - Saglamlik (v1.24-v1.27): veri akisi nabzi, tek ornek kilidi (robot\calisiyor.lock; ikinci ornek pasif), parametre
 //    satiri ve aralik kontrolu, pozisyon dosyasinda satir duzeyi okuma + robot\son_durum.txt sureklilik kontrolu.
 //  - C:\TavanData\robot\DUR dosyasi varsa yeni sanal giris yok; robot\yarim_gunler.txt yarim gun seans bitisini verir.
@@ -188,13 +188,22 @@ namespace Matriks.Lean.Algotrader
         [Parameter(0)]
         public int KuyrukAcilisSaniye;
 
+        // v1.31 (13 Ara, Ali): yalniz erken aday olan (puan_degme kuyruk esiginin altinda, puan_yak1 >= erken esigi) hisse
+        // puan_degme >= KuyrukErkenAltYuzde ise ve erken sinyal olusmadan kilitlenirse kuyruga girilsin mi? 0 = hayir (bugunku
+        // davranis), yalniz "GOLGE KuyrukErkenAlt" + golge.csv KUYRUK_ALT yazilir. 1 = kuyruk adayi sayilir. (Ali'nin karari)
+        [Parameter(0)]
+        public int KuyrukErkenAltModu;
+
+        [Parameter(70)]
+        public int KuyrukErkenAltYuzde;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.30";
+        private const string Surum = "TavanRobot v1.31";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -290,6 +299,7 @@ namespace Matriks.Lean.Algotrader
             public bool SinyalAcilisBolgesi, SinyalKapsamDisi;     // v1.5 golge: onceki fiyat acilis seansindan / tavanin %5'inden uzak
             public DateTime SonGecerliZaman = DateTime.MinValue;   // v1.8: son tutarli derinlik goruntusunun zamani
             public bool GolgeGecAday;                              // v1.17: 10:15 sonrasi acildi, kesim olmasaydi aday olurdu
+            public bool KuyrukAlt, KuyrukAltLog;                   // v1.31: yalniz erken aday, puan_degme >= KuyrukErkenAltYuzde (golge)
             public List<FiyatAn> Gecmis = new List<FiyatAn>();
             public List<double> SatisF, SatisL;          // son tutarli goruntunun satis kademeleri (bos satirlar atilmis)
             public int KilitSayac, BozukSayac;           // ardisik tutarli goruntu: kilitli / en iyi alis tavanda degil
@@ -675,6 +685,8 @@ namespace Matriks.Lean.Algotrader
             ParamEkle(sb, "EndeksFrenBinde", EndeksFrenBinde, 25, 1, 0);
             ParamEkle(sb, "MinKilitSn", MinKilitSn, 0, 1, 0);
             ParamEkle(sb, "KuyrukAcilisSaniye", KuyrukAcilisSaniye, 0, 1, 0);
+            ParamEkle(sb, "KuyrukErkenAltModu", KuyrukErkenAltModu, 0, 0, 1);
+            ParamEkle(sb, "KuyrukErkenAltYuzde", KuyrukErkenAltYuzde, 70, 50, 99);
             sb.Append(" Symbol=").Append(Symbol);
             _initMesaj += " " + sb.ToString() + ".";
             if (_paramHata) _initUyari.Add("UYARI PARAMETRE HATASI (" + _paramHataMetin + "): bugun yeni giris yapilmayacak (cikislar surer).");
@@ -1165,6 +1177,9 @@ namespace Matriks.Lean.Algotrader
             bool temel = !h.TavandaActi && acg > MinAcilisBinde / 1000.0;
             h.Kuyruk = temel && h.PuanDegme >= PuanKuyrukYuzde / 100.0;
             h.Erken = temel && h.PuanYak1 >= PuanErkenYuzde / 100.0;
+            // v1.31: yalniz erken aday + puan_degme alt esigin ustunde -> golge (mod 1: kuyruk adayi)
+            h.KuyrukAlt = h.Erken && !h.Kuyruk && h.PuanDegme >= KuyrukErkenAltYuzde / 100.0;
+            if (h.KuyrukAlt && KuyrukErkenAltModu == 1) h.Kuyruk = true;
             if (!adayOlabilir) { h.GolgeGecAday = h.Kuyruk || h.Erken; h.Kuyruk = h.Erken = false; }
             h.Aday = h.Kuyruk || h.Erken;
             _puanSatir.Append(h.Sembol).Append(';').Append(F(h.Baz)).Append(';').Append(F(h.Tavan)).Append(';').Append(F(h.Acilis))
@@ -1424,6 +1439,20 @@ namespace Matriks.Lean.Algotrader
 
         private void SinyalBak(Hisse h, DateTime tr)
         {
+            // v1.31 golge: yalniz erken aday hisse erken sinyal olusmadan kilitlendi (mod 0'da kuyruga girilmez, yalniz kayit)
+            if (h.KuyrukAlt && KuyrukErkenAltModu == 0 && h.Kilit && !h.KuyrukAltLog && h.KilitSayac >= OnayTur)
+            {
+                h.KuyrukAltLog = true;
+                try
+                {
+                    int glot = h.Tavan > 0 ? (int)Math.Floor(PozisyonTL / h.Tavan) : 0;
+                    Olay("GOLGE KuyrukErkenAlt: " + h.Sembol + " erken sinyal olusmadan kilitlendi (puan_degme " + F(Math.Round(h.PuanDegme, 3))
+                         + ", puan_yak1 " + F(Math.Round(h.PuanYak1, 3)) + ", tavanda alis " + (long)h.AlisLot + " lot); KuyrukErkenAltModu=1 olsaydi "
+                         + glot + " lot ile kuyruga girerdik.");
+                    GolgeYaz(null, h, "KUYRUK_ALT", "TETIK", h.Tavan, glot, double.NaN, double.NaN, "onde " + (long)h.AlisLot + " lot");
+                }
+                catch (Exception e) { IstisnaYaz("KuyrukAltGolge " + h.Sembol, e); }
+            }
             if (h.Kuyruk && h.Kilit)
             {
                 if (h.KilitSayac < OnayTur) return;   // v1.3: kilit OnayTur ardisik goruntuyle onaylanir
@@ -2216,6 +2245,18 @@ namespace Matriks.Lean.Algotrader
         private void SeansSonu(DateTime tr)
         {
             _seansSonuIslendi = true;
+            // v1.31: KUYRUK_ALT golgelerinin 18:00 durumu (geceye kalirdi / kapanista satilirdi); D+1 sonucu robot disinda
+            foreach (var hk in _hisse.Values.Where(z => z.KuyrukAltLog).ToList())
+            {
+                try
+                {
+                    bool bil = hk.DefterOk || (hk.SonGecerliZaman != DateTime.MinValue && (tr - hk.SonGecerliZaman).TotalSeconds <= 60);
+                    int glot = hk.Tavan > 0 ? (int)Math.Floor(PozisyonTL / hk.Tavan) : 0;
+                    GolgeYaz(null, hk, "KUYRUK_ALT", "SONUC_1800", hk.Tavan, glot, hk.Son > 0 ? hk.Son : double.NaN, double.NaN,
+                             !bil ? "18:00 derinlik bilinmiyor" : (hk.Kilit ? "18:00 kilitli: geceye kalirdi" : "18:00 kilitli degil: kapanista satilirdi"));
+                }
+                catch (Exception e) { IstisnaYaz("KuyrukAltSonuc " + hk.Sembol, e); }
+            }
             int bugunN = 0, bilinmeyenN = 0;   // v1.24: 18:00 karari verilen bugunku pozisyonlar / derinligi bilinmeyenler
             foreach (var p in _poz.Where(x => x.Durum != "kapandi").ToList())
             {

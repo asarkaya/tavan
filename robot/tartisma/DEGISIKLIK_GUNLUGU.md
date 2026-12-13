@@ -493,3 +493,21 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
 - **Kategori:** sağlamlık (hakem düzeltmesi).
 - **Davranış değişikliği:** Normal günde yok. Matriks çöküp yeniden açılınca bekleme yok; 10 günden eski `son_durum.txt`
   yeni girişi durdurmaz.
+
+## Oturum dışı (Ali'nin isteği, 13 Ara)
+
+### v1.31 (2026-12-13) — Gölge: yalnız erken aday hissede kuyruk girişi (KUYRUK_ALT)
+- **Neden:** İlk hafta analizi (`robot/analiz/hafta1_RAPOR.md`): HEDEF (8 Ara) ve SARAE (7 Ara) yalnız erken adaydı
+  (puan_degme < 0,75), erken sinyal oluşmadan tavana kilitlendi ve kaçtı (D+1 +%10 / +%4,3). Geçmiş testte (Ek 3)
+  puan_degme 0,70-0,75 ve puan_yak1 ≥ 0,60 grubu tavandan girişte +%1,86 (393 olay, 5 yılın hepsi pozitif), ama
+  dolum yarıya inince başa baş. Ali gölge olarak bugünden eklenmesini istedi.
+- **Ne değişti:**
+  - Yeni parametreler `KuyrukErkenAltModu = 0`, `KuyrukErkenAltYuzde = 70` (parametre satırında, aralık 0-1 / 50-99).
+  - `Puanla`: `h.KuyrukAlt = Erken && !Kuyruk && puan_degme >= KuyrukErkenAltYuzde/100`. Mod 1 ise `h.Kuyruk = true`.
+  - `SinyalBak` (mod 0): böyle bir hisse `OnayTur` ile onaylı kilide girince bir kez `GOLGE KuyrukErkenAlt` satırı ve
+    golge.csv `KUYRUK_ALT TETIK` (golge_fiyat = tavan, golge_lot = PozisyonTL / tavan, açıklamada öndeki lot).
+  - `SeansSonu`: bu hisseler için `KUYRUK_ALT SONUC_1800` ("18:00 kilitli: geceye kalirdi" / "kilitli degil: kapanista
+    satilirdi", gercek_fiyat = 18:00 son fiyat).
+  - `golge_degerlendir.py`: KUYRUK_ALT sonucu tam dolum varsayımıyla: kilitliyse (ertesi günün puanlar.csv açılışı − tavan) × lot,
+    değilse (18:00 son − tavan) × lot. Kimliksiz gölge satırları artık sembolle ayrılıyor (aynı gün birden çok hisse).
+- **Kategori:** gölge parametre. **Davranış değişikliği:** yok (mod 0).

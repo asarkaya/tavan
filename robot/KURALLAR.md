@@ -156,6 +156,11 @@ satırı yazar. Açma kararı Ali'nin, ölçüt `tartisma/oturum_02/kararlar.md`
 - **Yalnız yeni giriş freni (`GirisFreniModu`, v1.28, K2.9):** günlük zarar 6.000 TL'yi aştıysa, toplam maruziyet
   300.000 TL'yi aşacaksa ya da XU100 önceki kapanışa göre −%2,5'ten (`EndeksFrenBinde = 25`) kötüyse "girilmezdi".
   Çıkış yaptırmaz; felaket stopundan (`RiskModu`) bağımsız. Hakem önerisi: Faz 2'ye geçerken açık.
+- **Yalnız erken adayda kuyruk girişi (`KuyrukErkenAltModu`, v1.31, Ali 13 Ara):** puan_degme 0,75'in altında ama
+  ≥ 0,70 (`KuyrukErkenAltYuzde`) ve puan_yak1 ≥ 0,60 olan hisse erken sinyal oluşmadan kilitlenirse "kuyruğa girerdik"
+  (`GOLGE KuyrukErkenAlt`, golge.csv `KUYRUK_ALT`; 18:00'de kilitli mi). Geçmiş (2022-2026, günlük, örnek dışı puan):
+  393 olay, tutma %79, tavandan giriş +%1,86 (tam dolum), her yıl pozitif; tutanlarda %50 dolumda +%0,20
+  (`robot/analiz/hafta1_RAPOR.md` Ek 3). Mod 1: kuyruk adayı sayılır.
 - **Kuyruk girişinde en az kilit süresi / açılış bölgesi (`MinKilitSn`, `KuyrukAcilisSaniye`, v1.29, K2.10):** kilit 60 sn
   sürmeden ya da 10:00:30'dan önce kuyruk girişi "olmazdı". Kilit 60 sn dolmadan bozulursa "girilmezdi" grubu; dolarsa
   "daha arkadan girilirdi" (önde lot farkı = dolum kaybı ölçüsü). `OnayTur` kararıyla birlikte verilmeli. Ayrıca 10 sn'de
