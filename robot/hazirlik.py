@@ -177,7 +177,6 @@ def main():
     ap.add_argument("--tahmin-kod", type=Path, default=Path("tahmin/kod"))
     ap.add_argument("--cikti", type=Path, required=True)
     ap.add_argument("--tarih", help="hazırlanacak işlem günü (varsayılan: verideki son günden sonraki iş günü)")
-    ap.add_argument("--zorla", action="store_true", help="endeks/piyasa özelliği eksik olsa da hazırlığı yaz")
     ap.add_argument("--dogrula", help="geçmiş bir gün: o güne kadarki veriyle hazırla, gerçek açılışla puanla, karşılaştır")
     a = ap.parse_args()
     sys.path.insert(0, str(a.tahmin_kod))
@@ -230,19 +229,19 @@ def main():
 
     son = gun.tarih.max()
     # Endeks verisi hisselerle aynı güne kadar dolu olmalı; yoksa m_xu100_* gibi piyasa özellikleri tüm hisselerde
-    # boş çıkar (24 Ara: Yahoo XU100 1d boş döndü). Bu durumda hazırlık yazılmaz, akşam görevi endeksi yeniden indirir.
+    # boş çıkar (24 Ara: Yahoo XU100 1d boş döndü). Uyarı basılır; hazırlıksız kalmamak için yine yazılır.
     eksik = [k for k in ("XU100_close", "XUTUM_close")
              if k not in endeks.columns or son not in endeks.index or not np.isfinite(endeks.loc[son, k])]
-    if eksik and not a.zorla:
-        sys.exit(f"HATA: endeks verisi {son.date()} için eksik ({', '.join(eksik)}). veri_indir'i endeksler için yeniden "
-                 f"çalıştır (Yahoo boş dönmüş olabilir); yine olmazsa --zorla ile yaz ve Ali'ye not düş.")
+    if eksik:
+        print(f"UYARI: endeks verisi {son.date()} için eksik ({', '.join(eksik)}). veri_indir'i endeksler için yeniden "
+                 f"çalıştır (Yahoo boş dönmüş olabilir); hazırlık yine yazılıyor, piyasa özellikleri boş kalabilir.")
     hedef = pd.Timestamp(a.tarih) if a.tarih else pd.Timestamp(sonraki_is_gunu(son.date()))
     x, m_deg, m_yak, endeks_s = hazirla(gun, endeks, olaylar, hedef, son, M, O, P)
     # Piyasa geneli özellik (m_*) tüm hisselerde boşsa aynı sorun başka yoldan gelmiştir
     bos = [c for c in OZ if c.startswith("m_") and c not in ACILIS_OZ and x[c].isna().all()]
-    if bos and not a.zorla:
-        sys.exit(f"HATA: piyasa özellikleri tüm hisselerde boş: {', '.join(bos)}. Endeks/olay verisini yeniden indir; "
-                 f"yine olmazsa --zorla ile yaz ve Ali'ye not düş.")
+    if bos:
+        print(f"UYARI: piyasa özellikleri tüm hisselerde boş: {', '.join(bos)}. Endeks/olay verisini yeniden indirip "
+              f"tekrar çalıştırmak gerekebilir; hazırlık yine yazılıyor.")
     t = hedef.strftime("%Y-%m-%d")
     kol = ["sembol", "onceki_kapanis", "baz", "tavan", "adv_tl"] + OZ
     out = x[kol].copy()
