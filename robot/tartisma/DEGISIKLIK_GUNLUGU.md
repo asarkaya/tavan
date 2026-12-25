@@ -511,3 +511,14 @@ Yeni çağrılar karar adımlarından ayrı `try` bloğunda: bir gölge/iz istis
   - `golge_degerlendir.py`: KUYRUK_ALT sonucu tam dolum varsayımıyla: kilitliyse (ertesi günün puanlar.csv açılışı − tavan) × lot,
     değilse (18:00 son − tavan) × lot. Kimliksiz gölge satırları artık sembolle ayrılıyor (aynı gün birden çok hisse).
 - **Kategori:** gölge parametre. **Davranış değişikliği:** yok (mod 0).
+
+### v1.32 (2026-12-25) — Emir anı uyum/uzaklık kontrolü (UyumEmirAniModu), Faz 2 yer tutucusu
+- **Neden:** Ali robotun son hâlini 25 Ara akşamı kesinleştirmek istedi (`robot/analiz/son_surum/RAPOR.md`). 14-24 Ara
+  canlı sanal günlerde `UYUM_EMIR_ANI` gölgesi 4 kez tetiklendi (SDTTR, LYDHO, IZFAS, POLHO), dördü de zararlı
+  (toplam ~13,7 bin TL). Üçünde sinyalden bir tur sonra fiyat tavandan %1'den fazla uzaklaşmıştı; gerçek emirde zaten gönderilmezdi.
+- **Ne değişti:**
+  - Yeni parametre `UyumEmirAniModu = 0` (aralık 0-1). 1 ise `BekleyeniUygula`'da erken giriş, emir anında `UyumEmirAni`
+    (duvar erimesi / uzaklık) ya da süpürme duvarın tamamını alacaksa yapılmaz; `BugunGirdi` kurulmaz, sonraki sinyaller beklenir.
+    0 ise v1.27 gölge davranışı aynen sürer.
+  - Yeni parametre `GercekEmirModu = 0` (aralık 0-0): yer tutucu. Bu sürümde emir gönderen kod yok; 0 dışı değer parametre hatası.
+- **Kategori:** gölge parametre + yer tutucu. **Davranış değişikliği:** yok (varsayılanlarla). Açma kararı Ali'nin.

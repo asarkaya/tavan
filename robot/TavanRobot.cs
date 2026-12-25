@@ -22,7 +22,7 @@
 //  - Golge parametreler (v1.3+, varsayilan eski davranis; acmak Ali'nin karari): OnayTur, RiskModu
 //    (FelaketStopYuzde, GunlukZararLimitTL, ToplamMaruziyetMaksTL, GeceMaruziyetMaksTL), KapanisTavanKontrol,
 //    AyniHisseAcikkenGiris; oturum 02 (v1.21-v1.29): ErimeCikisModu, IptalModu, GirisFreniModu, MinKilitSn,
-//    KuyrukAcilisSaniye; v1.31: KuyrukErkenAltModu (hepsi 0 = kapali). Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
+//    KuyrukAcilisSaniye; v1.31: KuyrukErkenAltModu; v1.32: UyumEmirAniModu (hepsi 0 = kapali). Tetiklenselerdi ne olacagi olaylar.txt'de "GOLGE ..." satirlariyla yazilir.
 //  - Saglamlik (v1.24-v1.27): veri akisi nabzi, tek ornek kilidi (robot\calisiyor.lock; ikinci ornek pasif), parametre
 //    satiri ve aralik kontrolu, pozisyon dosyasinda satir duzeyi okuma + robot\son_durum.txt sureklilik kontrolu.
 //  - C:\TavanData\robot\DUR dosyasi varsa yeni sanal giris yok; robot\yarim_gunler.txt yarim gun seans bitisini verir.
@@ -197,13 +197,25 @@ namespace Matriks.Lean.Algotrader
         [Parameter(70)]
         public int KuyrukErkenAltYuzde;
 
+        // v1.32 (25 Ara): erken giriste emir aninda (sinyalden bir tur sonra) uyum/uzaklik yeniden kontrolu. 0 = yalniz golge
+        // ("GOLGE UyumEmirAni" + golge.csv UYUM_EMIR_ANI, v1.27 davranisi), 1 = fiyat tavandan ErkenUzaklikBinde'den fazla uzaklasmissa,
+        // duvar DuvarMinKat x emrin altina erimisse ya da emrimiz duvarin tamamini alacaksa girilmez (gercek emirde zaten gonderilemezdi);
+        // sonraki sinyaller beklenir. 14-24 Ara: 4 tetik, 4'u de zararli (IZFAS, POLHO, SDTTR, LYDHO). (Ali'nin karari)
+        [Parameter(0)]
+        public int UyumEmirAniModu;
+
+        // v1.32: Faz 2 yer tutucusu. Bu surumde gercek emir kodu YOK; 0 disindaki deger parametre hatasidir (yeni giris durur).
+        // Gercek emir yalniz Ali'nin acik onayiyla, ayri bir surumde eklenecek.
+        [Parameter(0)]
+        public int GercekEmirModu;
+
         [SymbolParameter("THYAO")]
         public string Symbol;
 
         [Parameter(SymbolPeriod.Day)]
         public SymbolPeriod SymbolPeriod;
 
-        private const string Surum = "TavanRobot v1.31";
+        private const string Surum = "TavanRobot v1.32";
 
         // v1.20 (K2.1): kalan emri iptal etme / tavandan satma yarisi icin kaba gecikme varsayimi (tur + veri + Matriks -> kurum
         // -> borsa). Tum tavan kuyrugunun tahmini bitisi bundan kisaysa golge satirinda yetisir = 0. Faz 2 paralel denemesinde olculecek.
@@ -687,6 +699,8 @@ namespace Matriks.Lean.Algotrader
             ParamEkle(sb, "KuyrukAcilisSaniye", KuyrukAcilisSaniye, 0, 1, 0);
             ParamEkle(sb, "KuyrukErkenAltModu", KuyrukErkenAltModu, 0, 0, 1);
             ParamEkle(sb, "KuyrukErkenAltYuzde", KuyrukErkenAltYuzde, 70, 50, 99);
+            ParamEkle(sb, "UyumEmirAniModu", UyumEmirAniModu, 0, 0, 1);
+            ParamEkle(sb, "GercekEmirModu", GercekEmirModu, 0, 0, 0);   // v1.32: bu surumde gercek emir yok
             sb.Append(" Symbol=").Append(Symbol);
             _initMesaj += " " + sb.ToString() + ".";
             if (_paramHata) _initUyari.Add("UYARI PARAMETRE HATASI (" + _paramHataMetin + "): bugun yeni giris yapilmayacak (cikislar surer).");
@@ -1536,6 +1550,27 @@ namespace Matriks.Lean.Algotrader
             if (ToplamMaruziyetMaksTL > 0 && maruz + yeniTL > ToplamMaruziyetMaksTL)
                 fren += (fren.Length > 0 ? ", " : "") + "maruziyet " + TL(maruz + yeniTL) + " > " + TL(ToplamMaruziyetMaksTL);
             if (fren.Length > 0 && GirisFreniModu == 1) { Olay(h.Sembol + " sinyal: giris freni (" + fren + "), girilmedi"); h.BugunGirdi = true; return; }
+            // v1.32: emir aninda uyum/uzaklik (UyumEmirAniModu = 1). Girilmez, BugunGirdi kurulmaz: sonraki sinyaller beklenir.
+            if (tur == 1 && UyumEmirAniModu == 1)
+            {
+                string u = "";
+                try { u = UyumEmirAni(h, lot); } catch (Exception) { u = ""; }
+                double kal = lot; bool alinir = false;
+                if (h.SatisF != null)
+                    for (int i = 0; i < h.SatisF.Count; i++)
+                    {
+                        if (h.SatisF[i] > h.Tavan + 1e-9 || kal <= 0) break;
+                        double al = Math.Min(kal, h.SatisL[i]);
+                        if (al > 0) alinir = true;
+                        kal -= al;
+                    }
+                if (kal > 0 && alinir) u += (u.Length > 0 ? " / " : "") + "emrimiz duvarin tamamini alirdi";
+                if (u.Length > 0)
+                {
+                    Olay(h.Sembol + " erken sinyal emir aninda girilmedi (UyumEmirAniModu=1): " + u + ". Sonraki sinyaller beklenecek.");
+                    return;
+                }
+            }
             var p2 = new Poz
             {
                 Id = _gun + "-" + (_gunlukGiris + 1).ToString("00"), Tarih = _gun, Bacak = tur == 1 ? "erken" : "kuyruk",
